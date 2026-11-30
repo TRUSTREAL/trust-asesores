@@ -13,7 +13,7 @@
   var PESO={A:3,B:2,C:1};
   var PONDERADA_DESDE=new Date(2027,0,4,0,0,0).getTime();   /* 4 de enero de 2027 en adelante: fila ponderada */
   var INICIO=new Date(2026,10,30,0,0,0).getTime();         /* arranque del nuevo sistema */
-  var MOTIVOS_FUERA=["Renta (va al opcionador)","Pidió asesor por nombre","Teléfono duplicado"];
+  var MOTIVOS_FUERA=["Renta (va al opcionador)","Pidió asesor por nombre","Teléfono duplicado","Corretaje con Inmobiliaria","Nueva Opción","Otro"];
   var SB_URL="https://xshhjvdmkuqesdlvczbb.supabase.co",SB_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P",_db=null;
   var ESTADOS={disponible:"Disponible",no_disponible:"No disponible",en_pausa:"En pausa"};
   var S={det:false,ok:false,fallo:false,estados:{},asign:[],hrs:null,calc:null,cargando:null};
