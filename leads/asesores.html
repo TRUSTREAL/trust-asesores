@@ -1707,12 +1707,13 @@ function hotList(id, src){
 /* Contador acumulado de leads regresados a administración por no contactarlos en el plazo.
    Histórico = reasignaciones registradas por Berna con motivo "Sin contacto en plazo" (lead_reasignaciones.de_asesor = el asesor)
    + los que hoy están vencidos y todavía no se reasignan. */
+const REG_DESDE=new Date(2026,10,30,0,0,0);   /* el contador cuenta desde el arranque del nuevo sistema (30 nov 2026) */
 let REG={ase:null,rows:[],t:0,busy:false};
 function cargarReg(){
   if(!sb||!aseCur||REG.busy) return;
   if(REG.ase===aseCur && Date.now()-REG.t<60000) return;
   REG.busy=true; const a=aseCur;
-  sb.from("lead_reasignaciones").select("created_at").eq("de_asesor",a).eq("motivo","Sin contacto en plazo").then(r=>{
+  sb.from("lead_reasignaciones").select("created_at").eq("de_asesor",a).eq("motivo","Sin contacto en plazo").gte("created_at",REG_DESDE.toISOString()).then(r=>{
     REG.busy=false; REG.ase=a; REG.t=Date.now();
     if(!r.error) REG.rows=r.data||[]; else REG.rows=null;   /* la tabla aún no existe: no se muestra el contador */
     pintarReg();
@@ -1727,7 +1728,7 @@ function pintarReg(){
   const tot=REG.rows.length+pend;
   const mal=tot>0;
   el.hidden=false;
-  el.innerHTML=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:${mal?"#FFF7E6":"#fff"};border:1px solid ${mal?"#EBD3A0":"#E6E0D2"};border-left:6px solid ${mal?"#C98A1B":"#2E7D5B"};border-radius:12px;padding:10px 16px;margin-bottom:12px"><span style="font-family:Lora,Georgia,serif;font-size:26px;line-height:1;color:${mal?"#8A5D05":"#2E7D5B"}">${tot}</span><span style="font-size:13px"><b>${tot===1?"lead regresado":"leads regresados"}</b> a administración por no contactarlos en ${window.RELOJ?RELOJ.PLAZO:30} minutos hábiles · <b>${delMes}</b> este mes · acumulado</span></div>`;
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:${mal?"#FFF7E6":"#fff"};border:1px solid ${mal?"#EBD3A0":"#E6E0D2"};border-left:6px solid ${mal?"#C98A1B":"#2E7D5B"};border-radius:12px;padding:10px 16px;margin-bottom:12px"><span style="font-family:Lora,Georgia,serif;font-size:26px;line-height:1;color:${mal?"#8A5D05":"#2E7D5B"}">${tot}</span><span style="font-size:13px"><b>${tot===1?"lead regresado":"leads regresados"}</b> a administración por no contactarlos en ${window.RELOJ?RELOJ.PLAZO:30} minutos hábiles · <b>${delMes}</b> este mes · acumulado desde el 30 de nov</span></div>`;
 }
 let _scAse=null, _pushOk=false, _hrAse=null;
 function renderAse(){
