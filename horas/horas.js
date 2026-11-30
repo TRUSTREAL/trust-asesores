@@ -1,13 +1,13 @@
-/* horas.js · Nuevo sistema de Lead Management · Fase 4: las 15 horas a la semana
+/* horas.js · Nuevo sistema de Lead Management · Fase 4: las 12 horas a la semana
    - Cada hora en oficina vale 1 hora (botón de entrada / salida) y cada cita realizada y no anulada vale 3 horas.
-   - La semana va de lunes a domingo. La meta es de 15 horas.
+   - La semana va de lunes a domingo. La meta es de 12 horas.
    - Un turno sin salida: si es de hoy sigue corriendo; si quedó abierto de un día anterior se cierra solo a las 18:00 de ese día.
      Ningún turno cuenta más de 12 horas. Administración puede corregir la salida o quitar un turno.
    - En "Ver como" (administrador viendo el portal del asesor) no se registra entrada ni salida.
    Lo usan Mis leads y Mis citas (tarjeta del asesor) y Admin → Citas (vista de todos). */
 (function(){
   "use strict";
-  var META=15, H_CITA=3, MAX_TURNO_H=12, CIERRE_AUTO_H=18;          /* parámetros fáciles de cambiar */
+  var META=12, H_CITA=3, MAX_TURNO_H=12, CIERRE_AUTO_H=18;          /* parámetros fáciles de cambiar */
   var NO_ENTRAN=["Álvaro","Rodrigo","Berna"];                          /* no están en la fila de reparto */
   var T="horas_oficina";
   var SB_URL="https://xshhjvdmkuqesdlvczbb.supabase.co",SB_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P",_sb=null;
