@@ -85,6 +85,7 @@ h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:40px;line-height:1.0
 <script src="/auth.js"></script>
 <script src="/citas/citas.js"></script>
 <script src="/horas/horas.js"></script>
+<script src="/fila/fila.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
 <body>
@@ -95,6 +96,7 @@ h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:40px;line-height:1.0
   </div>
   <div class="topr glass" id="topr"><div class="t"><div class="eyebrow"><span class="ic">★</span><span id="topr-q">TOP Realtor</span></div><div class="names" id="topr-n"></div></div><div class="frase" id="frase" style="display:none"></div><div class="bday" id="bday"></div></div>
   <div id="horasBox" hidden></div>
+  <div id="filaEstadoBox" hidden></div>
   <div class="tools">
     <a class="tool glass" href="leads/asesores.html"><div class="ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="tx"><h2>Mis leads</h2><p>Revisa los prospectos que te asignaron y actualiza su estatus: no contestó, seguimiento, cita, hot lead, apartado, venta.</p></div><span class="go" aria-hidden="true">→</span></a>
     <a class="tool glass hot" href="hotleads/asesores.html"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22c4-3 7-6.5 7-11a7 7 0 0 0-14 0c0 4.5 3 8 7 11z"/><path d="M12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></div><div class="tx"><h2>Mis hot leads</h2><p>Tus prospectos más cerca del cierre: monto, apartado, estatus y siguiente paso.</p></div><span class="go" aria-hidden="true">→</span></a>
@@ -118,7 +120,7 @@ h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:40px;line-height:1.0
   const hola=()=>{const n=window.AUTH&&window.AUTH.nombre;if(n)document.getElementById("hola").innerHTML="¿Qué vas a hacer hoy, <em>"+esc(n)+"?</em>"};
   hola();setTimeout(hola,400);setTimeout(hola,1500);
   /* reloj de entrada y salida (las 15 horas) */
-  const hr=()=>{const n=window.AUTH&&window.AUTH.nombre;if(n&&window.HORAS&&!hr.d){hr.d=1;HORAS.montar("horasBox",n,{vidrio:true})}};hr();setTimeout(hr,500);setTimeout(hr,1800);setTimeout(hr,4500);
+  const hr=()=>{const n=window.AUTH&&window.AUTH.nombre;if(n&&window.HORAS&&!hr.d){hr.d=1;HORAS.montar("horasBox",n,{vidrio:true}); if(window.FILA)FILA.montarEstado("filaEstadoBox",n)}};hr();setTimeout(hr,500);setTimeout(hr,1800);setTimeout(hr,4500);
   try{
     const [r1,r2]=await Promise.all([fetch(U+"/rest/v1/ventas_reglas?id=eq.1&select=reglas",H),fetch(U+"/rest/v1/asesores?select=nombre,foto_url,cumple,activo",H)]);
     const rows=await r1.json();const t=(rows&&rows[0]&&rows[0].reglas&&rows[0].reglas.top)||{};

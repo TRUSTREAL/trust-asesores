@@ -453,6 +453,8 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 
 <script src="/auth.js"></script>
 <script src="/citas/citas.js"></script>
+<script src="/horas/horas.js"></script>
+<script src="/fila/fila.js"></script>
 <script src="/leads/reloj.js"></script>
 <script src="/leads/score.js"></script>
 <script src="/actualizar.js" defer></script>
@@ -473,6 +475,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 
   <!-- ====== REGISTRO ====== -->
   <section class="view on" id="reg">
+    <div id="filaBox"></div>
     <div id="relojBox"></div>
     <div id="scoreAdm"></div>
     <div class="capture">
@@ -509,6 +512,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 
         <div class="field">
           <label>Asignado a</label>
+          <div id="filaHint"></div>
           <div class="chips" id="asesor"></div>
           <div class="otro" id="aseOtro"><input type="text" id="aseOtroTxt" placeholder="¿Quién?" autocomplete="off"></div>
         </div>
@@ -984,6 +988,7 @@ function resetForm(){
   document.getElementById("sinNombre").classList.remove("on");
   pick("tipo","Directo");
   document.getElementById("fecha").value = todayISO();
+  if(window.FILA){ FILA.limpiarFuera(); }
   document.getElementById("nombre").focus();
 }
 
@@ -1086,6 +1091,7 @@ function checkDup(){
   const tel=document.getElementById("telefono").value, box=document.getElementById("dup"), inp=document.getElementById("telefono");
   const d=findDup(tel);
   box.classList.toggle("on", d.length>0); inp.classList.toggle("dupin", d.length>0);
+  if(d.length>0 && window.FILA) FILA.sugerirFuera("Teléfono duplicado");
   if(!d.length){ box.innerHTML=""; return; }
   box.innerHTML=`<b>Este teléfono ya está registrado</b> (${d.length===1?"1 vez":d.length+" veces"}):<br>`+
     d.slice(0,3).map(l=>`${fmtLong(l.fecha)} · ${esc(l.nombre)} · ${esc(l.proyecto)} · ${esc(l.canal)} · asignado a <button class="lnk" onclick="openAse(this.dataset.a,'reg')" data-a="${esc(l.asesor)}">${esc(l.asesor)}</button>`).join("<br>")+
@@ -1116,9 +1122,12 @@ async function save(){
   }
   const btn=document.getElementById("save"); btn.disabled=true;
   try{
+    const fl = window.FILA ? await FILA.antes(asesor) : {sinFila:true};   /* Fase 3: fila (o fuera de la fila / manual con motivo) */
+    if(fl===null){ btn.disabled=false; return; }
     await insert({fecha, nombre: nombre||"Sin nombre", telefono, canal, marketplace, proyecto, asesor, tipo:sel.tipo, nc:true, asignado_en:new Date().toISOString()});
+    if(window.FILA) await FILA.despues(fl, leads[0]&&leads[0].id);
     toast(`Registrado · ${nombre||"Sin nombre"} → ${asesor}`);
-    resetForm(); render();
+    resetForm(); render(); filaRefrescar();
   }catch(e){ toast("No se guardó: "+e.message, true); }
   btn.disabled=false;
 }
@@ -1133,7 +1142,9 @@ function renderReloj(){
   const pend=leads.filter(RELOJ.pendiente).sort((a,b)=>RELOJ.estado(b).min-RELOJ.estado(a).min);
   if(!pend.length){ box.innerHTML=""; return; }
   const dev=pend.filter(RELOJ.vencido), run=pend.filter(l=>!RELOJ.vencido(l));
-  const ops=n=>ASESORES.filter(a=>a!=="Otro"&&a!==n).map(a=>`<option>${esc(a)}</option>`).join("")+`<option value="${esc(n)}">${esc(n)} (devolvérselo, reloj nuevo)</option>`;
+  const ops=n=>{ const sg=window.FILA?FILA.sugeridoDistinto(n):null;
+    const lista=ASESORES.filter(a=>a!=="Otro"&&a!==n).map(a=>`<option value="${esc(a)}"${a===sg?" selected":""}>${esc(a)}${a===sg?" (sigue en la fila)":""}</option>`).join("");
+    return lista+`<option value="${esc(n)}">${esc(n)} (devolvérselo, reloj nuevo)</option>`; };
   const fila=(l,re)=>{const d=new Date(l.asignado_en);return `<tr><td class="m" style="white-space:nowrap">${d.toLocaleDateString("es-MX",{day:"numeric",month:"short"})} · ${d.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}</td><td class="n">${fuego(l)}<span class="lnm" onclick="openLead('${esc(l.id)}')">${esc(l.nombre)}</span><div class="m">${esc(l.telefono||"")}</div></td><td>${esc(l.proyecto)}</td><td><b>${esc(l.asesor)}</b>${l.asesor_original&&l.asesor_original!==l.asesor?`<div class="m">antes: ${esc(l.asesor_original)}</div>`:""}</td><td>${RELOJ.badge(l)}</td>
       ${re?`<td style="white-space:nowrap"><select class="sbtn" id="rs-${esc(l.id)}" aria-label="Reasignar a"><option value="">Elegir asesor…</option>${ops(l.asesor)}</select> <button class="btn" style="padding:7px 12px" onclick="relojReasignar(${JSON.stringify(l.id)})">Reasignar</button></td>`:""}</tr>`};
   box.innerHTML=(dev.length?`<div class="card" style="margin-bottom:18px;border-color:#E3B4AE">
@@ -1154,7 +1165,8 @@ async function relojReasignar(id){
   try{
     await patch(l.id,{asesor:a, asignado_en:new Date().toISOString(), primer_contacto_en:null, primer_contacto_canal:null, asesor_original:l.asesor_original||de});
     await logReasig(l.id, de, a, asig, e&&e.vencido?"Sin contacto en plazo":"Reasignación de administración");
-    render(); toast(`Reasignado · ${l.nombre} → ${a}`);
+    if(window.FILA && a!==de && FILA.ORDEN.includes(a)){ try{ await FILA.registrar({lead_id:l.id, asesor:a, reasignacion:true}); }catch(er){} }   /* Fase 3: si era el que sigue en la fila, gasta su turno */
+    render(); filaRefrescar(); toast(`Reasignado · ${l.nombre} → ${a}`);
   }catch(err){ toast(/asignado_en|asesor_original|primer_contacto/.test(err.message)?"Falta correr sql/leads_reloj.sql en Supabase":"No se reasignó: "+err.message, true); }
 }
 setInterval(()=>{ try{ if(document.getElementById("reg").classList.contains("on")) renderReloj(); }catch(e){} }, 30000);
@@ -1806,7 +1818,15 @@ document.getElementById("canalMktSel").innerHTML += MARKETPLACES.map(m=>`<option
 document.getElementById("tCanalF").innerHTML += CANALES.map(a=>`<option>${esc(a)}</option>`).join("");
 document.getElementById("aseSel").innerHTML += ASESORES.filter(a=>a!=="Otro").map(a=>`<option>${a}</option>`).join("");
 document.getElementById("fecha").value=todayISO();
-initStore(); load(); document.getElementById("nombre").focus();
+/* ===== Fase 3 · la fila ===== */
+function filaRefrescar(){
+  if(!window.FILA||!FILA.ok()) { if(window.FILA){ FILA.panel("filaBox"); } return; }
+  FILA.panel("filaBox"); FILA.hint("filaHint", a=>pick("asesor",a));
+  if(!sel.asesor && FILA.sugerido()) pick("asesor", FILA.sugerido());
+}
+function iniciarFila(){ if(!window.FILA) return; FILA.cargar().then(()=>{ filaRefrescar(); try{renderReloj()}catch(e){} }); }
+setInterval(()=>{ if(!document.hidden&&window.FILA&&!document.querySelector(".modal.on")) FILA.cargar().then(()=>{ if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) filaRefrescar(); }) }, 60000);
+initStore(); load().then(iniciarFila); document.getElementById("nombre").focus();
 </script>
 </body>
 </html>

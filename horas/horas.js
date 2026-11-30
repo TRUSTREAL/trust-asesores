@@ -187,5 +187,5 @@
     if(window.CITAS&&CITAS.toast)CITAS.toast("Turno quitado");admin(el,Object.assign({},o,{recargar:true}));
   }
 
-  window.HORAS={META:META,H_CITA:H_CITA,montar:montar,admin:admin,semana:semana,resumen:resumen,_cierre:cierre,_fmt:fmt};
+  window.HORAS={META:META,H_CITA:H_CITA,turnos:turnos,montar:montar,admin:admin,semana:semana,resumen:resumen,_cierre:cierre,_fmt:fmt};
 })();
