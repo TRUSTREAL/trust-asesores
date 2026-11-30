@@ -79,6 +79,8 @@
     ".hrs-b.in{background:#173F35}.hrs-b.out{background:#A8342A}.hrs-b:disabled{opacity:.5;cursor:default}"+
     ".hrs-bar{height:8px;border-radius:5px;background:#EFE9DB;overflow:hidden;margin:10px 0 6px}.hrs-bar i{display:block;height:100%;background:#B8956A;border-radius:5px}.hrs.ok .hrs-bar i{background:#2E7D5B}"+
     ".hrs-s{font-size:12.5px;color:#6B706D}.hrs-s b{color:#1F2A26}.hrs-on{font-size:12.5px;color:#2E7D5B;font-weight:600;margin-top:2px}"+
+    ".hrs.v{background:linear-gradient(135deg,rgba(23,63,53,.55),rgba(23,63,53,.38));border:1px solid rgba(255,255,255,.28);border-left:6px solid #B8956A;border-radius:18px;margin-bottom:16px;color:#fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}"+
+    ".hrs.v.ok{border-left-color:#5BC08E}.hrs.v .hrs-t,.hrs.v .hrs-s{color:rgba(255,255,255,.75)}.hrs.v .hrs-s b,.hrs.v .hrs-n b{color:#fff}.hrs.v .hrs-bar{background:rgba(255,255,255,.2)}.hrs.v .hrs-on{color:#9FE0BE}.hrs.v .hrs-b.in{background:#B8956A}"+
     "@media(max-width:600px){.hrs-b{width:100%}}"+
     ".hra-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2E7D5B;margin-right:6px}"+
     ".hra-bar{height:7px;border-radius:4px;background:#EFE9DB;overflow:hidden;min-width:90px}.hra-bar i{display:block;height:100%;background:#B8956A}.hra-bar.ok i{background:#2E7D5B}";
@@ -87,7 +89,7 @@
   function puede(){try{var A=window.AUTH;return !!(A&&A.nombre&&!A.viendoComo&&!localStorage.getItem("trust_sin_ping")&&!localStorage.getItem("trust_ver_como"))}catch(e){return false}}
 
   /* ---------- tarjeta del asesor ---------- */
-  var W={el:null,asesor:null,turnos:[],citas:[],timer:null,busy:false,tabla:true};
+  var W={el:null,vidrio:false,asesor:null,turnos:[],citas:[],timer:null,busy:false,tabla:true};
   async function cargar(){
     var r=semana(),a=W.asesor;
     var res=await Promise.all([turnos(r,a),(window.CITAS?CITAS.listar({asesor:a,desde:iso(r.ini),hasta:iso(new Date(r.fin.getTime()-864e5))}):Promise.resolve([]))]);
@@ -99,7 +101,7 @@
     var r=semana(),ahora=Date.now(),s=resumen(W.turnos,W.citas,r,ahora),ab=abierto(W.turnos,ahora),pct=Math.min(100,Math.round(s.totalMin/s.metaMin*100));
     var ro=!puede();
     el.hidden=false;
-    el.innerHTML='<div class="hrs '+(s.cumple?"ok":ab?"":"out")+'"><div class="hrs-top"><div><div class="hrs-t">Mis horas de la semana · meta '+META+' h</div>'+
+    el.innerHTML='<div class="hrs '+(s.cumple?"ok":ab?"":"out")+(W.vidrio?" v":"")+'"><div class="hrs-top"><div><div class="hrs-t">Mis horas de la semana · meta '+META+' h</div>'+
       '<div class="hrs-n"><b>'+fmtH(s.totalMin)+' h</b> de '+META+' h</div>'+
       (ab?'<div class="hrs-on">● En oficina desde las '+hm(new Date(ab.entrada).getTime())+' · '+fmt((ahora-new Date(ab.entrada).getTime())/60000)+'</div>':"")+'</div>'+
       '<button type="button" class="hrs-b '+(ab?"out":"in")+'" id="hrsGo"'+(ro?' disabled title="En \'Ver como\' no se registran entradas ni salidas"':"")+'>'+(ab?"Registrar salida":"Registrar entrada")+'</button></div>'+
@@ -117,8 +119,8 @@
     }catch(e){if(window.CITAS&&CITAS.toast)CITAS.toast("No se guardó: "+(e.message||e),true);pintar()}
     W.busy=false;
   }
-  async function montar(id,asesor){
-    css();W.el=typeof id==="string"?document.getElementById(id):id;if(!W.el||!asesor)return;
+  async function montar(id,asesor,opt){
+    css();W.vidrio=!!(opt&&opt.vidrio);W.el=typeof id==="string"?document.getElementById(id):id;if(!W.el||!asesor)return;
     var cambio=W.asesor!==asesor;W.asesor=asesor;
     try{await cargar();W.tabla=true}catch(e){W.tabla=false;W.el.hidden=true;return}   /* aún no se corre sql/horas_oficina.sql */
     pintar();
