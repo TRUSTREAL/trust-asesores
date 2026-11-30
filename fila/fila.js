@@ -16,7 +16,7 @@
   var MOTIVOS_FUERA=["Renta (va al opcionador)","Pidió asesor por nombre","Teléfono duplicado"];
   var SB_URL="https://xshhjvdmkuqesdlvczbb.supabase.co",SB_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P",_db=null;
   var ESTADOS={disponible:"Disponible",no_disponible:"No disponible",en_pausa:"En pausa"};
-  var S={ok:false,fallo:false,estados:{},asign:[],hrs:null,calc:null,cargando:null};
+  var S={det:false,ok:false,fallo:false,estados:{},asign:[],hrs:null,calc:null,cargando:null};
   var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
   var pad=function(n){return String(n).padStart(2,"0")};
   var iso=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -142,14 +142,15 @@
     var fuera=S.asign.filter(function(x){return x.fuera&&new Date(x.created_at).getTime()>=mes0}).length,manual=S.asign.filter(function(x){return x.origen==="manual"&&new Date(x.created_at).getTime()>=mes0}).length;
     el.innerHTML='<div class="fl-card"><div class="fl-top"><div><div class="fl-t">La fila · '+(c.regimen==="pareja"?"reparto parejo":"ronda ponderada")+' · ronda '+c.ronda+'</div>'+
       '<div class="fl-sig">'+(sig?'Sigue: <b>'+esc(sig.asesor)+'</b>':'Nadie disponible')+(sig?'<small>indícale a Berna que se lo asigne</small>':"")+'</div></div>'+
-      '<div class="hint" style="margin:0;font-size:12px;color:#6B706D;text-align:right">Este mes: '+fuera+' fuera de la fila · '+manual+' manual'+(manual===1?"":"es")+'</div></div>'+
+      '<div style="text-align:right"><div class="hint" style="margin:0 0 6px;font-size:12px;color:#6B706D">Este mes: '+fuera+' fuera de la fila · '+manual+' manual'+(manual===1?"":"es")+'</div><button type="button" class="fl-btn" id="flDet">'+(S.det?'Ocultar detalle ▴':'Detalle ▾')+'</button></div></div>'+
       '<div class="fl-prox">'+c.proximos.map(function(p,i){return '<span class="fl-p '+(p.salta?"s":(p===c.proximos.filter(function(q){return !q.salta})[0]?"n":""))+'" title="'+(p.salta?esc(p.salta):"Ronda "+p.ronda)+'">'+esc(p.asesor)+'</span>'}).join("")+'</div>'+
-      '<div style="overflow-x:auto"><table class="fl-tb"><thead><tr><th>Asesor</th><th>Estado</th><th>En la fila</th><th style="text-align:right">Esta semana</th><th style="text-align:right">Este mes</th><th></th></tr></thead><tbody>'+
+      '<div class="fl-det" style="display:'+(S.det?'block':'none')+'"><div style="overflow-x:auto"><table class="fl-tb"><thead><tr><th>Asesor</th><th>Estado</th><th>En la fila</th><th style="text-align:right">Esta semana</th><th style="text-align:right">Este mes</th><th></th></tr></thead><tbody>'+
       ORDEN.map(function(a){var e=S.estados[a]||{},om=omitido(a),h=S.hrs&&S.hrs[a];
         return '<tr><td><b>'+esc(a)+'</b></td><td><select class="fl-sel" data-fe="'+esc(a)+'">'+Object.keys(ESTADOS).map(function(k){return '<option value="'+k+'"'+((e.estado||"disponible")===k?" selected":"")+'>'+ESTADOS[k]+'</option>'}).join("")+'</select></td>'+
           '<td>'+(om?'<span class="fl-pill '+(/hora|h de/.test(om)?"bad":"w")+'">Se salta · '+esc(om)+'</span>':'<span class="fl-pill ok">Entra</span>')+(h&&!h.cumple&&e.perdon_semana!==iso(lunesActual())?' <button class="fl-btn" data-fp="'+esc(a)+'" title="Que esta semana sí entre aunque no juntó las horas">Perdonar</button>':"")+(e.perdon_semana===iso(lunesActual())?' <span class="fl-pill ok">perdonado esta semana</span>':"")+'</td>'+
           '<td style="text-align:right">'+cuenta(a,sem0)+'</td><td style="text-align:right">'+cuenta(a,mes0)+'</td><td style="color:#6B706D;font-size:11.5px">nivel '+nivel(a)+'</td></tr>'}).join("")+'</tbody></table></div>'+
-      '<p class="hint" style="margin:10px 0 0;font-size:12px;color:#6B706D">Quien se salta no pierde nada en su nivel, pero tampoco recupera el turno. Fuera de la fila: rentas, cliente que pide asesor por nombre y teléfonos duplicados.</p></div>';
+      '<p class="hint" style="margin:10px 0 0;font-size:12px;color:#6B706D">Quien se salta no pierde nada en su nivel, pero tampoco recupera el turno. Fuera de la fila: rentas, cliente que pide asesor por nombre y teléfonos duplicados.</p></div></div>';
+    var bd=el.querySelector("#flDet");if(bd)bd.onclick=function(){S.det=!S.det;el.querySelector(".fl-det").style.display=S.det?"block":"none";bd.textContent=S.det?"Ocultar detalle ▴":"Detalle ▾"};
     el.querySelectorAll("[data-fe]").forEach(function(s){s.onchange=async function(){try{await setEstado(s.dataset.fe,s.value);if(window.toast)toast(s.dataset.fe+": "+ESTADOS[s.value]);panel(el);refrescarHint()}catch(e){if(window.toast)toast("No se guardó: "+(e.message||e),true)}}});
     el.querySelectorAll("[data-fp]").forEach(function(b){b.onclick=async function(){try{await perdonar(b.dataset.fp);if(window.toast)toast("Perdonado: "+b.dataset.fp+" entra esta semana");panel(el);refrescarHint()}catch(e){if(window.toast)toast("No se guardó: "+(e.message||e),true)}}});
   }
