@@ -49,12 +49,21 @@
   }
   function telLimpio(t){var d=String(t||"").replace(/[^\d+]/g,"");return d}
   function waNum(t){var d=String(t||"").replace(/\D/g,"");return d?(d.length===10?"52"+d:d):""}
+  /* WhatsApp con mensaje predeterminado: saludo + nombre del cliente + quién escribe + proyecto */
+  function primerNombre(n){n=String(n||"").trim();if(!n||/^sin nombre$/i.test(n))return"";return n.split(/\s+/)[0].replace(/^./,function(c){return c.toUpperCase()})}
+  function waMensaje(l){
+    var nom=primerNombre(l&&l.nombre),yo=(window.AUTH&&window.AUTH.nombre)||"",proy=String((l&&l.proyecto)||"").trim();
+    var m="Hola"+(nom?" "+nom:"")+", soy "+(yo&&!/^(Álvaro|Rodrigo|Berna)$/.test(yo)?yo+" ":"")+"de TRUST Inmobiliaria.";
+    if(proy&&!/^(otro|ninguno|n\/a)$/i.test(proy))m+=" Te escribo por tu interés en "+proy+".";
+    return m+" ¿Tienes un momento para platicar?";
+  }
+  function waUrl(l){var w=waNum(l&&l.telefono);return w?"https://wa.me/"+w+"?text="+encodeURIComponent(waMensaje(l)):""}
   /* botones Llamar y WhatsApp: abren el teléfono o WhatsApp y registran el primer contacto */
   function botones(l,corto){
     if(!l||!l.telefono)return "";
     var id=JSON.stringify(l.id).replace(/"/g,"&quot;"),w=waNum(l.telefono);
     return '<span class="rljb"><a class="rlb call" href="tel:'+esc(telLimpio(l.telefono))+'" draggable="false" title="Llamar a '+esc(l.nombre||"")+'" aria-label="Llamar a '+esc(l.nombre||"")+'" onclick="RELOJ.contacto(event,'+id+',\'llamada\')"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>'+
-      (w?'<a class="rlb wa2" href="https://wa.me/'+w+'" target="_blank" rel="noopener" draggable="false" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp a '+esc(l.nombre||"")+'" onclick="RELOJ.contacto(event,'+id+',\'whatsapp\')"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2 .8 3.8 2.2 5.2L4.3 20l4-1.1c1.1.5 2.4.8 3.7.8 5 0 9-3.6 9-8S17 3 12 3z"/></svg></a>':'')+
+      (w?'<a class="rlb wa2" href="'+esc(waUrl(l))+'" target="_blank" rel="noopener" draggable="false" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp a '+esc(l.nombre||"")+'" onclick="RELOJ.contacto(event,'+id+',\'whatsapp\')"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2 .8 3.8 2.2 5.2L4.3 20l4-1.1c1.1.5 2.4.8 3.7.8 5 0 9-3.6 9-8S17 3 12 3z"/></svg></a>':'')+
       '</span>'+(corto==="solo"?"":badge(l,corto));
   }
   /* registra el primer contacto (solo el primero; los siguientes toques no lo cambian). No interrumpe la llamada ni el chat. */
@@ -84,5 +93,5 @@
     document.head.appendChild(st);
   }
   if(document.head)css();else document.addEventListener("DOMContentLoaded",css);
-  window.RELOJ={ACTIVO:ACTIVO,PLAZO:PLAZO,minHabiles:minHabiles,estado:estado,pendiente:pendiente,vencido:vencido,badge:badge,botones:botones,contacto:contacto,dur:dur};
+  window.RELOJ={ACTIVO:ACTIVO,PLAZO:PLAZO,minHabiles:minHabiles,estado:estado,pendiente:pendiente,vencido:vencido,badge:badge,botones:botones,waUrl:waUrl,waMensaje:waMensaje,contacto:contacto,dur:dur};
 })();

@@ -841,7 +841,7 @@ function setSync(t, local){
   s.querySelector("span").textContent = t;
   s.classList.toggle("local", local);
 }
-function waUrl(l){ const t=(l.telefono||"").replace(/\D/g,""); return t?`https://wa.me/${t.length===10?"52"+t:t}`:""; }
+function waUrl(l){ if(window.RELOJ&&RELOJ.waUrl) return RELOJ.waUrl(l); const t=(l.telefono||"").replace(/\D/g,""); return t?`https://wa.me/${t.length===10?"52"+t:t}`:""; }
 function waIcon(l,corto){ if(window.RELOJ) return RELOJ.botones(l,corto); const u=waUrl(l); return u?`<a class="wa" href="${u}" target="_blank" rel="noopener" title="Abrir WhatsApp" draggable="false" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2 .8 3.8 2.2 5.2L4.3 20l4-1.1c1.1.5 2.4.8 3.7.8 5 0 9-3.6 9-8S17 3 12 3z"/></svg></a>`:""; }
 let NOTAS=[]; const LSN="trust_lead_notas";
 async function loadNotas(){ if(sb){ const r=await sb.from("lead_notas").select("*").order("fecha",{ascending:false}); if(!r.error) NOTAS=r.data||[]; } else NOTAS=JSON.parse(localStorage.getItem(LSN)||"[]"); }
