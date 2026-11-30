@@ -53,9 +53,12 @@
   function primerNombre(n){n=String(n||"").trim();if(!n||/^sin nombre$/i.test(n))return"";return n.split(/\s+/)[0].replace(/^./,function(c){return c.toUpperCase()})}
   function waMensaje(l){
     var nom=primerNombre(l&&l.nombre),yo=(window.AUTH&&window.AUTH.nombre)||"",proy=String((l&&l.proyecto)||"").trim();
-    var m="Hola"+(nom?" "+nom:"")+", soy "+(yo&&!/^(Álvaro|Rodrigo|Berna)$/.test(yo)?yo+" ":"")+"de TRUST Inmobiliaria.";
-    if(proy&&!/^(otro|ninguno|n\/a)$/i.test(proy))m+=" Te escribo por tu interés en "+proy+".";
-    return m+" ¿Tienes un momento para platicar?";
+    var ini="Hola"+(nom?" "+nom:"")+", soy "+(yo&&!/^(Álvaro|Rodrigo|Berna)$/.test(yo)?yo+" ":"")+"de TRUST Inmobiliaria 🏡 ";
+    if(/renta/i.test(proy))
+      return ini+"Recibí tu interés en una de nuestras propiedades en renta. Te puedo compartir disponibilidad, condiciones y fotos, y lo mejor es que la conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
+    if(/^corretaje$/i.test(proy)||!proy||/^(otro|ninguno|n\/a|trust)$/i.test(proy))
+      return ini+"Recibí tu interés en una de nuestras propiedades. Te puedo compartir detalles, fotos y precio, y lo mejor es que la conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
+    return ini+"Recibí tu interés en "+proy+". Te puedo compartir disponibilidad y precios actualizados, y lo mejor es que lo conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
   }
   function waUrl(l){var w=waNum(l&&l.telefono);return w?"https://wa.me/"+w+"?text="+encodeURIComponent(waMensaje(l)):""}
   /* botones Llamar y WhatsApp: abren el teléfono o WhatsApp y registran el primer contacto */
