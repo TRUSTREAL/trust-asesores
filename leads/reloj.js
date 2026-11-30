@@ -49,18 +49,8 @@
   }
   function telLimpio(t){var d=String(t||"").replace(/[^\d+]/g,"");return d}
   function waNum(t){var d=String(t||"").replace(/\D/g,"");return d?(d.length===10?"52"+d:d):""}
-  /* WhatsApp con mensaje predeterminado: saludo + nombre del cliente + quién escribe + proyecto */
-  function primerNombre(n){n=String(n||"").trim();if(!n||/^sin nombre$/i.test(n))return"";return n.split(/\s+/)[0].replace(/^./,function(c){return c.toUpperCase()})}
-  function waMensaje(l){
-    var nom=primerNombre(l&&l.nombre),proy=String((l&&l.proyecto)||"").trim();
-    var ini="Hola"+(nom?" "+nom:"")+", te escribo de TRUST Inmobiliaria 🏡 ";
-    if(/renta/i.test(proy))
-      return ini+"Recibí tu interés en una de nuestras propiedades en renta. Te puedo compartir disponibilidad, condiciones y fotos, y lo mejor es que la conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
-    if(/^corretaje$/i.test(proy)||!proy||/^(otro|ninguno|n\/a|trust)$/i.test(proy))
-      return ini+"Recibí tu interés en una de nuestras propiedades. Te puedo compartir detalles, fotos y precio, y lo mejor es que la conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
-    return ini+"Recibí tu interés en "+proy+". Te puedo compartir disponibilidad y precios actualizados, y lo mejor es que lo conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
-  }
-  function waUrl(l){var w=waNum(l&&l.telefono);return w?"https://wa.me/"+w+"?text="+encodeURIComponent(waMensaje(l)):""}
+  /* WhatsApp: abre el chat vacío (cada asesor ya tiene su mensaje guardado en su WhatsApp) */
+  function waUrl(l){var w=waNum(l&&l.telefono);return w?"https://wa.me/"+w:""}
   /* botones Llamar y WhatsApp: abren el teléfono o WhatsApp y registran el primer contacto */
   function botones(l,corto){
     if(!l||!l.telefono)return "";
@@ -96,5 +86,5 @@
     document.head.appendChild(st);
   }
   if(document.head)css();else document.addEventListener("DOMContentLoaded",css);
-  window.RELOJ={ACTIVO:ACTIVO,PLAZO:PLAZO,minHabiles:minHabiles,estado:estado,pendiente:pendiente,vencido:vencido,badge:badge,botones:botones,waUrl:waUrl,waMensaje:waMensaje,contacto:contacto,dur:dur};
+  window.RELOJ={ACTIVO:ACTIVO,PLAZO:PLAZO,minHabiles:minHabiles,estado:estado,pendiente:pendiente,vencido:vencido,badge:badge,botones:botones,waUrl:waUrl,contacto:contacto,dur:dur};
 })();
