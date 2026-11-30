@@ -34,3 +34,7 @@ create policy "fila_estado_all" on public.fila_estado for all using (true) with 
 alter table public.fila_asignaciones enable row level security;
 drop policy if exists "fila_asig_all" on public.fila_asignaciones;
 create policy "fila_asig_all" on public.fila_asignaciones for all using (true) with check (true);
+
+-- Carlos: en la fila, pero no disponible por el momento
+insert into public.fila_estado (asesor, estado, actualizado_por) values ('Carlos','no_disponible','DG')
+on conflict (asesor) do nothing;

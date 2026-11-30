@@ -8,7 +8,7 @@
    Parámetros al inicio: orden, siguiente de arranque, pesos y fechas. */
 (function(){
   "use strict";
-  var ORDEN=["Paola","Fanny","Ramsés","Paola M","Ana Lu","Majo","María"];   /* Paola Almaguer, Fanny de la Cuesta, Ramsés Mazariegos, Paola Medina, Ana Lu Moreno, Majo Puerto, María Tirado */
+  var ORDEN=["Paola","Fanny","Ramsés","Paola M","Ana Lu","Majo","María","Carlos"];   /* Paola Almaguer, Fanny de la Cuesta, Ramsés Mazariegos, Paola Medina, Ana Lu Moreno, Majo Puerto, María Tirado */
   var ARRANQUE="Majo";                                   /* el primero que recibe cuando la fila empieza vacía */
   var PESO={A:3,B:2,C:1};
   var PONDERADA_DESDE=new Date(2027,0,4,0,0,0).getTime();   /* 4 de enero de 2027 en adelante: fila ponderada */
@@ -73,7 +73,7 @@
       try{
         var a=await db().from("fila_estado").select("*");if(a.error)throw a.error;
         var b=await db().from("fila_asignaciones").select("*").gte("created_at",new Date(INICIO).toISOString()).order("created_at",{ascending:false}).limit(1000);if(b.error)throw b.error;
-        S.estados={};(a.data||[]).forEach(function(r){S.estados[r.asesor]=r});S.asign=b.data||[];S.ok=true;S.fallo=false;
+        S.estados={Carlos:{asesor:"Carlos",estado:"no_disponible"}};(a.data||[]).forEach(function(r){S.estados[r.asesor]=r});S.asign=b.data||[];S.ok=true;S.fallo=false;
       }catch(e){S.ok=false;S.fallo=true;S.cargando=null;return S}
       S.hrs=null;
       try{                                                       /* quien no juntó la meta la semana pasada se salta esta semana */
