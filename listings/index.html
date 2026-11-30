@@ -701,12 +701,24 @@ function renderAlta(){
     <div class="sect">${fichaFotosHTML(l)}</div>
     <div class="sect"><h3>Lona</h3><p class="hint" style="margin:0 0 8px">Toda propiedad debe llevar lona. Se marca como colocada cuando se sube la foto o video de evidencia, o puedes cambiar la etapa a mano aquí.</p><div class="actions" style="margin-top:0">${lonaChip(l,"det")}<label for="lona_etapa" class="hint" style="margin-left:6px">Cambiar etapa:</label><select id="lona_etapa" style="font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;background:#fff">${[["nosol","No solicitada"],["sol","Solicitada"],["nocol","Entregada · no colocada"],["col","Colocada"],["noperm","Sin lona (propietario no la permite)"]].map(([k,t])=>`<option value="${k}" ${lonaEstado(l)===k?"selected":""}>${t}</option>`).join("")}</select>${l.lona_no_permitida?`<span class="hint">${l.lona_motivo?esc(l.lona_motivo):"Motivo no registrado"}</span>`:""}</div>
       <label class="dz" data-kind="video_lona" style="margin-top:10px">⇪ Video de colocación de lona<input type="file" accept="video/*,image/*"></label><div class="doclist" id="docs-video_lona"></div></div>`;
+  if(["borrador","nuevo"].includes(l.estatus))h+=`<div class="sect"><h3>Eliminar solicitud</h3><p class="hint" style="margin:0 0 8px">Si el cliente ya no autorizó esta propiedad, puedes borrar la solicitud completa con sus fotos y documentos. No se puede deshacer.</p><div class="actions" style="margin-top:0"><button class="btn" id="act-borrar" style="border-color:var(--bad);color:var(--bad)">Eliminar solicitud</button></div></div>`;
   b.innerHTML=h;
   const on=(id,fn)=>{const x=$("#"+id);if(x)x.onclick=fn};
   on("eb_save",async()=>{const u=$("#eb_url").value.trim();if(!u){toast("Pega la liga",true);return}if(await patch({easybroker_url:u}))toast("Liga guardada")});
   on("act-ficha",generarFicha);
   on("act-activar",async()=>{if(await patch({estatus:"activo"}))toast("Publicada: ya sale en el catálogo de Brokerage")});
   on("act-apartar",()=>setApartado(l,!esAp(l)));
+  on("act-borrar",async()=>{
+    if(!confirm("¿Eliminar la solicitud “"+(l.titulo||"Sin título")+"” de "+(l.asesor||"")+"?\n\nSe borran también sus fotos y documentos. No se puede deshacer."))return;
+    try{
+      const docs=DOCS[l.id]||[];
+      if(docs.length){try{await sb.storage.from(BUCKET).remove(docs.map(d=>d.path))}catch(e){}
+        const rd=await sb.from("listing_docs").delete().eq("listing_id",l.id);if(rd.error)throw rd.error}
+      const r=await sb.from("listings").delete().eq("id",l.id).select();
+      if(r.error)throw r.error;
+      if(!r.data||!r.data.length)throw new Error("Supabase no permitió borrarla (faltan permisos de borrado en la tabla listings)");
+      LISTINGS=LISTINGS.filter(x=>x.id!==l.id);delete DOCS[l.id];cur=null;toast("Solicitud eliminada");renderList();show("list");
+    }catch(e){toast("No se pudo eliminar: "+(e.message||e),true)}});
   on("act-pausar",async()=>{if(confirm("¿Marcar como no disponible? Deja de salir en el catálogo de los asesores y pasa a “No disponibles”.")&&await patch(l.apartado?{estatus:"pausado",apartado:false}:{estatus:"pausado"}))toast("Marcada como no disponible")});
   on("act-reactivar",async()=>{if(await patch({estatus:"activo"}))toast("Disponible de nuevo en el catálogo")});
   {const ls=$("#lona_etapa");if(ls)ls.onchange=async()=>{const k=ls.value;let upd;
