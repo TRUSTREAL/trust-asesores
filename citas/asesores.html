@@ -98,11 +98,13 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 <script src="/auth.js"></script>
 <script src="/leads/score.js"></script>
 <script src="/citas/citas.js"></script>
+<script src="/horas/horas.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
 <body>
 <main class="wrap">
   <div class="bar"><img class="logo" id="logo-img" alt="TRUST realtor"><div class="acts"><a class="home-link" href="../leads/asesores.html">Mis leads</a><a class="home-link" href="../">← Inicio</a></div></div>
+  <div id="horasBox" hidden></div>
   <div id="app"><p class="dim">Cargando tus citas…</p></div>
 </main>
 <script>
@@ -125,7 +127,7 @@ const ME=(window.AUTH&&window.AUTH.nombre)||"";
 let C=[];
 async function load(){
   if(!ME){$("#app").innerHTML=`<div class="empty">Inicia sesión en el portal para ver tus citas.</div>`;return}
-  try{C=await CITAS.listar({asesor:ME});render()}
+  try{C=await CITAS.listar({asesor:ME});render();if(window.HORAS)HORAS.montar("horasBox",ME)}
   catch(e){$("#app").innerHTML=`<div class="empty">${/citas/i.test(e.message||"")?"El módulo de citas todavía no está activo (falta correr sql/citas.sql en Supabase).":"No se pudieron leer tus citas: "+esc(e.message||e)}</div>`}
 }
 function estadoProg(c){
