@@ -52,8 +52,8 @@
   /* WhatsApp con mensaje predeterminado: saludo + nombre del cliente + quién escribe + proyecto */
   function primerNombre(n){n=String(n||"").trim();if(!n||/^sin nombre$/i.test(n))return"";return n.split(/\s+/)[0].replace(/^./,function(c){return c.toUpperCase()})}
   function waMensaje(l){
-    var nom=primerNombre(l&&l.nombre),yo=(window.AUTH&&window.AUTH.nombre)||"",proy=String((l&&l.proyecto)||"").trim();
-    var ini="Hola"+(nom?" "+nom:"")+", soy "+(yo&&!/^(Álvaro|Rodrigo|Berna)$/.test(yo)?yo+" ":"")+"de TRUST Inmobiliaria 🏡 ";
+    var nom=primerNombre(l&&l.nombre),proy=String((l&&l.proyecto)||"").trim();
+    var ini="Hola"+(nom?" "+nom:"")+", te escribo de TRUST Inmobiliaria 🏡 ";
     if(/renta/i.test(proy))
       return ini+"Recibí tu interés en una de nuestras propiedades en renta. Te puedo compartir disponibilidad, condiciones y fotos, y lo mejor es que la conozcas en persona: ¿te agendo una visita esta semana? ¿Qué día te acomoda?";
     if(/^corretaje$/i.test(proy)||!proy||/^(otro|ninguno|n\/a|trust)$/i.test(proy))
