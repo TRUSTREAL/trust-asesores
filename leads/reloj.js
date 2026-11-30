@@ -7,10 +7,12 @@
 (function(){
   "use strict";
   var PLAZO=30,H_INI=9,H_FIN=18;
-  /* INTERRUPTOR GENERAL del reloj de 30 min. false = en pausa (decisión de Álvaro, 27 nov 2026, hasta nuevo aviso):
-     no hay cuenta regresiva, ni "Vencido", ni leads devueltos a Berna. Los botones Llamar/WhatsApp siguen funcionando
-     y siguen guardando el primer contacto (para tener el dato cuando se reactive). Para reactivar: poner true. */
-  var ACTIVO=false;
+  /* INTERRUPTOR GENERAL del reloj de 30 min. true = activo (reactivado el 30 nov 2026, arranque del nuevo sistema).
+     false = en pausa: no hay cuenta regresiva, ni "Vencido", ni leads devueltos a Berna (los botones Llamar/WhatsApp
+     siguen guardando el primer contacto). INICIO: solo cuentan los leads asignados desde esa fecha; los de antes
+     (que ya estuvieron en pausa) no se devuelven de golpe. */
+  var ACTIVO=true;
+  var INICIO=new Date(2026,10,30,0,0,0).getTime();
   var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
   /* minutos hábiles entre dos momentos (hora local del dispositivo) */
   function minHabiles(a,b){
@@ -29,7 +31,7 @@
   /* estado del reloj de un lead: null si no aplica */
   function estado(l){
     if(!ACTIVO)return null;
-    if(!l||!l.asignado_en)return null;
+    if(!l||!l.asignado_en||new Date(l.asignado_en).getTime()<INICIO)return null;
     if(l.primer_contacto_en){var m=minHabiles(l.asignado_en,l.primer_contacto_en);return {contactado:true,min:m,vencido:m>PLAZO,canal:l.primer_contacto_canal||""}}
     if(l.venta||l.apartado||l.perdido||l.futuro)return null;   /* ya cerrado por otra vía: no se persigue */
     var n=minHabiles(l.asignado_en);
