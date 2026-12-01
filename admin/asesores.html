@@ -13,6 +13,20 @@
   --text:#1E241F; --muted:#6F726B; --faint:#97999B; --red:#A8342A; --amber:#B7791F; --ok:#2F7A4F;
   --shadow:0 1px 2px rgba(23,63,53,.06),0 8px 24px rgba(23,63,53,.06);
 }
+#horasAdmin .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+#horasAdmin .chead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+#horasAdmin .chead h2{font-family:Lora,Georgia,serif;font-weight:500;font-size:20px;color:var(--green)}
+#horasAdmin .note,#horasAdmin .dim{font-size:12px;color:var(--muted)}
+#horasAdmin .twrap{overflow-x:auto}
+#horasAdmin table{width:100%;border-collapse:collapse;font-size:13px}
+#horasAdmin th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:8px 12px;border-bottom:1px solid var(--line)}
+#horasAdmin td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+#horasAdmin th.num,#horasAdmin td.num{text-align:right;white-space:nowrap}
+#horasAdmin tr[data-h]:hover,#horasAdmin tr.hl{background:var(--surface-2)}
+#horasAdmin .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
+#horasAdmin .pill.ok{background:#E6F1EA;color:var(--ok)}#horasAdmin .pill.w{background:#FBF1DC;color:var(--amber)}#horasAdmin .pill.bad{background:#F8E4E1;color:var(--red)}
+#horasAdmin .empty{padding:14px;color:var(--muted);font-size:13px}
+#hwk .btn{padding:5px 12px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;padding-top:env(safe-area-inset-top)}
 .wrap{max-width:1680px;margin:0 auto;padding:28px 16px 60px}
@@ -114,6 +128,8 @@ input.pin::placeholder{letter-spacing:0;font-weight:400;font-size:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/auth.js"></script>
+<script src="/citas/citas.js"></script>
+<script src="/horas/horas.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
 <body>
@@ -134,6 +150,8 @@ input.pin::placeholder{letter-spacing:0;font-weight:400;font-size:12px}
     <div><div class="eyebrow">Frase del mes · menú de asesores</div><div class="fr-row"><input class="t" id="fr-texto" placeholder="Frase (sin comillas)" maxlength="140"><input class="t" id="fr-autor" placeholder="Autor" maxlength="40"><button class="btn pri" id="fr-save" type="button">Guardar</button></div></div>
     <div class="fr-prev" id="fr-prev"></div>
   </div>
+  <div class="hwk" id="hwk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><b style="font-size:13px">Horas · Nuevo sistema de Lead Management</b><span style="flex:1"></span><button class="btn" id="hw-prev" type="button" title="Semana anterior">‹</button><span id="hw-lbl" style="font-size:13px;min-width:150px;text-align:center"></span><button class="btn" id="hw-next" type="button" title="Semana siguiente">›</button><button class="btn" id="hw-hoy" type="button">Esta semana</button></div>
+  <div id="horasAdmin" style="margin-bottom:18px"></div>
   <div class="resumen" id="resumen"></div>
   <div class="lista" id="lista"></div>
   <div class="modal" id="exp"><div class="mbox">
@@ -208,6 +226,22 @@ function render(){
     </div>`}).join("");
 }
 
+
+/* ---------- horas de la semana (Nuevo sistema de Lead Management) ---------- */
+let HREF=(function(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d})();
+const hIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+async function pintarHoras(recargar){
+  if(!window.HORAS||!window.CITAS){const b=$("#hwk");if(b)b.style.display="none";return}
+  const fin=new Date(HREF);fin.setDate(fin.getDate()+6);
+  const M=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  $("#hw-lbl").textContent=HREF.getDate()+" "+M[HREF.getMonth()]+" – "+fin.getDate()+" "+M[fin.getMonth()]+" "+fin.getFullYear();
+  let C=[];try{C=await CITAS.listar({desde:hIso(HREF),hasta:hIso(fin)})}catch(e){}
+  const eq=(A||[]).filter(a=>a.activo!==false).map(a=>a.nombre);
+  HORAS.admin("horasAdmin",{ref:HREF,citas:C,asesores:eq,recargar:!!recargar});
+}
+$("#hw-prev").onclick=()=>{HREF.setDate(HREF.getDate()-7);pintarHoras()};
+$("#hw-next").onclick=()=>{HREF.setDate(HREF.getDate()+7);pintarHoras()};
+$("#hw-hoy").onclick=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));HREF=d;pintarHoras(true)};
 async function cargar(){
   if(!sb){sync("No se pudo conectar con Supabase.",true);return}
   const {data,error}=await sb.from("asesores").select("*").order("orden",{ascending:true}).order("nombre");
@@ -215,7 +249,7 @@ async function cargar(){
   A=data||[];
   try{const r=await sb.from("ventas_reglas").select("reglas").eq("id",1).maybeSingle();REGLAS=(r.data&&r.data.reglas)||{};const f=REGLAS.frase||{};$("#fr-texto").value=f.texto||"";$("#fr-autor").value=f.autor||"";frPrev()}catch(e){}
   try{const r=await sb.from("asesor_documentos").select("asesor");NDOC={};(r.data||[]).forEach(d=>NDOC[d.asesor]=(NDOC[d.asesor]||0)+1)}catch(e){}
-  render();sync(A.length?"Los cambios se guardan solos.":"");
+  render();sync(A.length?"Los cambios se guardan solos.":"");pintarHoras();
 }
 /* ---------- expediente por asesor (tabla asesor_documentos · bucket documentos/asesores/expediente) ---------- */
 const fmtKB=b=>b==null?"":b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
