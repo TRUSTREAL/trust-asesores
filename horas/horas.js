@@ -158,18 +158,29 @@
           '<td class="num">'+esc(fmt(f.s.oficinaMin))+'</td><td class="num">'+f.s.citas+' × '+H_CITA+' h</td><td class="num"><b>'+fmtH(f.s.totalMin)+' h</b></td>'+
           '<td><div class="hra-bar '+(f.s.cumple?"ok":"")+'"><i style="width:'+pct+'%"></i></div></td><td>'+estado(f)+'</td></tr>'}).join("")+
       '</tbody></table></div><p class="note">Un turno que se quedó abierto de un día anterior se cierra solo a las '+CIERRE_AUTO_H+':00; ningún turno cuenta más de '+MAX_TURNO_H+' h. Toca un asesor para ver y corregir sus turnos.</p>'+
-      (A.sel?detalle(A.sel,filas,ahora):"")+'</section>';
+      (A.sel?detalle(A.sel,filas,ahora,o,r):"")+'</section>';
     el.querySelectorAll("tr[data-h]").forEach(function(t){t.onclick=function(){A.sel=A.sel===t.dataset.h?"":t.dataset.h;admin(id,o)}});
     el.querySelectorAll("[data-fix]").forEach(function(b){b.onclick=function(){corregir(b.dataset.fix,o,id)}});
     el.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){quitar(b.dataset.del,o,id)}});
   }
-  function detalle(a,filas,ahora){
+  function detalle(a,filas,ahora,o,r){
     var f=filas.filter(function(x){return x.a===a})[0];if(!f)return"";
     var tu=f.tu.slice().sort(function(x,y){return new Date(y.entrada)-new Date(x.entrada)});
     return '<div style="margin-top:14px"><div class="hrs-t" style="margin-bottom:6px">Turnos de '+esc(a)+'</div>'+(tu.length?'<div class="twrap"><table><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th class="num">Duración</th><th></th></tr></thead><tbody>'+
       tu.map(function(t){var c=cierre(t,ahora),e=new Date(t.entrada).getTime();
         return '<tr><td>'+diaTxt(e)+'</td><td>'+hm(e)+'</td><td>'+(c.abierto?'<span class="pill ok">en curso</span>':hm(c.s)+(c.auto?' <span class="pill w">cierre automático</span>':"")+(t.corregido_por?' <span class="dim">· corregido por '+esc(t.corregido_por)+'</span>':""))+'</td>'+
-          '<td class="num">'+esc(fmt((c.s-e)/60000))+'</td><td style="white-space:nowrap"><button class="btn sm" data-fix="'+t.id+'">Corregir salida</button> <button class="btn sm d" data-del="'+t.id+'">Quitar</button></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">Sin turnos esta semana.</div>')+'</div>';
+          '<td class="num">'+esc(fmt((c.s-e)/60000))+'</td><td style="white-space:nowrap"><button class="btn sm" data-fix="'+t.id+'">Corregir salida</button> <button class="btn sm d" data-del="'+t.id+'">Quitar</button></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty">Sin turnos esta semana.</div>')+citasDe(a,o,r)+'</div>';
+  }
+  /* las citas que se están contando en la semana (para detectar duplicadas) */
+  function citasDe(a,o,r){
+    var d0=iso(r.ini),d1=iso(new Date(r.fin.getTime()-864e5));
+    var cs=((o&&o.citas)||[]).filter(function(c){return c.asesor===a&&window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(x,y){return String(x.fecha+(x.hora||"")).localeCompare(String(y.fecha+(y.hora||"")))});
+    if(!cs.length)return'';
+    var f10=function(t){var x=String(t||"").replace(/\D/g,"");return x.slice(-10)},llave={};
+    cs.forEach(function(c){var k=(c.lead_id!=null?"L"+c.lead_id:"T"+f10(c.cliente_telefono))+"|"+String(c.fecha).slice(0,10);llave[k]=(llave[k]||0)+1});
+    return '<div class="hrs-t" style="margin:14px 0 6px">Citas que cuentan ('+cs.length+' × '+H_CITA+' h)</div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Origen</th><th>Registrada</th><th></th></tr></thead><tbody>'+
+      cs.map(function(c){var k=(c.lead_id!=null?"L"+c.lead_id:"T"+f10(c.cliente_telefono))+"|"+String(c.fecha).slice(0,10),dup=llave[k]>1;
+        return '<tr><td>'+diaTxt(new Date(String(c.fecha).slice(0,10)+"T12:00:00").getTime())+'</td><td>'+esc(String(c.hora||"").slice(0,5))+'</td><td>'+esc(c.cliente_nombre||"—")+'<div class="dim">'+esc(c.cliente_telefono||"")+'</div></td><td>'+esc(c.origen==="propio"?"Cliente propio":"Lead TRUST")+'</td><td class="dim">'+(c.created_at?diaTxt(new Date(c.created_at).getTime())+" "+hm(new Date(c.created_at).getTime()):"")+'</td><td>'+(dup?'<span class="pill w">posible duplicada</span>':"")+'</td></tr>'}).join("")+'</tbody></table></div><p class="note">Si una cita aparece repetida, anúlala en Admin → Citas y deja de contar.</p>';
   }
   async function corregir(id,o,el){
     var t=A.turnos.filter(function(x){return x.id===id})[0];if(!t)return;var e=new Date(t.entrada);
