@@ -131,7 +131,7 @@ async function load(){
 function render(){
   const fin=masDias(REF,6),esHoy=iso(REF)===iso(lunesDe(new Date()));
   const ases=[...new Set(EQUIPO().concat(C.map(c=>c.asesor)))].sort((a,b)=>a.localeCompare(b,"es"));
-  const rows=C.filter(c=>(!FA||c.asesor===FA)&&(!FV||(FV==="sin"?CITAS.valida(c)&&!c.verificada:FV==="anu"?c.anulada:FV==="prog"?c.estatus==="programada"&&!c.anulada:true))).sort((a,b)=>CITAS.cuando(a)-CITAS.cuando(b));
+  const rows=C.filter(c=>!(c.estatus==="programada"&&!c.anulada)&&(!FA||c.asesor===FA)&&(!FV||(FV==="sin"?CITAS.valida(c)&&!c.verificada:FV==="anu"?c.anulada:true))).sort((a,b)=>CITAS.cuando(a)-CITAS.cuando(b));
   const val=C.filter(CITAS.valida);
   const res=ases.map(a=>{const m=C.filter(c=>c.asesor===a),v=m.filter(CITAS.valida);return {a,v:v.length,pl:v.filter(c=>c.es_primera&&c.origen==="lead").length,rl:v.filter(c=>!c.es_primera&&c.origen==="lead").length,pr:v.filter(c=>c.origen==="propio").length,prog:m.filter(c=>c.estatus==="programada"&&!c.anulada).length,anu:m.filter(c=>c.anulada).length,ver:v.filter(c=>c.verificada).length}}).filter(r=>r.v||r.prog||r.anu||EQUIPO().includes(r.a));
   $("#app").innerHTML=`<div style="display:flex;flex-direction:column;gap:18px">
@@ -141,15 +141,15 @@ function render(){
     <div class="tile hl"><span class="l">Citas realizadas</span><span class="v">${val.length}</span><span class="s">válidas en la semana</span></div>
     <div class="tile"><span class="l">Primeras con lead TRUST</span><span class="v">${val.filter(c=>c.es_primera&&c.origen==="lead").length}</span><span class="s">las que cuentan para el nivel</span></div>
     <div class="tile"><span class="l">Sin verificar</span><span class="v">${val.filter(c=>!c.verificada).length}</span><span class="s">${val.filter(c=>c.verificada).length} verificadas</span></div>
-    <div class="tile"><span class="l">Anuladas</span><span class="v" style="${C.some(c=>c.anulada)?"color:var(--bad)":""}">${C.filter(c=>c.anulada).length}</span><span class="s">${C.filter(c=>c.estatus==="programada"&&!c.anulada).length} programadas</span></div>
+    <div class="tile"><span class="l">Anuladas</span><span class="v" style="${C.some(c=>c.anulada)?"color:var(--bad)":""}">${C.filter(c=>c.anulada).length}</span><span class="s">no cuentan</span></div>
   </section>
   <section class="card"><div class="chead"><h2>Por asesor</h2><span class="note">clic en un asesor para ver solo sus citas</span></div>
-    <div class="twrap"><table><thead><tr><th>Asesor</th><th class="num">Realizadas</th><th class="num">1ª con lead TRUST</th><th class="num">Repetidas con lead</th><th class="num">Cliente propio</th><th class="num">Programadas</th><th class="num">Verificadas</th><th class="num">Anuladas</th></tr></thead>
-    <tbody>${res.map(r=>`<tr style="cursor:pointer" data-a="${esc(r.a)}" class="${FA===r.a?"hl":""}"><td><b>${esc(r.a)}</b></td><td class="num"><b>${r.v}</b></td><td class="num">${r.pl}</td><td class="num">${r.rl}</td><td class="num">${r.pr}</td><td class="num">${r.prog}</td><td class="num">${r.v?r.ver+" de "+r.v:"—"}</td><td class="num">${r.anu||"—"}</td></tr>`).join("")||`<tr><td colspan="8" class="dim">Sin citas en la semana.</td></tr>`}</tbody></table></div></section>
+    <div class="twrap"><table><thead><tr><th>Asesor</th><th class="num">Realizadas</th><th class="num">1ª con lead TRUST</th><th class="num">Repetidas con lead</th><th class="num">Cliente propio</th><th class="num">Verificadas</th><th class="num">Anuladas</th></tr></thead>
+    <tbody>${res.map(r=>`<tr style="cursor:pointer" data-a="${esc(r.a)}" class="${FA===r.a?"hl":""}"><td><b>${esc(r.a)}</b></td><td class="num"><b>${r.v}</b></td><td class="num">${r.pl}</td><td class="num">${r.rl}</td><td class="num">${r.pr}</td><td class="num">${r.v?r.ver+" de "+r.v:"—"}</td><td class="num">${r.anu||"—"}</td></tr>`).join("")||`<tr><td colspan="8" class="dim">Sin citas en la semana.</td></tr>`}</tbody></table></div></section>
   <div id="horasAdmin"></div>
   <section class="card"><div class="chead"><h2>Citas de la semana</h2>
       <div class="wk"><select class="in" id="fa" aria-label="Asesor"><option value="">Todos los asesores</option>${ases.map(a=>`<option ${a===FA?"selected":""}>${esc(a)}</option>`).join("")}</select>
-      <select class="in" id="fv" aria-label="Filtro"><option value="">Todas</option><option value="sin" ${FV==="sin"?"selected":""}>Sin verificar</option><option value="prog" ${FV==="prog"?"selected":""}>Programadas</option><option value="anu" ${FV==="anu"?"selected":""}>Anuladas</option></select>
+      <select class="in" id="fv" aria-label="Filtro"><option value="">Todas</option><option value="sin" ${FV==="sin"?"selected":""}>Sin verificar</option><option value="anu" ${FV==="anu"?"selected":""}>Anuladas</option></select>
       <button class="btn" id="azar" title="Elige al azar una cita realizada sin verificar para llamarle al cliente">Auditar una al azar</button></div></div>
     <div class="twrap"><table><thead><tr><th>Fecha</th><th>Asesor</th><th>Cliente y teléfono</th><th>Tipo</th><th>Modalidad y lugar</th><th>Proyecto</th><th>Evidencia</th><th>Auditoría</th></tr></thead>
     <tbody>${rows.map(c=>`<tr id="r-${c.id}" class="${c.anulada?"anu":""} ${HL===c.id?"hl":""}"><td style="white-space:nowrap"><b>${fechaTxt(c.fecha)}</b><div class="dim">${horaTxt(c.hora)}</div></td><td>${esc(c.asesor)}${c.registrada_por&&c.registrada_por!==c.asesor?`<div class="dim">registró ${esc(c.registrada_por)}</div>`:""}</td>
