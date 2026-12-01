@@ -33,11 +33,16 @@
     return{s:Math.min(Math.max(e,d.getTime()),tope),auto:true,abierto:false};
   }
   function minTurno(t,r,ahora){var e=new Date(t.entrada).getTime(),f=cierre(t,ahora),a=Math.max(e,r.ini.getTime()),b=Math.min(f.s,r.fin.getTime());return b>a?(b-a)/60000:0}
+  /* citas que cuentan: realizadas, no anuladas, y una sola por cliente y día (si se movió de hora no se cuenta dos veces) */
+  function llaveCita(c){var x=String(c.cliente_telefono||"").replace(/\D/g,"").slice(-10);return(c.lead_id!=null?"L"+c.lead_id:x?"T"+x:"I"+c.id)+"|"+String(c.fecha).slice(0,10)}
+  function citasUnicas(citas,d0,d1){
+    var vistos={};return(citas||[]).filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(a,b){return String(a.created_at||"").localeCompare(String(b.created_at||""))}).filter(function(c){var k=llaveCita(c);if(vistos[k])return false;vistos[k]=1;return true});
+  }
   function resumen(turnos,citas,r,ahora){
     ahora=ahora||Date.now();
     var of=0;(turnos||[]).forEach(function(t){of+=minTurno(t,r,ahora)});
     var d0=iso(r.ini),d1=iso(new Date(r.fin.getTime()-864e5));
-    var nC=(citas||[]).filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).length;
+    var nC=citasUnicas(citas,d0,d1).length;
     var total=of+nC*H_CITA*60;
     return{oficinaMin:of,citas:nC,citasMin:nC*H_CITA*60,totalMin:total,metaMin:META*60,faltaMin:Math.max(0,META*60-total),cumple:total>=META*60};
   }
@@ -174,13 +179,12 @@
   /* las citas que se están contando en la semana (para detectar duplicadas) */
   function citasDe(a,o,r){
     var d0=iso(r.ini),d1=iso(new Date(r.fin.getTime()-864e5));
-    var cs=((o&&o.citas)||[]).filter(function(c){return c.asesor===a&&window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(x,y){return String(x.fecha+(x.hora||"")).localeCompare(String(y.fecha+(y.hora||"")))});
+    var propias=((o&&o.citas)||[]).filter(function(c){return c.asesor===a}),cuentan=citasUnicas(propias,d0,d1),ids={};cuentan.forEach(function(c){ids[c.id]=1});
+    var cs=propias.filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(x,y){return String(x.fecha+(x.hora||"")).localeCompare(String(y.fecha+(y.hora||"")))});
     if(!cs.length)return'';
-    var f10=function(t){var x=String(t||"").replace(/\D/g,"");return x.slice(-10)},llave={};
-    cs.forEach(function(c){var k=(c.lead_id!=null?"L"+c.lead_id:"T"+f10(c.cliente_telefono))+"|"+String(c.fecha).slice(0,10);llave[k]=(llave[k]||0)+1});
-    return '<div class="hrs-t" style="margin:14px 0 6px">Citas que cuentan ('+cs.length+' × '+H_CITA+' h)</div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Origen</th><th>Registrada</th><th></th></tr></thead><tbody>'+
-      cs.map(function(c){var k=(c.lead_id!=null?"L"+c.lead_id:"T"+f10(c.cliente_telefono))+"|"+String(c.fecha).slice(0,10),dup=llave[k]>1;
-        return '<tr><td>'+diaTxt(new Date(String(c.fecha).slice(0,10)+"T12:00:00").getTime())+'</td><td>'+esc(String(c.hora||"").slice(0,5))+'</td><td>'+esc(c.cliente_nombre||"—")+'<div class="dim">'+esc(c.cliente_telefono||"")+'</div></td><td>'+esc(c.origen==="propio"?"Cliente propio":"Lead TRUST")+'</td><td class="dim">'+(c.created_at?diaTxt(new Date(c.created_at).getTime())+" "+hm(new Date(c.created_at).getTime()):"")+'</td><td>'+(dup?'<span class="pill w">posible duplicada</span>':"")+'</td></tr>'}).join("")+'</tbody></table></div><p class="note">Si una cita aparece repetida, anúlala en Admin → Citas y deja de contar.</p>';
+    return '<div class="hrs-t" style="margin:14px 0 6px">Citas de la semana ('+cuentan.length+' cuentan × '+H_CITA+' h)</div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Origen</th><th>Registrada</th><th></th></tr></thead><tbody>'+
+      cs.map(function(c){var no=!ids[c.id];
+        return '<tr'+(no?' style="opacity:.55"':"")+'><td>'+diaTxt(new Date(String(c.fecha).slice(0,10)+"T12:00:00").getTime())+'</td><td>'+esc(String(c.hora||"").slice(0,5))+'</td><td>'+esc(c.cliente_nombre||"—")+'<div class="dim">'+esc(c.cliente_telefono||"")+'</div></td><td>'+esc(c.origen==="propio"?"Cliente propio":"Lead TRUST")+'</td><td class="dim">'+(c.created_at?diaTxt(new Date(c.created_at).getTime())+" "+hm(new Date(c.created_at).getTime()):"")+'</td><td>'+(no?'<span class="pill w">repetida · no cuenta</span>':"")+'</td></tr>'}).join("")+'</tbody></table></div><p class="note">Un mismo cliente cuenta una sola cita por día. Si la repetida ya no existe, anúlala en Admin → Citas.</p>';
   }
   async function corregir(id,o,el){
     var t=A.turnos.filter(function(x){return x.id===id})[0];if(!t)return;var e=new Date(t.entrada);
