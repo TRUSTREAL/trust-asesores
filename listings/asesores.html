@@ -523,7 +523,7 @@ function renderList(){
   const rows=LISTINGS.filter(l=>(!filt.tipo||l.tipo===filt.tipo)&&(!filt.est||l.estatus===filt.est)&&(!filt.q||[l.titulo,l.direccion,l.asesor].join(" ").toLowerCase().includes(filt.q.toLowerCase())));
   $("#count").textContent=`${rows.length} de ${LISTINGS.length}`;
   $("#list").innerHTML=rows.length?rows.map(l=>{const c=cover(l);return `<div class="lcard" data-id="${l.id}">
-    <div class="ph" style="${c?`background-image:url('${c}')`:""}"><span class="st ${l.estatus}">${ESTATUS_LABEL[l.estatus]||l.estatus}</span>${l.correccion_en&&l.estatus==="nuevo"?`<span class="corr" style="position:absolute;left:12px;bottom:12px">✎ Corregida</span>`:""}<span class="tp">${esc(l.tipo)}</span></div>
+    <div class="ph" style="${c?`background-image:url('${c}')`:""}"><span class="st ${l.estatus}">${ESTATUS_LABEL[l.estatus]||l.estatus}</span>${l.correccion_en&&(l.estatus==="nuevo"||(["activo","pausado"].includes(l.estatus)&&!l.ficha_generada))?`<span class="corr" style="position:absolute;left:12px;bottom:12px">✎ Corregida</span>`:""}<span class="tp">${esc(l.tipo)}</span></div>
     <div class="bd"><h3>${esc(l.titulo||"Sin título")}</h3><div class="adr">${esc(l.direccion||"Sin dirección")}</div><div class="pr">${fmt(l.precio)}${l.tipo==="Renta"?" <small style='font-size:12px;color:var(--muted)'>/ mes</small>":""}</div>
     ${stagesHTML(l)}<div class="meta"><span>${ROLE==="admin"?esc(l.asesor):""}</span><span>${docsOf(l.id,"foto_h").length} fotos · ${fecha(l.created_at)}</span></div></div></div>`}).join("")
   :`<div class="empty" style="grid-column:1/-1"><b>Sin listings</b>${ROLE==="admin"?"Todavía no hay propiedades capturadas.":"Todavía no has subido propiedades. Usa “+ Subir propiedad” para dar de alta la primera."}</div>`;
@@ -661,7 +661,7 @@ function renderNav(){
   const prev=step>1?`<button class="btn" id="nv-prev">← Anterior</button>`:"<span></span>";
   let next="";
   if(step<6)next=`<button class="btn" id="nv-draft">Guardar borrador</button><button class="btn primary" id="nv-next">${step===1&&!cur.id?"Crear listing y continuar →":"Guardar y continuar →"}</button>`;
-  else{const f=faltas();next=`<button class="btn primary" id="nv-send" ${f.length?"disabled":""} title="${f.length?"Falta: "+f.join(", "):""}">${EDIT_SENT?"Reenviar a TRUST ✓":"Enviar a TRUST ✓"}</button>`}
+  else{const f=faltas();next=`<button class="btn primary" id="nv-send" ${f.length?"disabled":""} title="${f.length?"Falta: "+f.join(", "):""}">${EDIT_SENT?(["activo","pausado"].includes(cur.estatus)?"Enviar cambios a TRUST ✓":"Reenviar a TRUST ✓"):"Enviar a TRUST ✓"}</button>`}
   if(EDIT_SENT)next=`<button class="btn" id="nv-cancel">Cancelar corrección</button>`+next;
   nav.innerHTML=prev+`<div class="r">${next}</div>`;
   const on=(id,fn)=>{const b=$("#"+id);if(b)b.onclick=fn};
@@ -674,7 +674,7 @@ function renderNav(){
     goStep(step+1);
   });
   on("nv-send",enviar);
-  on("nv-cancel",()=>{if(!confirm("¿Salir sin reenviar? Lo que ya guardaste se conserva, pero TRUST no recibe aviso de la corrección."))return;EDIT_SENT=false;step=6;refresh()});
+  on("nv-cancel",()=>{if(!confirm("¿Salir sin enviar? Lo que ya guardaste se conserva, pero TRUST no recibe aviso de los cambios."))return;EDIT_SENT=false;step=6;refresh()});
   $("#ed-actions").innerHTML="";
 }
 function goStep(n){
@@ -707,9 +707,10 @@ async function enviar(){
   const f=faltas();if(f.length){toast("Falta: "+f.join(", "),true);return}
   if(!(await save(true,6)))return;
   if(EDIT_SENT){
-    if(!confirm("¿Reenviar la propiedad corregida a TRUST? Les avisamos que hubo cambios."))return;
-    const ok=await patch({estatus:"nuevo",correccion_en:new Date().toISOString(),correcciones:(cur.correcciones||0)+1,ficha_generada:false});
-    if(ok){EDIT_SENT=false;step=6;refresh();toast("Corrección enviada a TRUST")}
+    const pub=["activo","pausado"].includes(cur.estatus);   /* ya publicada: sigue publicada, solo se avisa a TRUST para que actualice el anuncio */
+    if(!confirm(pub?"¿Enviar los cambios a TRUST? Les avisamos para que actualicen el anuncio. Tu propiedad sigue publicada mientras tanto.":"¿Reenviar la propiedad corregida a TRUST? Les avisamos que hubo cambios."))return;
+    const ok=await patch(Object.assign(pub?{}:{estatus:"nuevo"},{correccion_en:new Date().toISOString(),correcciones:(cur.correcciones||0)+1,ficha_generada:false}));
+    if(ok){EDIT_SENT=false;step=6;refresh();toast(["activo","pausado"].includes(cur.estatus)?"Cambios enviados a TRUST":"Corrección enviada a TRUST")}
     return;
   }
   if(!confirm("¿Enviar la propiedad a TRUST para darla de alta? Mientras la dan de alta podrás corregirla y reenviarla."))return;
@@ -745,7 +746,7 @@ function trackHTML(){
   const box=(k,done,title,sub)=>`<div class="s ${done?"done":k===curI?"cur":""}"><b>${done?"✓ ":""}${title}</b><small>${sub}</small></div>`;
   let h=`<div class="card"><div class="sent" style="padding:18px 10px 6px">${l.estatus==="activo"?`<div class="big">✓</div><h2>Tu propiedad está activa</h2><p class="hint">Genera la ficha cuando la necesites; si TRUST cambia precio o fotos, vuelve a generarla.</p>`:l.estatus==="borrador"?"":["pausado","cerrado"].includes(l.estatus)?`<h2>Listing ${l.estatus}</h2>`:`<div class="big">✓</div><h2>Listo, TRUST está dando de alta tu propiedad</h2><p class="hint">Te avisamos cuando esté activa. Enviada ${l.enviado_en?"el "+fecha(l.enviado_en):""}.</p>`}</div>
     <div class="tl2">${box(1,s1,"Enviada","Captura completa")}${box(2,s2,"Alta en Easy Broker",s2?`<a href="${esc(l.easybroker_url)}" target="_blank" rel="noopener">Ver anuncio ↗</a>`:"TRUST la está cargando")}${box(3,s3,"Ficha técnica",s3?"Generada":"Pendiente")}${box(4,s4,"Activa","Publicada en portales")}</div>
-    <div class="actions" style="margin-top:4px">${l.estatus==="nuevo"?`<button class="btn" id="act-edit">✎ Corregir y reenviar</button>`:""}${s3||s4?`<button class="btn gold" id="act-ficha">⤓ Ficha PDF</button>`:""}${l.estatus==="activo"&&!l.lona_solicitada?`<button class="btn" id="act-lona">Solicitar lona</button>`:""}</div>
+    <div class="actions" style="margin-top:4px">${l.estatus==="nuevo"?`<button class="btn" id="act-edit">✎ Corregir y reenviar</button>`:["activo","pausado"].includes(l.estatus)?`<button class="btn" id="act-edit">✎ Editar propiedad / subir más fotos</button>`:""}${s3||s4?`<button class="btn gold" id="act-ficha">⤓ Ficha PDF</button>`:""}${l.estatus==="activo"&&!l.lona_solicitada?`<button class="btn" id="act-lona">Solicitar lona</button>`:""}</div>
     ${l.lona_solicitada?`<div class="sect"><h3>Lona</h3><p class="hint">Lona solicitada${l.lona_entregada?" y entregada":""}. Al colocarla, sube el video de la zona.</p><label class="dz" data-kind="video_lona">⇪ Video de colocación de lona<input type="file" accept="video/*,image/*"></label><div class="doclist" id="docs-video_lona"></div></div>`:""}
   </div>
   <div class="card" style="margin-top:14px">${reviewHTML(false)}</div>`;
@@ -754,7 +755,7 @@ function trackHTML(){
 function bindTrack(){
   const on=(id,fn)=>{const b=$("#"+id);if(b)b.onclick=fn};
   on("act-ficha",generarFicha);
-  on("act-edit",()=>{EDIT_SENT=true;step=1;refresh();window.scrollTo({top:0,behavior:"smooth"});toast("Corrige lo que necesites y reenvía al final")});
+  on("act-edit",()=>{EDIT_SENT=true;step=1;refresh();window.scrollTo({top:0,behavior:"smooth"});toast(["activo","pausado"].includes(cur.estatus)?"Haz tus cambios y envíaselos a TRUST al final":"Corrige lo que necesites y reenvía al final")});
   on("act-lona",async()=>{if(await patch({lona_solicitada:true}))toast("Lona solicitada")});
   renderDocList("video_lona");
 }
