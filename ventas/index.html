@@ -372,7 +372,7 @@ function renderStaff(){
   el.innerHTML=`
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
     <div class="qseg" id="st-seg">${STAFF.map(x=>`<button data-k="${x.k}" class="${x.k===k?"on":""}">${x.k}</button>`).join("")}</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="dim" style="font-size:13px">Esquema: <b>${esqTxt}</b></span><button class="btn sm" id="st-esq" title="Cambiar el % desde una fecha">% desde…</button><select id="st-anio">${years.map(y=>`<option value="${y}" ${y===Y?"selected":""}>${y}</option>`).join("")}</select></div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="dim" style="font-size:13px">Esquema: <b>${esqTxt}</b></span><button class="btn sm" id="st-esq" title="Cambiar el % desde una fecha">% desde…</button><button class="btn sm" id="st-pdf" title="Reporte en PDF de esta persona y año">Reporte PDF</button><select id="st-anio">${years.map(y=>`<option value="${y}" ${y===Y?"selected":""}>${y}</option>`).join("")}</select></div></div>
   <div class="tiles t5">
     <div class="tile dark"><span class="l">Ingreso total generado</span><span class="v">${fmtK(ingT)}</span><span class="s">${Y} · ventas sin crédito</span></div>
     <div class="tile"><span class="l">Ingreso promedio de ${esc(k)}</span><span class="v">${fmtK(promCom)}</span><span class="s">comisión mensual · ${nMes} mes${nMes===1?"":"es"} cerrado${nMes===1?"":"s"} de ${Y}</span></div>
@@ -399,6 +399,33 @@ function renderStaff(){
   </div>`;
   el.querySelectorAll("#st-seg button").forEach(b=>b.onclick=()=>{staffSel=b.dataset.k;renderStaff()});
   $("#st-anio").onchange=e=>{staffAnio=+e.target.value;renderStaff()};
+  $("#st-pdf").onclick=()=>{
+    const hoyTxt=new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
+    let ac=arr,ap=0;
+    const filas=ing.map((x,i)=>{ac+=com[i];ap+=pagMes[i];const sd=ac-ap;const vis=Y<yrNow||(Y===yrNow&&i<moNow)||pagMes[i]>0||x>0;return vis?`<tr><td><b>${MESES_L[i]}</b></td><td class="n">${x?fmt(x):"—"}</td><td class="n">${com[i]?fmt(com[i]):"—"}${fijo[i]?" <small>(fijo)</small>":""}</td><td class="n">${pagMes[i]?fmt(pagMes[i]):"—"}</td><td class="n b">${fmt(sd)}</td></tr>`:""}).join("");
+    const pr=pY.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${esc(p.metodo||"")}</td><td>${esc(p.nota||"")}</td><td class="n">${fmt(p.monto)}</td></tr>`).join("");
+    const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte ${esc(k)} ${Y}</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>@page{size:letter;margin:14mm}*{box-sizing:border-box}body{font-family:Montserrat,Arial,sans-serif;color:#1d2b27;font-size:12px;margin:0}
+h1{font-size:22px;margin:0;color:#173F35}h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#173F35;margin:22px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #B8975A;padding-bottom:10px}.top small{color:#6b7773}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.kp div{border:1px solid #d9dfdc;padding:9px 10px}.kp span{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#6b7773}.kp b{font-size:16px;color:#173F35}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#6b7773;border-bottom:1.5px solid #173F35;padding:6px 6px}td{padding:6px;border-bottom:1px solid #e6eae8}
+.n{text-align:right;white-space:nowrap}th.n{text-align:right}.b{font-weight:700}tfoot td{font-weight:700;border-top:2px solid #173F35;border-bottom:0}
+.foot{margin-top:22px;font-size:10px;color:#6b7773;border-top:1px solid #d9dfdc;padding-top:8px}tr{page-break-inside:avoid}
+</style></head><body>
+<div class="top"><div><h1>${esc(k)} · Comisión sobre ingresos ${Y}</h1><small>Esquema: ${esc(esqTxt)}</small></div><div><img src="data:image/png;base64,${LOGO_B64}" alt="TRUST" style="height:34px"></div></div>
+<div class="kp"><div><span>Ingreso generado</span><b>${fmt(ingT)}</b></div><div><span>Comisión ${Y}</span><b>${fmt(comT)}</b></div><div><span>Pagado ${Y}</span><b>${fmt(pagT)}</b></div><div><span>Saldo por pagar</span><b>${fmt(saldo)}</b></div></div>
+${Math.abs(arr)>EPS?`<p style="margin:8px 0 0;color:#6b7773">Incluye saldo de años anteriores: ${fmt(arr)}</p>`:""}
+<h2>Detalle por mes</h2>
+<table><thead><tr><th>Mes</th><th class="n">Ingreso</th><th class="n">Comisión</th><th class="n">Pagado</th><th class="n">Saldo acumulado</th></tr></thead><tbody>${filas}</tbody>
+<tfoot><tr><td>Total ${Y}</td><td class="n">${fmt(ingT)}</td><td class="n">${fmt(comT)}</td><td class="n">${fmt(pagT)}</td><td class="n">${fmt(saldo)}</td></tr></tfoot></table>
+<h2>Pagos realizados ${Y}</h2>
+${pr?`<table><thead><tr><th>Fecha</th><th>Método</th><th>Nota</th><th class="n">Monto</th></tr></thead><tbody>${pr}</tbody></table>`:`<p style="color:#6b7773">Sin pagos registrados en ${Y}.</p>`}
+<div class="foot"><b style="letter-spacing:.14em;text-transform:uppercase;color:#173F35">Confidencial</b> · Reporte interno · generado el ${hoyTxt}</div>
+<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),600));<\/script></body></html>`;
+    const w=window.open("","_blank");if(!w){toast("Permite las ventanas emergentes para generar el PDF",true);return}
+    w.document.open();w.document.write(html);w.document.close()};
   $("#st-esq").onclick=async()=>{const d=prompt("¿Desde qué fecha aplica el nuevo %? (AAAA-MM-DD)\nDeja vacío para cambiar el % base (desde siempre).",hoy);if(d===null)return;const pv=prompt("Nuevo porcentaje para "+k+":",String(pct));if(pv===null)return;const v=num(pv);if(v==null||v<0){toast("Porcentaje inválido",true);return}
     const c={...cfg,tramos:cfg.tramos.slice()};if(!d.trim())c.pct=v;else{if(!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())){toast("Fecha inválida",true);return}c.tramos=c.tramos.filter(t=>t.desde!==d.trim()).concat([{desde:d.trim(),pct:v}])}
     if(await staffSaveCfg(k,c)){toast("Esquema de "+k+" guardado");renderStaff()}};
