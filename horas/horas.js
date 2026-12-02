@@ -1,5 +1,5 @@
 /* horas.js · Nuevo sistema de Lead Management · Fase 4: las 12 horas a la semana
-   - Cada hora en oficina vale 1 hora (botón de entrada / salida) y cada cita realizada y no anulada vale 3 horas.
+   - Cada hora en oficina vale 1 hora (botón de entrada / salida). La primera cita realizada con un cliente vale 3 horas; la segunda o más con ese mismo cliente, 1 hora (una sola por cliente y día).
    - La semana va de lunes a domingo. La meta es de 12 horas.
    - Un turno sin salida: si es de hoy sigue corriendo; si quedó abierto de un día anterior se cierra solo a las 18:00 de ese día.
      Ningún turno cuenta más de 12 horas. Administración puede corregir la salida o quitar un turno.
@@ -7,7 +7,7 @@
    Lo usan Mis leads y Mis citas (tarjeta del asesor) y Admin → Citas (vista de todos). */
 (function(){
   "use strict";
-  var META=12, H_CITA=3, MAX_TURNO_H=12, CIERRE_AUTO_H=18;          /* parámetros fáciles de cambiar */
+  var META=12, H_CITA=3, H_REPETIDA=1, MAX_TURNO_H=12, CIERRE_AUTO_H=18;          /* parámetros fáciles de cambiar */
   var NO_ENTRAN=["Álvaro","Rodrigo","Berna"];                          /* no están en la fila de reparto */
   var T="horas_oficina";
   var SB_URL="https://xshhjvdmkuqesdlvczbb.supabase.co",SB_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P",_sb=null;
@@ -36,15 +36,15 @@
   /* citas que cuentan: realizadas, no anuladas, y una sola por cliente y día (si se movió de hora no se cuenta dos veces) */
   function llaveCita(c){var x=String(c.cliente_telefono||"").replace(/\D/g,"").slice(-10);return(c.lead_id!=null?"L"+c.lead_id:x?"T"+x:"I"+c.id)+"|"+String(c.fecha).slice(0,10)}
   function citasUnicas(citas,d0,d1){
-    var vistos={};return(citas||[]).filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(a,b){return String(a.created_at||"").localeCompare(String(b.created_at||""))}).filter(function(c){var k=llaveCita(c);if(vistos[k])return false;vistos[k]=1;return true});
+    var vistos={};return(citas||[]).filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(a,b){return (a.es_primera===false?1:0)-(b.es_primera===false?1:0)||String(a.created_at||"").localeCompare(String(b.created_at||""))}).filter(function(c){var k=llaveCita(c);if(vistos[k])return false;vistos[k]=1;return true});
   }
   function resumen(turnos,citas,r,ahora){
     ahora=ahora||Date.now();
     var of=0;(turnos||[]).forEach(function(t){of+=minTurno(t,r,ahora)});
     var d0=iso(r.ini),d1=iso(new Date(r.fin.getTime()-864e5));
-    var nC=citasUnicas(citas,d0,d1).length;
-    var total=of+nC*H_CITA*60;
-    return{oficinaMin:of,citas:nC,citasMin:nC*H_CITA*60,totalMin:total,metaMin:META*60,faltaMin:Math.max(0,META*60-total),cumple:total>=META*60};
+    var cu=citasUnicas(citas,d0,d1),nC=cu.length,n1=cu.filter(function(c){return c.es_primera===false}).length,hC=(nC-n1)*H_CITA+n1*H_REPETIDA;
+    var total=of+hC*60;
+    return{oficinaMin:of,citas:nC,citasRep:n1,citasH:hC,citasMin:hC*60,totalMin:total,metaMin:META*60,faltaMin:Math.max(0,META*60-total),cumple:total>=META*60};
   }
   function abierto(turnos,ahora){return (turnos||[]).filter(function(t){return !t.salida&&cierre(t,ahora||Date.now()).abierto})[0]||null}
 
@@ -111,7 +111,7 @@
       (ab?'<div class="hrs-on">● En oficina desde las '+hm(new Date(ab.entrada).getTime())+' · '+fmt((ahora-new Date(ab.entrada).getTime())/60000)+'</div>':"")+'</div>'+
       '<button type="button" class="hrs-b '+(ab?"out":"in")+'" id="hrsGo"'+(ro?' disabled title="En \'Ver como\' no se registran entradas ni salidas"':"")+'>'+(ab?"Registrar salida":"Registrar entrada")+'</button></div>'+
       '<div class="hrs-bar"><i style="width:'+pct+'%"></i></div>'+
-      '<div class="hrs-s">Oficina <b>'+fmt(s.oficinaMin)+'</b> · Citas <b>'+s.citas+' × '+H_CITA+' h = '+(s.citas*H_CITA)+' h</b> · '+(s.cumple?'<b style="color:#2E7D5B">Meta de la semana cumplida</b>':'Te faltan <b>'+fmt(s.faltaMin)+'</b>')+' · lunes a domingo</div></div>';
+      '<div class="hrs-s">Oficina <b>'+fmt(s.oficinaMin)+'</b> · Citas <b>'+s.citas+(s.citas===1?' cita':' citas')+' = '+fmtH(s.citasMin)+' h</b> · '+(s.cumple?'<b style="color:#2E7D5B">Meta de la semana cumplida</b>':'Te faltan <b>'+fmt(s.faltaMin)+'</b>')+' · lunes a domingo</div></div>';
     var b=document.getElementById("hrsGo");if(b&&!ro)b.onclick=toggle;
   }
   async function toggle(){
@@ -155,12 +155,12 @@
     });
     var cumplen=filas.filter(function(f){return f.s.cumple}).length,dentro=filas.filter(function(f){return f.ab}).length,sumaH=filas.reduce(function(n,f){return n+f.s.totalMin},0)/60;
     var estado=function(f){return f.s.cumple?'<span class="pill ok">Cumple</span>':esActual?'<span class="pill w">Faltan '+esc(fmt(f.s.faltaMin))+'</span>':'<span class="pill bad">No llegó · se salta la fila</span>'};
-    el.innerHTML='<section class="card"><div class="chead"><h2>Horas de la semana</h2><span class="note">meta '+META+' h · 1 h en oficina = 1 h · 1 cita realizada = '+H_CITA+' h</span></div>'+
+    el.innerHTML='<section class="card"><div class="chead"><h2>Horas de la semana</h2><span class="note">meta '+META+' h · 1 h en oficina = 1 h · 1ª cita con un cliente = '+H_CITA+' h · 2ª o más = '+H_REPETIDA+' h</span></div>'+
       '<p class="note" style="margin:0 0 10px"><b>'+dentro+'</b> en oficina ahora · <b>'+cumplen+'</b> de '+filas.length+' con la meta cumplida · '+(Math.round(sumaH*10)/10)+' h en total</p>'+
       '<div class="twrap"><table><thead><tr><th>Asesor</th><th>Ahora</th><th class="num">Oficina</th><th class="num">Citas</th><th class="num">Total</th><th>Avance</th><th>Estado</th></tr></thead><tbody>'+
       filas.map(function(f){var pct=Math.min(100,Math.round(f.s.totalMin/f.s.metaMin*100));
         return '<tr style="cursor:pointer" data-h="'+esc(f.a)+'" class="'+(A.sel===f.a?"hl":"")+'"><td><b>'+esc(f.a)+'</b></td><td>'+(f.ab?'<span class="hra-dot"></span>Desde '+hm(new Date(f.ab.entrada).getTime()):'<span class="dim">—</span>')+'</td>'+
-          '<td class="num">'+esc(fmt(f.s.oficinaMin))+'</td><td class="num">'+f.s.citas+' × '+H_CITA+' h</td><td class="num"><b>'+fmtH(f.s.totalMin)+' h</b></td>'+
+          '<td class="num">'+esc(fmt(f.s.oficinaMin))+'</td><td class="num">'+f.s.citas+(f.s.citas?' = '+fmtH(f.s.citasMin)+' h':'')+'</td><td class="num"><b>'+fmtH(f.s.totalMin)+' h</b></td>'+
           '<td><div class="hra-bar '+(f.s.cumple?"ok":"")+'"><i style="width:'+pct+'%"></i></div></td><td>'+estado(f)+'</td></tr>'}).join("")+
       '</tbody></table></div><p class="note">Un turno que se quedó abierto de un día anterior se cierra solo a las '+CIERRE_AUTO_H+':00; ningún turno cuenta más de '+MAX_TURNO_H+' h. Toca un asesor para ver y corregir sus turnos.</p>'+
       (A.sel?detalle(A.sel,filas,ahora,o,r):"")+'</section>';
@@ -182,9 +182,9 @@
     var propias=((o&&o.citas)||[]).filter(function(c){return c.asesor===a}),cuentan=citasUnicas(propias,d0,d1),ids={};cuentan.forEach(function(c){ids[c.id]=1});
     var cs=propias.filter(function(c){return window.CITAS&&CITAS.valida(c)&&String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1}).sort(function(x,y){return String(x.fecha+(x.hora||"")).localeCompare(String(y.fecha+(y.hora||"")))});
     if(!cs.length)return'';
-    return '<div class="hrs-t" style="margin:14px 0 6px">Citas de la semana ('+cuentan.length+' cuentan × '+H_CITA+' h)</div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Origen</th><th>Registrada</th><th></th></tr></thead><tbody>'+
+    return '<div class="hrs-t" style="margin:14px 0 6px">Citas de la semana ('+cuentan.length+' cuentan = '+fmtH(resumen([],propias,r,Date.now()).citasMin)+' h)</div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Origen</th><th>Registrada</th><th></th></tr></thead><tbody>'+
       cs.map(function(c){var no=!ids[c.id];
-        return '<tr'+(no?' style="opacity:.55"':"")+'><td>'+diaTxt(new Date(String(c.fecha).slice(0,10)+"T12:00:00").getTime())+'</td><td>'+esc(String(c.hora||"").slice(0,5))+'</td><td>'+esc(c.cliente_nombre||"—")+'<div class="dim">'+esc(c.cliente_telefono||"")+'</div></td><td>'+esc(c.origen==="propio"?"Cliente propio":"Lead TRUST")+'</td><td class="dim">'+(c.created_at?diaTxt(new Date(c.created_at).getTime())+" "+hm(new Date(c.created_at).getTime()):"")+'</td><td>'+(no?'<span class="pill w">repetida · no cuenta</span>':"")+'</td></tr>'}).join("")+'</tbody></table></div><p class="note">Un mismo cliente cuenta una sola cita por día. Si la repetida ya no existe, anúlala en Admin → Citas.</p>';
+        return '<tr'+(no?' style="opacity:.55"':"")+'><td>'+diaTxt(new Date(String(c.fecha).slice(0,10)+"T12:00:00").getTime())+'</td><td>'+esc(String(c.hora||"").slice(0,5))+'</td><td>'+esc(c.cliente_nombre||"—")+'<div class="dim">'+esc(c.cliente_telefono||"")+'</div></td><td>'+esc(c.origen==="propio"?"Cliente propio":"Lead TRUST")+'</td><td class="dim">'+(c.created_at?diaTxt(new Date(c.created_at).getTime())+" "+hm(new Date(c.created_at).getTime()):"")+'</td><td>'+(no?'<span class="pill w">repetida · no cuenta</span>':c.es_primera===false?'<span class="pill">2ª o más · 1 h</span>':'<span class="pill ok">1ª · '+H_CITA+' h</span>')+'</td></tr>'}).join("")+'</tbody></table></div><p class="note">La primera cita con un cliente vale 3 h; la segunda o más, 1 h. La primera cita con un cliente vale '+H_CITA+' h; la segunda o más, '+H_REPETIDA+' h. Un mismo cliente cuenta una sola cita por día. Si la repetida ya no existe, anúlala en Admin → Citas.</p>';
   }
   async function corregir(id,o,el){
     var t=A.turnos.filter(function(x){return x.id===id})[0];if(!t)return;var e=new Date(t.entrada);
@@ -202,5 +202,5 @@
     if(window.CITAS&&CITAS.toast)CITAS.toast("Turno quitado");admin(el,Object.assign({},o,{recargar:true}));
   }
 
-  window.HORAS={META:META,H_CITA:H_CITA,turnos:turnos,montar:montar,admin:admin,semana:semana,resumen:resumen,_cierre:cierre,_fmt:fmt};
+  window.HORAS={META:META,H_CITA:H_CITA,H_REPETIDA:H_REPETIDA,turnos:turnos,montar:montar,admin:admin,semana:semana,resumen:resumen,_cierre:cierre,_fmt:fmt};
 })();

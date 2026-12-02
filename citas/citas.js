@@ -176,17 +176,20 @@
         '<div class="nota" id="ct-info"></div><div class="err" id="ct-err" hidden></div>'+
       '</div><footer><button type="button" class="b" id="ct-cancel">Cancelar</button><button type="button" class="b p" id="ct-ok">Guardar cita</button></footer>');
     var $=m.$;
+    var sinTel=function(l){return !!l&&tel10(l.telefono).length<10};
+    var campoTel=function(l){return sinTel(l)?'<label class="f" style="margin-top:10px">Celular del cliente (obligatorio)<input type="tel" id="ct-lt" maxlength="20" inputmode="tel" placeholder="10 dígitos" value="'+esc(st.lt||"")+'"></label><p class="nota" style="margin:6px 0 0">Este lead no tiene teléfono. Se necesita para identificar al cliente y evitar citas repetidas.</p>':""};
     function pintaCli(){
       var h="";
-      if(o.lead){h='<div class="cli"><b>'+esc(o.lead.nombre)+'</b><span>'+esc(o.lead.telefono||"sin teléfono")+" · "+esc(o.lead.proyecto||"")+' · lead de TRUST</span></div>'}
+      if(o.lead){h='<div class="cli"><b>'+esc(o.lead.nombre)+'</b><span>'+esc(o.lead.telefono||"sin teléfono")+" · "+esc(o.lead.proyecto||"")+' · lead de TRUST</span></div>'+campoTel(o.lead)}
       else{
         h='<div class="seg" role="group" aria-label="Cliente"><button type="button" data-or="lead" aria-pressed="'+(st.origen==="lead")+'">De mis leads</button><button type="button" data-or="propio" aria-pressed="'+(st.origen==="propio")+'">Cliente propio</button></div><div style="height:10px"></div>';
         if(st.origen==="lead"){
-          if(st.lead)h+='<div class="cli" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>'+esc(st.lead.nombre)+'</b><span>'+esc(st.lead.telefono||"sin teléfono")+" · "+esc(st.lead.proyecto||"")+'</span></div><button type="button" class="b" id="ct-cambiar" style="padding:6px 12px;font-size:12px">Cambiar</button></div>';
+          if(st.lead)h+='<div class="cli" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>'+esc(st.lead.nombre)+'</b><span>'+esc(st.lead.telefono||"sin teléfono")+" · "+esc(st.lead.proyecto||"")+'</span></div><button type="button" class="b" id="ct-cambiar" style="padding:6px 12px;font-size:12px">Cambiar</button></div>'+campoTel(st.lead);
           else h+='<label class="f">Busca al cliente en tus leads<input type="text" id="ct-q" placeholder="Nombre o teléfono" autocomplete="off"></label><div class="res" id="ct-res" style="margin-top:8px"></div>';
         }else h+='<div class="row"><label class="f">Nombre del cliente<input type="text" id="ct-pn" maxlength="120" value="'+esc(st.pn||"")+'"></label><label class="f">Teléfono<input type="tel" id="ct-pt" maxlength="20" inputmode="tel" value="'+esc(st.pt||"")+'"></label></div><p class="nota" style="margin:8px 0 0">Cliente propio = lo generaste tú (no viene de un lead de TRUST). Nombre y teléfono son obligatorios.</p>';
       }
       $("#ct-cli").innerHTML=h;
+      var lt=$("#ct-lt");if(lt)lt.oninput=function(){st.lt=lt.value};
       Array.prototype.forEach.call(m.el.querySelectorAll("[data-or]"),function(b){b.onclick=function(){guardaProp();st.origen=b.dataset.or;pintaCli()}});
       var cb=$("#ct-cambiar");if(cb)cb.onclick=function(){st.lead=null;pintaCli()};
       var q=$("#ct-q");if(q){q.oninput=buscar;buscar();q.focus()}
@@ -227,7 +230,8 @@
       err("");guardaProp();
       var row={asesor:asesor,registrada_por:quien()||asesor,fecha:$("#ct-fecha").value,hora:$("#ct-hora").value||null,modalidad:st.modalidad,lugar:$("#ct-lugar").value.trim()||null,proyecto:$("#ct-proy").value.trim()||null,nota:$("#ct-nota").value.trim()||null,es_visita:st.modalidad==="presencial"&&st.visita};
       var lead=o.lead||(st.origen==="lead"?st.lead:null);
-      if(lead){row.origen="lead";row.lead_id=lead.id;row.cliente_nombre=lead.nombre||"Sin nombre";row.cliente_telefono=lead.telefono||null}
+      if(lead){row.origen="lead";row.lead_id=lead.id;row.cliente_nombre=lead.nombre||"Sin nombre";row.cliente_telefono=lead.telefono||null;
+        if(sinTel(lead)){var ltv=String(($("#ct-lt")||{}).value||st.lt||"").trim();if(tel10(ltv).length<10){err("Falta el celular del cliente (10 dígitos). Este lead no tiene teléfono.");return}row.cliente_telefono=ltv;row._telNuevo=ltv}}
       else if(st.origen==="lead"){err("Elige al cliente de tus leads, o cámbialo a “Cliente propio”.");return}
       else{
         row.origen="propio";row.lead_id=null;row.cliente_nombre=String(st.pn||"").trim();row.cliente_telefono=String(st.pt||"").trim();
@@ -258,6 +262,8 @@
           if(!dp.error&&(dp.data||[]).some(function(x){return tel10(x.cliente_telefono)===tel10(row.cliente_telefono)})){b.disabled=false;pinta();err("Ya hay una cita registrada con este teléfono ese día. Si cambió de hora, ábrela en Mis citas y márcala como realizada, no registres otra.");return}
         }
         if(file)Object.assign(row,await subirEvidencia(file,asesor));
+        var telNuevo=row._telNuevo;delete row._telNuevo;
+        if(telNuevo&&row.lead_id!=null){try{await sb().from("leads").update({telefono:telNuevo}).eq("id",row.lead_id).or("telefono.is.null,telefono.eq.")}catch(e){}}   /* solo rellena el teléfono si el lead no lo tenía */
         var r=await sb().from("citas").insert(row).select().single();if(r.error)throw r.error;
         var cita=r.data,lp=null;
         if(!o.admin&&cita.lead_id!=null&&window.SCORE)SCORE.log(cita.lead_id,"cita",cita.asesor);   /* Fase 6 · score de actividad */
