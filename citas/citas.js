@@ -307,5 +307,24 @@
     };
   }
 
-  window.CITAS={sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,marcarRealizada:marcarRealizada,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
+
+  /* ---------- ver la evidencia ampliada (solo para revisar, sin botón de descarga) ---------- */
+  function verEvidencia(url){
+    if(!url)return;var ext=(String(url).split("?")[0].match(/\.([A-Za-z0-9]{2,5})$/)||["",""])[1].toLowerCase();
+    var old=document.getElementById("evi-lb");if(old)old.remove();
+    var d=document.createElement("div");d.id="evi-lb";
+    d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,20,17,.88);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px 16px;cursor:zoom-out";
+    var inner;
+    if(ext==="pdf")inner='<iframe src="'+esc(url)+'#toolbar=0&navpanes=0" style="width:min(960px,96vw);height:90vh;border:0;border-radius:10px;background:#fff"></iframe>';
+    else if(/^(mp4|mov|webm|m4v)$/.test(ext))inner='<video src="'+esc(url)+'" controls controlsList="nodownload noplaybackrate" disablePictureInPicture style="max-width:96vw;max-height:90vh;border-radius:10px;background:#000"></video>';
+    else inner='<img src="'+esc(url)+'" alt="Evidencia" draggable="false" style="max-width:96vw;max-height:90vh;object-fit:contain;border-radius:10px;background:#fff;-webkit-user-drag:none;user-select:none">';
+    d.innerHTML=inner+'<button type="button" aria-label="Cerrar" style="position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#173F35;font-size:20px;cursor:pointer;line-height:1">✕</button>';
+    var cerrar=function(){d.remove();document.removeEventListener("keydown",esc_)};
+    var esc_=function(e){if(e.key==="Escape")cerrar()};
+    d.addEventListener("click",function(e){if(e.target===d||e.target.tagName==="BUTTON")cerrar()});
+    d.addEventListener("contextmenu",function(e){e.preventDefault()});
+    document.addEventListener("keydown",esc_);document.body.appendChild(d);
+  }
+  document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-evi]");if(a){e.preventDefault();verEvidencia(a.getAttribute("data-evi"))}});
+  window.CITAS={verEvidencia:verEvidencia,sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,marcarRealizada:marcarRealizada,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
 })();
