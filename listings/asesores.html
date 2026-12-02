@@ -1090,7 +1090,7 @@ html,body{margin:0;background:#E7E4DC}
   @page{size:letter portrait;margin:0}
 }
 </style></head><body>
-<div class="snap-bar"><span>Ficha · ${ttl}</span><button onclick="window.print()">⤓ Descargar PDF</button></div>
+<div class="snap-bar"><span>Ficha · ${ttl}</span><button onclick="bajarPdf(this)">⤓ Descargar PDF</button></div>
 <div class="nf-doc" id="nf-doc">
 <div class="nf-page nf-p1">
   <div class="nf-top"><div class="nf-img" style="background-image:url('${img(portada)}')"></div><div class="nf-grad"></div></div>
@@ -1118,7 +1118,33 @@ html,body{margin:0;background:#E7E4DC}
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>
-<script>(function(){var d=document.getElementById("nf-doc");function z(){d.style.setProperty("--nfz",Math.min(1,(document.documentElement.clientWidth-24)/816))}z();addEventListener("resize",z)})();
+<script>function bajarPdf(bt){
+  var t=bt.textContent,host=null;bt.disabled=true;
+  function js(s){return new Promise(function(r){var e=document.createElement("script");e.src=s;e.onload=function(){r(true)};e.onerror=function(){r(false)};document.head.appendChild(e)})}
+  (async function(){
+    try{
+      if(!window.html2canvas)await js("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+      if(!window.jspdf)await js("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+      if(!(window.html2canvas&&window.jspdf)){window.print();return}
+      if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+      host=document.createElement("div");host.style.cssText="position:fixed;left:-12000px;top:0;width:816px;pointer-events:none";
+      var c=document.getElementById("nf-doc").cloneNode(true);c.removeAttribute("id");c.style.zoom="1";c.style.margin="0";host.appendChild(c);document.body.appendChild(host);
+      var pgs=c.querySelectorAll(".nf-page");
+      pgs.forEach(function(p){p.style.margin="0";p.style.boxShadow="none"});
+      var doc=new window.jspdf.jsPDF({unit:"pt",format:"letter",compress:true});
+      for(var i=0;i<pgs.length;i++){
+        bt.textContent="Hoja "+(i+1)+" de "+pgs.length+"…";
+        var cv=await html2canvas(pgs[i],{scale:2,useCORS:true,backgroundColor:"#EEF2EC",logging:false,width:816,height:1056,windowWidth:816,windowHeight:1056});
+        if(i)doc.addPage("letter","portrait");
+        doc.addImage(cv.toDataURL("image/jpeg",.9),"JPEG",0,0,612,792,undefined,"FAST");
+      }
+      var nom=(document.title||"Ficha TRUST").replace(/^Ficha\\s*·\\s*/,"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9 ]+/g,"").trim().replace(/\\s+/g,"-").slice(0,60)||"TRUST";
+      doc.save("Ficha-"+nom+".pdf");
+    }catch(e){try{console.warn(e)}catch(_){}window.print()}
+    finally{if(host)host.remove();bt.disabled=false;bt.textContent=t}
+  })()
+}
+(function(){var d=document.getElementById("nf-doc");function z(){d.style.setProperty("--nfz",Math.min(1,(document.documentElement.clientWidth-24)/816))}z();addEventListener("resize",z)})();
 /* ajuste de la portada: si el contenido no cabe en la hoja, se recorta la tira de fotos y luego el aire del encabezado */
 (function(){function fit(){var p=document.querySelector(".nf-p1"),s=p.querySelector(".nf-strip"),h=p.querySelector(".nf-hero"),pr=p.querySelector(".nf-price");if(!p)return;
   var over=function(){return p.scrollHeight-p.clientHeight>1};
