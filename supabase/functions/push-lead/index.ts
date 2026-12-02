@@ -12,7 +12,13 @@ Deno.serve(async (req) => {
   const b = await req.json();
   const { data: subs } = await sb.from("push_suscripciones").select("id,endpoint,p256dh,auth").eq("asesor", b.asesor);
   const titulo = b.evento === "reasignado" ? "Lead reasignado a ti" : "Lead nuevo";
-  const payload = JSON.stringify({
+  // Avisos con texto propio (nueva propiedad, lead vencido…): si vienen titulo/cuerpo se usan tal cual.
+  const payload = JSON.stringify(b.titulo ? {
+    title: b.titulo,
+    body: b.cuerpo || "",
+    url: b.url || "/",
+    tag: b.tag || ("aviso-" + Date.now()),
+  } : {
     title: titulo + (b.proyecto ? " · " + b.proyecto : ""),
     body: (b.nombre || "Sin nombre") + (b.telefono ? " · " + b.telefono : "") + ". Contáctalo lo antes posible.",
     url: "/leads/asesores.html",

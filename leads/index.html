@@ -455,6 +455,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 <script src="/citas/citas.js"></script>
 <script src="/horas/horas.js"></script>
 <script src="/fila/fila.js"></script>
+<script src="/leads/push.js"></script>
 <script src="/leads/reloj.js"></script>
 <script src="/leads/score.js"></script>
 <script src="/actualizar.js" defer></script>
@@ -475,6 +476,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 
   <!-- ====== REGISTRO ====== -->
   <section class="view on" id="reg">
+    <div id="pushBox" hidden></div>
     <div id="filaBox"></div>
     <div id="relojBox"></div>
     <div id="scoreAdm"></div>
@@ -1824,7 +1826,9 @@ function filaRefrescar(){
   FILA.panel("filaBox"); FILA.hint("filaHint", a=>pick("asesor",a));
   if(!sel.asesor && FILA.sugerido()) pick("asesor", FILA.sugerido());
 }
-function iniciarFila(){ if(!window.FILA) return; FILA.cargar().then(()=>{ filaRefrescar(); try{renderReloj()}catch(e){} }); }
+let _pushOk=false;
+function iniciarFila(){ if(window.PUSH&&!_pushOk){ _pushOk=true; PUSH.montar("pushBox",{on:"🔔 Avisos activos en este dispositivo: nuevas propiedades y leads por reasignar",off:"🔔 <b>Activa los avisos</b> para enterarte al instante de una nueva propiedad por dar de alta o un lead que hay que reasignar."}); }
+  if(!window.FILA) return; FILA.cargar().then(()=>{ filaRefrescar(); try{renderReloj()}catch(e){} }); }
 setInterval(()=>{ if(!document.hidden&&window.FILA&&!document.querySelector(".modal.on")) FILA.cargar().then(()=>{ if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) filaRefrescar(); }) }, 60000);
 initStore(); load().then(iniciarFila); document.getElementById("nombre").focus();
 </script>

@@ -20,7 +20,7 @@
     var r=await sb().from("push_suscripciones").upsert({asesor:window.AUTH.nombre,endpoint:j.endpoint,p256dh:k.p256dh,auth:k.auth,dispositivo:disp()},{onConflict:"endpoint"});
     if(r.error)throw r.error;
   }
-  var el=null;
+  var el=null,TX={on:"🔔 Avisos de leads activos en este dispositivo",off:"🔔 <b>Activa los avisos</b> para enterarte al instante cuando te llegue un lead."};
   function msg(html,cls,boton){
     el.hidden=false;
     el.innerHTML='<div class="pshb '+(cls||"")+'"><span class="psht">'+html+'</span>'+(boton?'<button type="button" class="pshbtn" id="pshGo">'+boton+'</button>':"")+'</div>';
@@ -47,11 +47,11 @@
     if(Notification.permission==="denied"){msg("Los avisos están bloqueados en este dispositivo. Actívalos en los ajustes del navegador o del teléfono.","mal");return}
     if(Notification.permission==="granted"){
       try{var reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;var sub=await reg.pushManager.getSubscription();
-        if(sub){try{await guardar(sub)}catch(e){}msg("🔔 Avisos de leads activos en este dispositivo","ok");return}}catch(e){}
+        if(sub){try{await guardar(sub)}catch(e){}msg(TX.on,"ok");return}}catch(e){}
     }
-    msg("🔔 <b>Activa los avisos</b> para enterarte al instante cuando te llegue un lead.","","Activar avisos");
+    msg(TX.off,"","Activar avisos");
   }
-  window.PUSH={montar:function(id){el=typeof id==="string"?document.getElementById(id):id;estado()}};
+  window.PUSH={montar:function(id,o){el=typeof id==="string"?document.getElementById(id):id;if(o){if(o.on)TX.on=o.on;if(o.off)TX.off=o.off}estado()}};
   var st=document.createElement("style");
   st.textContent=".pshb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #E6E0D2;border-left:6px solid #B8956A;border-radius:12px;padding:10px 16px;margin-bottom:12px;font-size:14px;color:#173F35}.pshb.ok{border-left-color:#2E7D5B;background:#F4F9F6;font-size:13px;padding:7px 14px}.pshb.mal{border-left-color:#A8342A}.pshb.info{border-left-color:#173F35}.psht{flex:1;min-width:200px}.pshbtn{border:0;background:#173F35;color:#fff;border-radius:999px;padding:8px 18px;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}.pshbtn:disabled{opacity:.6}";
   (document.head||document.documentElement).appendChild(st);
