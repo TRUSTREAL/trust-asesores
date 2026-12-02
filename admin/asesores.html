@@ -26,6 +26,19 @@
 #horasAdmin .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
 #horasAdmin .pill.ok{background:#E6F1EA;color:var(--ok)}#horasAdmin .pill.w{background:#FBF1DC;color:var(--amber)}#horasAdmin .pill.bad{background:#F8E4E1;color:var(--red)}
 #horasAdmin .empty{padding:14px;color:var(--muted);font-size:13px}
+#reasigAdmin .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+#reasigAdmin .chead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+#reasigAdmin .chead h2{font-family:Lora,Georgia,serif;font-weight:500;font-size:20px;color:var(--green)}
+#reasigAdmin .note,#reasigAdmin .dim{font-size:12px;color:var(--muted)}
+#reasigAdmin .twrap{overflow-x:auto}
+#reasigAdmin table{width:100%;border-collapse:collapse;font-size:13px}
+#reasigAdmin th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:8px 12px;border-bottom:1px solid var(--line)}
+#reasigAdmin td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+#reasigAdmin th.num,#reasigAdmin td.num{text-align:right;white-space:nowrap}
+#reasigAdmin tr[data-h]:hover,#reasigAdmin tr.hl{background:var(--surface-2)}
+#reasigAdmin .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
+#reasigAdmin .pill.ok{background:#E6F1EA;color:var(--ok)}#reasigAdmin .pill.w{background:#FBF1DC;color:var(--amber)}#reasigAdmin .pill.bad{background:#F8E4E1;color:var(--red)}
+#reasigAdmin .empty{padding:14px;color:var(--muted);font-size:13px}
 #hwk .btn{padding:5px 12px}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh;padding-top:env(safe-area-inset-top)}
@@ -152,6 +165,7 @@ input.pin::placeholder{letter-spacing:0;font-weight:400;font-size:12px}
   </div>
   <div class="hwk" id="hwk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><b style="font-size:13px">Horas · Nuevo sistema de Lead Management</b><span style="flex:1"></span><button class="btn" id="hw-prev" type="button" title="Semana anterior">‹</button><span id="hw-lbl" style="font-size:13px;min-width:150px;text-align:center"></span><button class="btn" id="hw-next" type="button" title="Semana siguiente">›</button><button class="btn" id="hw-hoy" type="button">Esta semana</button></div>
   <div id="horasAdmin" style="margin-bottom:18px"></div>
+  <div id="reasigAdmin" style="margin-bottom:18px"></div>
   <div class="resumen" id="resumen"></div>
   <div class="lista" id="lista"></div>
   <div class="modal" id="exp"><div class="mbox">
@@ -227,6 +241,30 @@ function render(){
 }
 
 
+
+/* ---------- leads reasignados por asesor (semana e histórico desde el arranque, 30 nov 2026) ---------- */
+const REASIG_DESDE=new Date(2026,10,30,0,0,0);
+const MOT_PLAZO="Sin contacto en plazo";
+async function pintarReasig(){
+  const box=$("#reasigAdmin"); if(!box||!sb) return;
+  let rows=null;
+  try{const r=await sb.from("lead_reasignaciones").select("de_asesor,a_asesor,motivo,created_at,minutos_habiles").gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(5000);if(!r.error)rows=r.data||[]}catch(e){}
+  if(rows===null){box.innerHTML="";return}
+  rows=rows.filter(x=>x.de_asesor&&x.de_asesor!==x.a_asesor);   /* devolvérselo al mismo asesor no es una reasignación */
+  const ini=new Date(HREF),fin=new Date(HREF);fin.setDate(fin.getDate()+7);
+  const enSem=x=>{const t=new Date(x.created_at);return t>=ini&&t<fin};
+  const NO=["Álvaro","Rodrigo","Berna"];
+  const nombres=[...new Set((A||[]).filter(a=>a.activo!==false).map(a=>a.nombre).concat(rows.map(x=>x.de_asesor)))].filter(n=>!NO.includes(n));
+  const f=nombres.map(n=>{const m=rows.filter(x=>x.de_asesor===n);return{n,sem:m.filter(x=>enSem(x)&&x.motivo===MOT_PLAZO).length,hist:m.filter(x=>x.motivo===MOT_PLAZO).length,otros:m.filter(x=>x.motivo!==MOT_PLAZO).length,otrosSem:m.filter(x=>enSem(x)&&x.motivo!==MOT_PLAZO).length,min:m.filter(x=>x.motivo===MOT_PLAZO&&x.minutos_habiles!=null).map(x=>x.minutos_habiles)}});
+  f.sort((a,b)=>b.hist-a.hist||b.sem-a.sem||a.n.localeCompare(b.n,"es"));
+  const tot=f.reduce((n,x)=>n+x.hist,0),totSem=f.reduce((n,x)=>n+x.sem,0);
+  const max=Math.max(1,...f.map(x=>x.hist));
+  box.innerHTML=`<section class="card"><div class="chead"><h2>Leads reasignados</h2><span class="note">leads que se le quitaron al asesor por no contactarlos a tiempo · desde el 30 nov 2026</span></div>
+  <p class="note" style="margin:0 0 10px"><b>${totSem}</b> en la semana seleccionada · <b>${tot}</b> en total desde el arranque</p>
+  <div class="twrap"><table><thead><tr><th>Asesor</th><th class="num">Semana</th><th class="num">Histórico</th><th></th><th class="num">Otros motivos</th></tr></thead><tbody>${
+    f.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="num">${x.sem?`<span class="pill bad">${x.sem}</span>`:'<span class="dim">0</span>'}</td><td class="num"><b>${x.hist}</b></td><td style="min-width:120px"><div class="hra-bar ${x.hist>=max&&x.hist>0?"":"ok"}" style="background:var(--surface-2);height:8px;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.hist/max*100)}%;background:${x.hist>=max&&x.hist>0?"var(--red)":"var(--gold)"}"></i></div></td><td class="num dim">${x.otros}${x.otrosSem?` (${x.otrosSem} esta semana)`:""}</td></tr>`).join("")}</tbody></table></div>
+  <p class="note">“Semana” sigue la semana de arriba (‹ ›). “Otros motivos” son reasignaciones que hizo administración por otra razón y no cuentan en el ranking.</p></section>`;
+}
 /* ---------- horas de la semana (Nuevo sistema de Lead Management) ---------- */
 let HREF=(function(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d})();
 const hIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -238,6 +276,7 @@ async function pintarHoras(recargar){
   let C=[];try{C=await CITAS.listar({desde:hIso(HREF),hasta:hIso(fin)})}catch(e){}
   const eq=(A||[]).filter(a=>a.activo!==false).map(a=>a.nombre);
   HORAS.admin("horasAdmin",{ref:HREF,citas:C,asesores:eq,recargar:!!recargar});
+  pintarReasig();
 }
 $("#hw-prev").onclick=()=>{HREF.setDate(HREF.getDate()-7);pintarHoras()};
 $("#hw-next").onclick=()=>{HREF.setDate(HREF.getDate()+7);pintarHoras()};
