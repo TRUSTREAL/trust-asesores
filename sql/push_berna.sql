@@ -1,6 +1,6 @@
 -- Avisos push a Berna: (1) llega una propiedad nueva por dar de alta, (2) un lead se venció sin contacto y hay que reasignarlo.
 -- Solo agrega una tabla, funciones, un trigger y una tarea programada; no modifica ni borra datos de leads ni de listings.
--- ANTES DE CORRER: cambia CAMBIA_ESTE_SECRETO (2 lugares) por el valor de PUSH_SECRET, el mismo que usaste en sql/push_avisos.sql.
+-- No hay nada que editar: el secreto se lee de la función avisar_lead_push que ya creaste con sql/push_avisos.sql.
 -- Córrelo en PARTES separadas en el SQL Editor (cada bloque numerado por separado).
 
 -- ===== PARTE 1 · tabla para no avisar dos veces lo mismo =====
@@ -15,6 +15,12 @@ create table if not exists public.avisos_berna (
 alter table public.avisos_berna enable row level security;
 drop policy if exists "avisos_berna_all" on public.avisos_berna;
 create policy "avisos_berna_all" on public.avisos_berna for all using (true) with check (true);
+
+-- ===== PARTE 1b · lee el secreto de push (el mismo que ya usa avisar_lead_push) =====
+create or replace function public.push_secreto() returns text
+language sql stable security definer set search_path = public, pg_catalog as $fn$
+  select substring(prosrc from 'x-push-secret'',''([^'']+)''') from pg_proc where proname = 'avisar_lead_push' limit 1
+$fn$;
 
 -- ===== PARTE 2 · minutos hábiles (lunes a viernes, 9:00 a 18:00, hora de Guadalajara) =====
 create or replace function public.minutos_habiles(a timestamptz, b timestamptz) returns integer
@@ -47,7 +53,7 @@ begin
      and (tg_op = 'INSERT' or old.estatus not in ('nuevo','verificacion','ficha')) then
     perform net.http_post(
       url := 'https://xshhjvdmkuqesdlvczbb.supabase.co/functions/v1/push-lead',
-      headers := jsonb_build_object('Content-Type','application/json','x-push-secret','CAMBIA_ESTE_SECRETO'),
+      headers := jsonb_build_object('Content-Type','application/json','x-push-secret',public.push_secreto()),
       body := jsonb_build_object('asesor','Berna','titulo','Nueva propiedad por dar de alta',
         'cuerpo', coalesce(new.asesor,'Un asesor') || ' envió: ' || coalesce(nullif(new.titulo,''),'Sin título'),
         'url','/listings/','tag','listing-' || new.id::text)
@@ -84,7 +90,7 @@ begin
     if nuevo is not null then
       perform net.http_post(
         url := 'https://xshhjvdmkuqesdlvczbb.supabase.co/functions/v1/push-lead',
-        headers := jsonb_build_object('Content-Type','application/json','x-push-secret','CAMBIA_ESTE_SECRETO'),
+        headers := jsonb_build_object('Content-Type','application/json','x-push-secret',public.push_secreto()),
         body := jsonb_build_object('asesor','Berna','titulo','Lead por reasignar',
           'cuerpo', coalesce(nullif(r.nombre,''),'Sin nombre') || ' (' || coalesce(r.asesor,'') || ') lleva más de 30 min hábiles sin contacto.' ||
                     case when r.proyecto is not null then ' · ' || r.proyecto else '' end,
