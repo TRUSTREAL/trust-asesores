@@ -149,6 +149,7 @@ const TOOLS=[
   {k:"politicas",n:"Políticas",d:"Políticas oficiales de TRUST: comisiones por supuesto, bono de autogeneración y TOP Realtor.",ok:true,href:"politicas.html",nodoc:true,ic:'<path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7z"/><path d="M9 11h6M9 14h4"/>'},
   {k:"aut_renta",n:"Autorización de renta",d:"Autorización del propietario para comercializar su inmueble en renta: abierta o carta convenio en exclusiva.",ok:true,ic:'<path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7z"/><path d="M8 12h8"/>'},
   {k:"carta_comision",n:"Carta de comisión",d:"Blinda la comisión de TRUST cuando traemos al comprador: con otra inmobiliaria o con el propietario.",ok:true,ic:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>'},
+  {k:"recibo",n:"Recibo",d:"Recibo de pago de comisión: fecha, concepto, monto con letra, notas y quién recibió y entregó. Folio automático y PDF.",ok:true,ic:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8"/>'},
   {k:"opinion_valor",n:"Opinión de valor",d:"Estima el valor de un inmueble con comparables de mercado y entrégalo al propietario en PDF.",ok:true,href:"opinion.html",ic:'<path d="M3 20h18"/><path d="M6 16l4-5 3 3 5-7"/>'}
 ];
 const TOOL=k=>TOOLS.find(t=>t.k===k)||{n:k};
@@ -167,12 +168,12 @@ async function load(){
 function autoDoc(){const p=new URLSearchParams(location.search);const id=p.get("doc");if(!id)return;history.replaceState(null,"",location.pathname);const d=DOCS.find(x=>x.id===id);if(!d){toast("No encontré ese documento",true);return}const pdf=p.get("pdf")==="1";
   if(d.tipo==="rentabilidad"){location.href="rentabilidad.html?doc="+d.id+(pdf?"&pdf=1":"");return}
   if(d.tipo==="opinion_valor"){location.href="opinion.html?doc="+d.id+(pdf?"&pdf=1":"");return}
-  const ab=()=>(d.tipo==="aut_venta"||d.tipo==="aut_renta")?openAutorizacion(d):d.tipo==="carta_comision"?openCarta(d):openOferta(d);
-  const pd=()=>{window.PDF_INLINE=true;(d.tipo==="aut_venta"||d.tipo==="aut_renta")?autorizacionPDF(d):d.tipo==="carta_comision"?cartaPDF(d):ofertaPDF(d)};
+  const ab=()=>(d.tipo==="aut_venta"||d.tipo==="aut_renta")?openAutorizacion(d):d.tipo==="carta_comision"?openCarta(d):d.tipo==="recibo"?openRecibo(d):openOferta(d);
+  const pd=()=>{window.PDF_INLINE=true;(d.tipo==="aut_venta"||d.tipo==="aut_renta")?autorizacionPDF(d):d.tipo==="carta_comision"?cartaPDF(d):d.tipo==="recibo"?reciboPDF(d):ofertaPDF(d)};
   pdf?pd():ab()}
 
 const dat=d=>d.datos||{};
-const montoDe=d=>{const x=dat(d);return x.precio??x.renta??null};
+const montoDe=d=>{const x=dat(d);return x.precio??x.renta??x.monto??null};
 const venceDe=d=>{const x=dat(d);if(d.tipo==="aut_venta"||d.tipo==="aut_renta")return x.modalidad==="exclusiva"&&x.fecha&&x.plazo?sumar(x.fecha,+x.plazo):null;return x.fecha&&x.vigencia?sumar(x.fecha,+x.vigencia):null};
 
 /* ---------- render ---------- */
@@ -194,15 +195,15 @@ function render(){
       <span class="hint" style="margin-left:auto">${rows.length} de ${DOCS.length}</span>
     </div>
     ${TABLA_OK?`<div class="twrap"><table><thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th>Inmueble</th>${ROLE==="admin"?"<th>Asesor</th>":""}<th class="num">Monto</th><th>Vence</th><th>Estatus</th><th></th></tr></thead>
-    <tbody>${rows.map(d=>{const x=dat(d),v=venceDe(d),venc=v&&v<todayISO()&&(d.estatus==="enviada"||d.estatus==="borrador");return `<tr><td class="dim">${fechaC(x.fecha||d.created_at)}</td><td><b>${esc(TOOL(d.tipo).n)}</b></td><td>${esc(d.titulo||"—")}</td><td class="dim" style="max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.domicilio||"")}">${esc(x.domicilio||"—")}</td>${ROLE==="admin"?`<td>${esc(d.asesor)}</td>`:""}<td class="num money">${fmt(montoDe(d))}</td><td class="dim" style="color:${venc?"var(--bad)":"inherit"}">${v?fechaC(v)+(venc?" ⚠":""):"—"}</td><td><select class="st ${d.estatus}" data-est="${d.id}">${Object.entries(EST).map(([k,l])=>`<option value="${k}" ${d.estatus===k?"selected":""}>${l}</option>`).join("")}</select></td><td style="white-space:nowrap"><button class="btn sm pdf" data-id="${d.id}">⤓ PDF</button> <button class="ico edit" data-id="${d.id}" title="Editar">✎</button></td></tr>`}).join("")}</tbody></table>
+    <tbody>${rows.map(d=>{const x=dat(d),v=venceDe(d),venc=v&&v<todayISO()&&(d.estatus==="enviada"||d.estatus==="borrador");return `<tr><td class="dim">${fechaC(x.fecha||d.created_at)}</td><td><b>${esc(TOOL(d.tipo).n)}</b></td><td>${esc(d.titulo||"—")}</td><td class="dim" style="max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.domicilio||x.concepto||"")}">${esc(x.domicilio||x.concepto||"—")}</td>${ROLE==="admin"?`<td>${esc(d.asesor)}</td>`:""}<td class="num money">${fmt(montoDe(d))}</td><td class="dim" style="color:${venc?"var(--bad)":"inherit"}">${v?fechaC(v)+(venc?" ⚠":""):"—"}</td><td>${d.tipo==="recibo"?`<span class="st ${x.cancelado?"rechazada":"aceptada"}">${x.cancelado?"Cancelado":"Emitido"}</span>`:`<select class="st ${d.estatus}" data-est="${d.id}">${Object.entries(EST).map(([k,l])=>`<option value="${k}" ${d.estatus===k?"selected":""}>${l}</option>`).join("")}</select>`}</td><td style="white-space:nowrap"><button class="btn sm pdf" data-id="${d.id}">⤓ PDF</button> <button class="ico edit" data-id="${d.id}" title="Editar">✎</button></td></tr>`}).join("")}</tbody></table>
     ${rows.length?"":`<div class="empty"><b>Sin documentos</b>${ROLE==="admin"?"Los asesores aún no generan documentos.":"Crea tu primera oferta de compra con el botón de arriba."}</div>`}</div>`:`<div class="empty"><b>Falta activar el módulo</b>Corre <code>documentos.sql</code> en Supabase → SQL Editor y recarga la página.</div>`}
   </div>`;
-  m.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{const T0=TOOL(b.dataset.tool);if(T0.href){location.href=T0.href;return}if(ROLE==="admin"){filt.tipo=b.dataset.tool;render()}else if(b.dataset.tool==="oferta_compra"||b.dataset.tool==="oferta_renta")openOferta(null,b.dataset.tool);else if(b.dataset.tool==="aut_venta")openAutorizacion(null,"aut_venta");else if(b.dataset.tool==="aut_renta")openAutorizacion(null,"aut_renta");else if(b.dataset.tool==="carta_comision")openCarta(null)});
+  m.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{const T0=TOOL(b.dataset.tool);if(T0.href){location.href=T0.href;return}if(ROLE==="admin"){filt.tipo=b.dataset.tool;render()}else if(b.dataset.tool==="oferta_compra"||b.dataset.tool==="oferta_renta")openOferta(null,b.dataset.tool);else if(b.dataset.tool==="aut_venta")openAutorizacion(null,"aut_venta");else if(b.dataset.tool==="aut_renta")openAutorizacion(null,"aut_renta");else if(b.dataset.tool==="carta_comision")openCarta(null);else if(b.dataset.tool==="recibo")openRecibo(null)});
   const na=$("#btn-new-av");if(na)na.onclick=()=>openAutorizacion(null,"aut_venta");const nar=$("#btn-new-ar");if(nar)nar.onclick=()=>openAutorizacion(null,"aut_renta");const ncc=$("#btn-new-cc");if(ncc)ncc.onclick=()=>openCarta(null);
   const nb=$("#btn-new");if(nb)nb.onclick=()=>openOferta(null,"oferta_compra");const nr=$("#btn-new-r");if(nr)nr.onclick=()=>openOferta(null,"oferta_renta");
   $("#f-q").oninput=e=>{filt.q=e.target.value;render();const i=$("#f-q");i.focus();i.setSelectionRange(i.value.length,i.value.length)};
   ["tipo","est","ase"].forEach(k=>{const el=$("#f-"+k);if(el)el.onchange=e=>{filt[k]=e.target.value;render()}});
-  const abrir=d=>d.tipo==="rentabilidad"?(location.href="rentabilidad.html?doc="+d.id):d.tipo==="opinion_valor"?(location.href="opinion.html?doc="+d.id):(d.tipo==="aut_venta"||d.tipo==="aut_renta")?openAutorizacion(d):d.tipo==="carta_comision"?openCarta(d):openOferta(d);const pdfDe=d=>d.tipo==="rentabilidad"?(location.href="rentabilidad.html?doc="+d.id+"&pdf=1"):d.tipo==="opinion_valor"?(location.href="opinion.html?doc="+d.id+"&pdf=1"):(d.tipo==="aut_venta"||d.tipo==="aut_renta")?autorizacionPDF(d):d.tipo==="carta_comision"?cartaPDF(d):ofertaPDF(d);
+  const abrir=d=>d.tipo==="rentabilidad"?(location.href="rentabilidad.html?doc="+d.id):d.tipo==="opinion_valor"?(location.href="opinion.html?doc="+d.id):(d.tipo==="aut_venta"||d.tipo==="aut_renta")?openAutorizacion(d):d.tipo==="carta_comision"?openCarta(d):d.tipo==="recibo"?openRecibo(d):openOferta(d);const pdfDe=d=>d.tipo==="rentabilidad"?(location.href="rentabilidad.html?doc="+d.id+"&pdf=1"):d.tipo==="opinion_valor"?(location.href="opinion.html?doc="+d.id+"&pdf=1"):(d.tipo==="aut_venta"||d.tipo==="aut_renta")?autorizacionPDF(d):d.tipo==="carta_comision"?cartaPDF(d):d.tipo==="recibo"?reciboPDF(d):ofertaPDF(d);
   m.querySelectorAll(".edit").forEach(b=>b.onclick=()=>abrir(DOCS.find(d=>d.id===b.dataset.id)));
   m.querySelectorAll(".pdf").forEach(b=>b.onclick=()=>pdfDe(DOCS.find(d=>d.id===b.dataset.id)));
   m.querySelectorAll("select[data-est]").forEach(s=>s.onchange=async()=>{const d=DOCS.find(x=>x.id===s.dataset.est);const r=await sb.from("documentos").update({estatus:s.value,updated_at:new Date().toISOString()}).eq("id",d.id);if(r.error){toast("No se guardó: "+r.error.message,true);return}d.estatus=s.value;s.className="st "+s.value;toast("Estatus: "+EST[s.value])});
@@ -689,6 +690,110 @@ p{margin:0 0 5px}.dato{color:#173F35;font-weight:600;background:#FBF5E9;border-b
 </body></html>`;
   const w=window.PDF_INLINE?window:window.open("","_blank");if(!w){toast("Permite las ventanas emergentes para generar el PDF",true);return}
   w.document.open();w.document.write(html);w.document.close();
+}
+
+/* ---------- recibo de pago de comisión · formulario + PDF (un tercio de carta) ---------- */
+const MES_C=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fechaCorta=iso=>{if(!iso)return "";const [y,m,d]=String(iso).slice(0,10).split("-").map(Number);return `${d} ${MES_C[m-1]} ${y}`};
+function openRecibo(d){
+  const isNew=!d;const x=d?{...dat(d)}:{fecha:todayISO(),etiqueta:"Pago de comisión",entrego:LS.get("trust_herr_entrego")||"",asesor:ASESOR};
+  if(!x.asesor)x.asesor=d?d.asesor:ASESOR;
+  const canc=!!x.cancelado;
+  const root=$("#drawer-root");
+  const fld=(id,label,val,c,attrs,sub)=>`<div class="f ${c||"c6"}"><label>${label}</label><input id="r-${id}" value="${esc(val??"")}" ${attrs||""}>${sub?`<span class="sub" id="r-${id}-sub"></span>`:""}</div>`;
+  root.innerHTML=`<div class="scrim" id="scrim"></div><div class="drawer" role="dialog">
+    <header><h3>${isNew?"Nuevo recibo":"Recibo "+esc(x.folio||"")+(canc?" · CANCELADO":"")}</h3><button class="ico" id="d-close">✕</button></header>
+    <div class="body">
+      <div class="fg">
+        ${fld("fecha","Fecha",x.fecha,"c4","type='date'")}
+        ${fld("etiqueta","Etiqueta (aparece sobre el título)",x.etiqueta,"c8","maxlength='30' placeholder='Pago de comisión'")}
+        ${ROLE==="admin"?`<div class="f c4"><label>Asesor (responsable del recibo)</label><select id="r-asesor">${ASESORES.map(a=>`<option ${a===x.asesor?"selected":""}>${esc(a)}</option>`).join("")}</select></div>`:`<input type="hidden" id="r-asesor" value="${esc(x.asesor)}">`}
+      </div>
+      <div class="sect"><h4>Pago</h4><div class="fg">
+        ${fld("monto","Monto",x.monto!=null?fmt(x.monto):"","c4","inputmode='decimal' placeholder='$'",true)}
+        ${fld("concepto","Concepto",x.concepto,"c8","maxlength='90' placeholder='Ej. Comisión por venta · Depto 402, Torre Norte'")}
+        <div class="f c12"><label>Notas (opcional)</label><textarea id="r-notas" rows="2" maxlength="220" placeholder="Ej. Pago del 50 % de la comisión, por transferencia bancaria.">${esc(x.notas||"")}</textarea></div>
+      </div></div>
+      <div class="sect"><h4>Firmas</h4><div class="fg">
+        ${fld("recibio","Recibió (nombre completo)",x.recibio,"c6","maxlength='60' placeholder='Quien recibe el pago'")}
+        ${fld("entrego","Entregó (nombre completo)",x.entrego,"c6","maxlength='60' placeholder='Quien entrega el pago por TRUST'")}
+      </div>${isNew?`<p class="hint" style="margin-top:10px">El folio se asigna al guardar (R-año-consecutivo).</p>`:`<p class="hint" style="margin-top:10px">Folio <b>${esc(x.folio||"")}</b>. Un recibo no se borra: si hay un error, cancélalo y genera uno nuevo.</p>`}</div>
+    </div>
+    <footer><span>${isNew||canc?"":`<button class="btn danger" id="d-canc">Cancelar recibo</button>`}</span><span style="display:flex;gap:8px"><button class="btn" id="d-cancel">Cerrar</button>${isNew?"":`<button class="btn" id="d-pdf">⤓ PDF</button>`}${canc?"":`<button class="btn primary" id="d-save">${isNew?"Guardar y descargar PDF":"Guardar"}</button>`}</span></footer></div>`;
+  const g=i=>$("#r-"+i);const close=()=>root.innerHTML="";$("#scrim").onclick=close;$("#d-close").onclick=close;$("#d-cancel").onclick=close;
+  const mo=g("monto");const upd=()=>{const v=num(mo.value);g("monto-sub").textContent=v?pesosLetra(v):""};mo.onchange=()=>{const v=num(mo.value);mo.value=v==null?"":fmt(v);upd()};upd();
+  const leer=()=>({fecha:g("fecha").value||todayISO(),etiqueta:g("etiqueta").value.trim()||"Pago de comisión",asesor:g("asesor").value,monto:num(g("monto").value),concepto:g("concepto").value.trim(),notas:g("notas").value.trim(),recibio:g("recibio").value.trim(),entrego:g("entrego").value.trim()});
+  const valida=x=>{if(!x.monto||x.monto<=0){toast("Falta el monto",true);return false}if(!x.concepto){toast("Falta el concepto",true);return false}if(!x.recibio){toast("Falta quién recibió",true);return false}if(!x.entrego){toast("Falta quién entregó",true);return false}return true};
+  async function guardar(){const n=leer();if(!valida(n))return null;const x2={...(d?dat(d):{}),...n};
+    if(isNew){const anio=+String(n.fecha).slice(0,4);const f=await sb.rpc("siguiente_folio_recibo",{p_anio:anio});
+      if(f.error||f.data==null){toast("No se pudo asignar el folio: "+(f.error?f.error.message:"corre recibos.sql en Supabase"),true);return null}
+      x2.folio="R-"+anio+"-"+String(f.data).padStart(4,"0")}
+    LS.set("trust_herr_entrego",n.entrego);
+    const row={tipo:"recibo",asesor:x2.asesor,titulo:n.recibio,datos:x2,updated_at:new Date().toISOString()};
+    const r=isNew?await sb.from("documentos").insert({...row,estatus:"enviada"}).select().single():await sb.from("documentos").update(row).eq("id",d.id).select().single();
+    if(r.error){toast("No se guardó: "+r.error.message,true);return null}
+    if(isNew)DOCS.unshift(r.data);else DOCS[DOCS.findIndex(y=>y.id===d.id)]=r.data;return r.data}
+  const sv=$("#d-save");if(sv)sv.onclick=async()=>{sv.disabled=true;const saved=await guardar();sv.disabled=false;if(!saved)return;close();render();toast(isNew?"Recibo "+dat(saved).folio+" guardado":"Guardado");if(isNew)reciboPDF(saved)};
+  if(!isNew){$("#d-pdf").onclick=async()=>{if(canc){reciboPDF(d);return}const saved=await guardar();if(saved)reciboPDF(saved)};
+    const cb=$("#d-canc");if(cb)cb.onclick=async()=>{if(!confirm("¿Cancelar el recibo "+x.folio+"? El folio queda ocupado y el PDF saldrá marcado como CANCELADO."))return;
+      const x2={...dat(d),cancelado:true,cancelado_en:new Date().toISOString()};const r=await sb.from("documentos").update({datos:x2,updated_at:new Date().toISOString()}).eq("id",d.id).select().single();
+      if(r.error){toast(r.error.message,true);return}DOCS[DOCS.findIndex(y=>y.id===d.id)]=r.data;close();render();toast("Recibo cancelado")}}
+}
+function reciboHTML(d){
+  const x=dat(d);const folio=x.folio||"R-—";
+  return `<div class="rc-page" style="position:relative"><div class="rc-l"><img class="rc-logo" src="${RC_LOGO||("data:image/png;base64,"+LOGO_B64)}" alt="TRUST realtor"><div class="rc-tag">${esc(x.etiqueta||"Pago de comisión")}</div><div class="rc-h1">Recibo</div>
+<div class="rc-meta"><div>Folio<b>${esc(folio)}</b></div><div>Fecha<b>${esc(fechaCorta(x.fecha))}</b></div></div>
+<div class="rc-monto"><span>Monto recibido</span><b>${fmt(x.monto)}</b><small>${esc(pesosLetra(x.monto))}</small></div></div>
+<div class="rc-r"><div class="rc-eb">Concepto</div><div class="rc-conc">${esc(x.concepto||"")}</div>
+<div class="rc-note"><span class="rc-nl">Notas</span>${esc(x.notas||"")}</div>
+<div class="rc-firmas"><div><b>${esc(x.recibio||"")}</b>Recibió</div><div><b>${esc(x.entrego||"")}</b>Entregó</div></div>
+<div class="rc-foot"><div>hola@trustreal.mx | 33 3376 5616 | trustreal.mx</div><div>Ampara solo el monto y concepto descritos</div></div></div>
+${x.cancelado?`<div class="rc-canc">CANCELADO</div>`:""}</div>`;
+}
+const RC_CSS=`.rc-page{width:816px;height:352px;background:#fff;display:grid;grid-template-columns:225px 1fr;overflow:hidden;font-family:Poppins,'Segoe UI',sans-serif;color:#1E241F;font-size:8.6px;line-height:1.45;box-sizing:border-box}
+.rc-page *{box-sizing:border-box}
+.rc-l{background:linear-gradient(160deg,#173F35 0%,#1F5446 100%);color:#fff;padding:19px 21px;display:flex;flex-direction:column;border-right:5px solid #5E7A70;min-width:0}
+.rc-logo{width:78px}
+.rc-tag{align-self:flex-start;margin-top:11px;font-size:6.5px;letter-spacing:.18em;text-transform:uppercase;color:#8FB0A3;font-weight:600;border:1px solid rgba(143,176,163,.7);border-radius:999px;padding:2px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:26px;line-height:1;margin:5px 0 0;font-style:italic;color:#8FB0A3}
+.rc-meta{margin-top:10px;display:flex;gap:14px;font-size:7.5px;color:#CFE0D8;line-height:1.5}.rc-meta b{display:block;font-family:Lora,serif;font-size:10.5px;color:#fff;font-weight:500;white-space:nowrap}
+.rc-monto{margin-top:auto;border-top:1px solid rgba(207,224,216,.35);padding-top:7px}
+.rc-monto span{font-size:6.5px;letter-spacing:.16em;text-transform:uppercase;color:#CFE0D8;font-weight:600}
+.rc-monto b{display:block;font-family:Lora,serif;font-weight:500;font-size:23px;line-height:1.1;margin-top:1px;white-space:nowrap}.rc-monto small{display:block;font-size:7px;color:#CFE0D8;margin-top:1px;line-height:1.3}
+.rc-r{padding:19px 27px 12px;display:flex;flex-direction:column;min-width:0}
+.rc-eb{font-size:6.5px;letter-spacing:.18em;text-transform:uppercase;color:#5E7A70;font-weight:600;margin:0 0 3px}
+.rc-conc{font-family:Lora,serif;font-size:12px;color:#173F35;border-bottom:1.5px solid #5E7A70;background:#EEF2EC;padding:5px 9px;border-radius:5px 5px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rc-note{margin-top:8px;border-left:3px solid #8FB0A3;background:#EEF2EC;border-radius:0 8px 8px 0;padding:5px 10px;min-height:40px;max-height:72px;overflow:hidden;white-space:pre-wrap}
+.rc-nl{font-size:6.5px;letter-spacing:.16em;text-transform:uppercase;color:#5E7A70;font-weight:600;display:block;margin-bottom:1px}
+.rc-firmas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.rc-firmas div{background:#F4F7F3;border:1px solid #C9D3C6;border-radius:9px;padding:26px 8px 6px;text-align:center;font-size:6.6px;letter-spacing:.12em;text-transform:uppercase;color:#5B6B63;position:relative;min-width:0}
+.rc-firmas div:before{content:"";position:absolute;left:12px;right:12px;top:23px;border-top:1px solid #9DB0A6}
+.rc-firmas div b{display:block;font-family:Lora,serif;font-size:10px;letter-spacing:0;text-transform:none;color:#173F35;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-foot{margin-top:6px;display:flex;justify-content:space-between;gap:8px;font-size:6.4px;color:#5B6B63;border-top:1px solid #C9D3C6;padding-top:4px}
+.rc-canc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Poppins,sans-serif;font-weight:600;font-size:92px;letter-spacing:.08em;color:rgba(168,52,42,.22);transform:rotate(-12deg);pointer-events:none}`;
+let RC_LOGO="";
+/* logo en blanco: html2canvas no soporta CSS filter, así que se pinta en un canvas */
+function logoBlanco(){return new Promise(r=>{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const t=c.getContext("2d");t.drawImage(im,0,0);t.globalCompositeOperation="source-in";t.fillStyle="#fff";t.fillRect(0,0,c.width,c.height);RC_LOGO=c.toDataURL("image/png")}catch(e){}r()};im.onerror=()=>r();im.src="data:image/png;base64,"+LOGO_B64})}
+let RC_BUSY=false;
+async function reciboPDF(d){
+  if(RC_BUSY)return;RC_BUSY=true;toast("Generando PDF…");
+  const js=src=>new Promise(r=>{const e=document.createElement("script");e.src=src;e.onload=()=>r(true);e.onerror=()=>r(false);document.head.appendChild(e)});
+  let host=null;
+  try{
+    if(!window.html2canvas)await js("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    if(!window.jspdf)await js("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+    if(!(window.html2canvas&&window.jspdf)){toast("No cargaron las librerías del PDF. Revisa tu conexión.",true);return}
+    if(document.fonts&&document.fonts.load){try{await Promise.all(["500 12px Lora","italic 500 12px Lora","400 9px Poppins","500 9px Poppins","600 9px Poppins"].map(f=>document.fonts.load(f)));await document.fonts.ready}catch(e){}}
+    if(!RC_LOGO)await logoBlanco();
+    host=document.createElement("div");host.style.cssText="position:fixed;left:-12000px;top:0;width:816px;pointer-events:none";host.innerHTML=`<style>${RC_CSS}</style>`+reciboHTML(d);document.body.appendChild(host);
+    const el=host.querySelector(".rc-page");
+    const cv=await html2canvas(el,{scale:3,useCORS:true,backgroundColor:"#ffffff",logging:false,width:816,height:352,windowWidth:816,windowHeight:352});
+    const W=612,H=Math.round(612*352/816*100)/100;
+    const doc=new window.jspdf.jsPDF({unit:"pt",format:[W,H],orientation:"landscape",compress:true});
+    doc.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,W,H,undefined,"FAST");
+    doc.save("Recibo-"+String(dat(d).folio||"TRUST").replace(/[^A-Za-z0-9-]+/g,"")+".pdf");toast("PDF descargado");
+  }catch(e){console.warn(e);toast("No se pudo armar el PDF: "+(e&&e.message||e),true)}
+  finally{if(host)host.remove();RC_BUSY=false}
 }
 
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;

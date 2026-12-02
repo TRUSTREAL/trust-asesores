@@ -107,9 +107,10 @@ const TIPOS={
   aut_venta:{n:"Autorización de venta",grupo:"aut",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
   aut_renta:{n:"Autorización de renta",grupo:"aut",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
   carta_comision:{n:"Carta de comisión",grupo:"car",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
+  recibo:{n:"Recibo",grupo:"rec",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
   opinion_valor:{n:"Opinión de valor",grupo:"opi",pdf:d=>"opinion.html?doc="+d.id+"&pdf=1",abrir:d=>"opinion.html?doc="+d.id}
 };
-const GRUPOS=[["","Todos"],["cot","Cotizaciones"],["ren","Rentabilidad"],["ofe","Ofertas"],["aut","Autorizaciones"],["car","Cartas de comisión"]];
+const GRUPOS=[["","Todos"],["cot","Cotizaciones"],["ren","Rentabilidad"],["ofe","Ofertas"],["aut","Autorizaciones"],["car","Cartas de comisión"],["rec","Recibos"]];
 const EST={borrador:"Borrador",enviada:"Enviada",aceptada:"Aceptada",rechazada:"Rechazada",vencida:"Vencida"};
 const T=k=>TIPOS[k]||{n:k,grupo:"",pdf:()=>"",abrir:()=>""};
 const archivoURL=(d,pdf)=>{const a=(d.datos||{}).archivo;if(!a)return "";return SUPABASE_URL+"/storage/v1/object/public/documentos/"+a+(pdf?"?pdf=1":"")};
@@ -125,9 +126,9 @@ async function load(){
   TABLA_OK=true;DOCS=r.data||[];render();
 }
 const dat=d=>d.datos||{};
-const montoDe=d=>{const x=dat(d);return x.precio??x.renta??x.precioFinal??null};
+const montoDe=d=>{const x=dat(d);return x.precio??x.renta??x.precioFinal??x.monto??null};
 const venceDe=d=>{const x=dat(d);if(d.tipo==="aut_venta")return x.modalidad==="exclusiva"&&x.fecha&&x.plazo?sumar(x.fecha,+x.plazo):null;return x.fecha&&x.vigencia?sumar(x.fecha,+x.vigencia):null};
-const inmuebleDe=d=>{const x=dat(d);return x.domicilio||x.proyecto||x.inmueble||""};
+const inmuebleDe=d=>{const x=dat(d);return x.domicilio||x.proyecto||x.inmueble||x.concepto||""};
 
 /* ---------- render ---------- */
 function render(){
@@ -146,7 +147,7 @@ function render(){
     </div>
     ${TABLA_OK?`<div class="twrap"><table><thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th>Inmueble / proyecto</th>${ROLE==="admin"?"<th>Asesor</th>":""}<th class="num">Monto</th><th>Vence</th><th>Estatus</th><th></th></tr></thead>
     <tbody>${rows.map(d=>{const x=dat(d),v=venceDe(d),venc=v&&v<todayISO()&&(d.estatus==="enviada"||d.estatus==="borrador");const tp=T(d.tipo);const pdf=tp.pdf(d),ab=tp.abrir(d);
-      return `<tr><td class="dim">${fechaC(x.fecha||d.created_at)}</td><td><span class="tp">${esc(tp.n)}</span></td><td><b>${esc(d.titulo||"—")}</b></td><td class="dim" style="max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(inmuebleDe(d))}">${esc(inmuebleDe(d)||"—")}</td>${ROLE==="admin"?`<td>${esc(d.asesor)}</td>`:""}<td class="num money">${fmt(montoDe(d))}</td><td class="dim" style="color:${venc?"var(--bad)":"inherit"}">${v?fechaC(v)+(venc?" ⚠":""):"—"}</td><td><select class="st ${d.estatus}" data-est="${d.id}">${Object.entries(EST).map(([k,l])=>`<option value="${k}" ${d.estatus===k?"selected":""}>${l}</option>`).join("")}</select></td><td style="white-space:nowrap">${pdf?`<a class="btn sm" href="${pdf}" target="_blank" rel="noopener">⤓ PDF</a>`:`<span class="hint">sin archivo</span>`} ${ab&&d.tipo!=="cotizacion"?`<a class="ico" href="${ab}" title="Abrir / editar" style="text-decoration:none">✎</a>`:""}</td></tr>`}).join("")}</tbody></table>
+      return `<tr><td class="dim">${fechaC(x.fecha||d.created_at)}</td><td><span class="tp">${esc(tp.n)}</span></td><td><b>${esc(d.titulo||"—")}</b></td><td class="dim" style="max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(inmuebleDe(d))}">${esc(inmuebleDe(d)||"—")}</td>${ROLE==="admin"?`<td>${esc(d.asesor)}</td>`:""}<td class="num money">${fmt(montoDe(d))}</td><td class="dim" style="color:${venc?"var(--bad)":"inherit"}">${v?fechaC(v)+(venc?" ⚠":""):"—"}</td><td>${d.tipo==="recibo"?`<span class="st ${x.cancelado?"rechazada":"aceptada"}">${x.cancelado?"Cancelado":"Emitido"}</span>`:`<select class="st ${d.estatus}" data-est="${d.id}">${Object.entries(EST).map(([k,l])=>`<option value="${k}" ${d.estatus===k?"selected":""}>${l}</option>`).join("")}</select>`}</td><td style="white-space:nowrap">${pdf?`<a class="btn sm" href="${pdf}" target="_blank" rel="noopener">⤓ PDF</a>`:`<span class="hint">sin archivo</span>`} ${ab&&d.tipo!=="cotizacion"?`<a class="ico" href="${ab}" title="Abrir / editar" style="text-decoration:none">✎</a>`:""}</td></tr>`}).join("")}</tbody></table>
     ${rows.length?"":`<div class="empty"><b>Sin documentos</b>${filt.g||filt.q||filt.est?"Nada coincide con el filtro.":"Lo que generes en Cotizador, Rentabilidad y Mis herramientas aparecerá aquí."}</div>`}</div>`:`<div class="empty"><b>Falta activar el módulo</b>Corre <code>documentos.sql</code> en Supabase → SQL Editor y recarga la página.</div>`}
   </div>`;
   m.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{filt.g=b.dataset.g;render()});
