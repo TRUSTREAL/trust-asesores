@@ -896,6 +896,11 @@ async function toggleFuego(ev,id){
 async function toggleFlag(id, k, force){
   const l=leads.find(x=>String(x.id)===String(id)); if(!l) return; id=l.id;
   /* Cita y Visita son solo control de etapa del lead: no registran ni miden nada. Las citas se registran (ya realizadas) en Mis citas. */
+  /* Cita = solo agendada: control de etapa, no registra nada. Visita = ya sucedió: al pasar el lead a Visita se registra la cita realizada (con evidencia) y queda en Mis citas. */
+  if(k==="visita" && !l.visita && window.CITAS && !(typeof READONLY!=="undefined"&&READONLY)){
+    CITAS.registrar({asesor:l.asesor, lead:l, visita:true, admin:true, onSaved:(c,lp)=>{ if(lp) Object.assign(l,lp); render(); }});
+    return;
+  }
   const f={}; ESTATUS.forEach(e=> f[e]=false);
   if(k==="sin"){ if(estatusDe(l)==="nc"&&!PRIORIDAD.some(x=>x!=="nc"&&l[x])) return; f.nc=true; f.razon_perdido=null; f.visita_fecha=null; f.visita_lugar=null; try{ await patch(id,f); render(); }catch(e){ toast("No se guardó: "+e.message,true); } return; }
   if(force && l[k] && estatusDe(l)===k) return;   // ya está ahí

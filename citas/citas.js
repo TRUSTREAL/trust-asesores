@@ -4,7 +4,7 @@
    - Cita = encuentro cara a cara con el cliente, presencial o por videollamada. Llamada o chat no cuentan.
    - Solo se registran citas realizadas (con evidencia). Agendar citas por venir es gestión personal del asesor; el sistema no la lleva.
    - Una cita se registra como realizada a más tardar 48 horas después de ocurrida (después, solo administración y queda "fuera de plazo").
-   - Al quedar realizada una cita ligada a un lead, el lead pasa solo a "Cita realizada" (y a "Visita" si fue visita al proyecto).
+   - Etapa Cita del lead = solo agendada (control del asesor, no registra nada). Visita = ya sucedió: se registra aquí y el lead pasa solo a Visita.
    - Cada cita guarda: si es la primera con ese cliente, si es con lead de TRUST o cliente propio, y si fue anulada. */
 (function(){
   "use strict";
@@ -55,9 +55,8 @@
   /* el lead pasa solo a "Cita realizada" (y Visita, si aplica). Solo agrega: no toca apartado, venta, hot, perdido ni futuro. */
   async function prenderLead(c){
     if(c.lead_id==null)return null;
-    var p={cita:true,nc:false,seguimiento:false};
-    /* una cita programada también mueve el lead a Cita; Visita solo se prende cuando la cita ya se realizó */
-    if(c.es_visita&&c.estatus==="realizada"){p.visita=true;p.visita_fecha=String(c.fecha).slice(0,10);p.visita_lugar=c.lugar||c.proyecto||null}
+    /* Cita registrada = ya sucedió = el lead pasa a Visita (que implica Cita). La etapa "Cita" solo es control del asesor: no registra nada. */
+    var p={cita:true,visita:true,visita_fecha:String(c.fecha).slice(0,10),visita_lugar:c.lugar||c.proyecto||null,nc:false,seguimiento:false};
     var r=await sb().from("leads").update(p).eq("id",c.lead_id);if(r.error)throw r.error;
     return p;
   }
@@ -210,7 +209,7 @@
       $("#ct-lugar-t").textContent=st.modalidad==="video"?"Plataforma (Zoom, Meet, WhatsApp…)":"Lugar";
       $("#ct-lugar").placeholder=st.modalidad==="video"?"Zoom, Google Meet, videollamada de WhatsApp…":"Showroom, oficina TRUST, café…";
       $("#ct-ok").textContent="Guardar cita realizada";
-      $("#ct-info").innerHTML="Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Cita realizada</b>.":"");
+      $("#ct-info").innerHTML="Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Visita</b>.":"");
     }
     Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.onclick=function(){st.modalidad=b.dataset.mo;pinta()}});
     $("#ct-vis").onchange=function(){st.visita=$("#ct-vis").checked};
