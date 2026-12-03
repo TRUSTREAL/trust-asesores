@@ -168,7 +168,6 @@
         '<div class="seg" role="group" aria-label="Modalidad"><button type="button" data-mo="presencial">Presencial</button><button type="button" data-mo="video">Videollamada</button></div>'+
         '<label class="f" id="ct-lugar-l"><span id="ct-lugar-t">Lugar</span><input type="text" id="ct-lugar" maxlength="140" placeholder="Showroom, oficina TRUST, café…"></label>'+
         '<label class="f">Proyecto o propiedad<input type="text" id="ct-proy" maxlength="120" list="ct-proys" placeholder="Balcana, Luciana, casa en…"></label><datalist id="ct-proys"></datalist>'+
-        '<label class="chk" id="ct-vis-l"><input type="checkbox" id="ct-vis"> Fue visita al proyecto o a la propiedad</label>'+
         '<div id="ct-ev"><div class="row"><label class="f">Tipo de evidencia<select id="ct-evt">'+EVID.map(function(e){return "<option>"+e+"</option>"}).join("")+'</select></label><label class="f">Evidencia (foto o captura)<input type="file" id="ct-file" accept="image/*,application/pdf" style="font-size:12px"></label></div></div>'+
         '<label class="f">Nota (opcional)<textarea id="ct-nota" rows="2" maxlength="500"></textarea></label>'+
         '<div class="nota" id="ct-info"></div><div class="err" id="ct-err" hidden></div>'+
@@ -204,15 +203,12 @@
     function pinta(){
       Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.setAttribute("aria-pressed",String(b.dataset.mo===st.modalidad))});
       $("#ct-ev").hidden=!st.realizada;
-      $("#ct-vis-l").hidden=st.modalidad!=="presencial";if(st.modalidad!=="presencial")st.visita=false;
-      $("#ct-vis").checked=st.visita;
       $("#ct-lugar-t").textContent=st.modalidad==="video"?"Plataforma (Zoom, Meet, WhatsApp…)":"Lugar";
       $("#ct-lugar").placeholder=st.modalidad==="video"?"Zoom, Google Meet, videollamada de WhatsApp…":"Showroom, oficina TRUST, café…";
       $("#ct-ok").textContent="Guardar cita realizada";
       $("#ct-info").innerHTML="Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Visita</b>.":"");
     }
     Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.onclick=function(){st.modalidad=b.dataset.mo;pinta()}});
-    $("#ct-vis").onchange=function(){st.visita=$("#ct-vis").checked};
     $("#ct-x").onclick=$("#ct-cancel").onclick=m.cerrar;
     if(o.lead)$("#ct-proy").value=o.lead.proyecto||"";
     pintaCli();pinta();
@@ -224,7 +220,7 @@
     var err=function(t){var e=$("#ct-err");e.textContent=t;e.hidden=!t;if(t)e.scrollIntoView({block:"nearest"})};
     $("#ct-ok").onclick=async function(){
       err("");guardaProp();
-      var row={asesor:asesor,registrada_por:quien()||asesor,fecha:$("#ct-fecha").value,hora:$("#ct-hora").value||null,modalidad:st.modalidad,lugar:$("#ct-lugar").value.trim()||null,proyecto:$("#ct-proy").value.trim()||null,nota:$("#ct-nota").value.trim()||null,es_visita:st.modalidad==="presencial"&&st.visita};
+      var row={asesor:asesor,registrada_por:quien()||asesor,fecha:$("#ct-fecha").value,hora:$("#ct-hora").value||null,modalidad:st.modalidad,lugar:$("#ct-lugar").value.trim()||null,proyecto:$("#ct-proy").value.trim()||null,nota:$("#ct-nota").value.trim()||null,es_visita:true};
       var lead=o.lead||(st.origen==="lead"?st.lead:null);
       if(lead){row.origen="lead";row.lead_id=lead.id;row.cliente_nombre=lead.nombre||"Sin nombre";row.cliente_telefono=lead.telefono||null;
         if(sinTel(lead)){var ltv=String(($("#ct-lt")||{}).value||st.lt||"").trim();if(tel10(ltv).length<10){err("Falta el celular del cliente (10 dígitos). Este lead no tiene teléfono.");return}row.cliente_telefono=ltv;row._telNuevo=ltv}}
