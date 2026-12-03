@@ -952,6 +952,12 @@
   /* Última fila no tiene border-bottom */
   .sh-cell.sh-last-row { border-bottom: none; }
 
+  .rc-oculto { display: none !important; }
+  #renta-config .rc-it{background:#F4F7F3;border:1px solid #C9D3C6;border-radius:10px;padding:12px 14px}
+  #renta-config .rc-it span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5B6B63;font-weight:600}
+  #renta-config .rc-it b{display:block;font-size:20px;color:#173F35;margin:3px 0 2px}
+  #renta-config .rc-it i{display:block;font-style:normal;font-size:11px;color:#5B6B63}
+  .v15-esquema.rc-4 .v15-card-monto{font-size:20px}
   /* Etiqueta superior (M1, ENGANCHE, etc.) */
   .sh-label {
     font-size: 8px;
@@ -3146,6 +3152,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
             <select id="tipo-producto">
               <option selected>Preventa</option>
               <option>Obra terminada</option>
+              <option>Renta</option>
             </select>
           </div>
           <div class="field col-12" id="proyecto-otro-wrapper" style="display:none;">
@@ -3190,6 +3197,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
               <option>2 Cuartos Flex</option>
               <option>3 Cuartos</option>
               <option>Local</option>
+              <option>Oficina</option>
             </select>
           </div>
           <div class="field col-3">
@@ -3391,6 +3399,18 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
           <div class="unit-summary-label">Precio de lista</div>
           <div class="unit-summary-price" id="resumen-precio-lista">$3,278,691</div>
         </div>
+      </div>
+
+      <!-- RENTA DE OFICINA: condiciones fijas (solo se ve en Epicentria / Neza o tipo Renta) -->
+      <div class="field-group" id="renta-config" style="display:none;">
+        <div class="field-group-title">Condiciones de renta</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px">
+          <div class="rc-it"><span>Renta mensual</span><b id="rc-renta">—</b><i>más IVA</i></div>
+          <div class="rc-it"><span>Al firmar el contrato</span><b id="rc-firma">—</b><i>1 mes por adelantado + 1 mes de depósito en garantía (IVA sobre la renta)</i></div>
+          <div class="rc-it"><span>Mantenimiento</span><b>Incluido</b><i>sin pago aparte</i></div>
+          <div class="rc-it"><span>Servicios</span><b>Incluidos</b><i>sin pago aparte</i></div>
+        </div>
+        <div class="section-hint" style="margin-top:12px">En oficinas en renta no hay forma de pago ni descuentos: la cotización muestra la renta mensual y estas condiciones. La renta mensual es el precio capturado en el paso 1.</div>
       </div>
 
       <!-- BLOQUE 1: DESCUENTO -->
@@ -3926,7 +3946,67 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
       wrapper.style.display = 'none';
       input.value = '';
     }
+    if (typeof sincronizarRenta === 'function') sincronizarRenta();
   }
+
+  /* ===== MODO RENTA DE OFICINA (Epicentria, Neza) ===== */
+  const RC = { auto: { tipo: false, modelo: false }, prevModelo: '' };
+  function esRentaOficina() {
+    const tp = document.getElementById('tipo-producto');
+    const sel = document.getElementById('selector-proyecto');
+    let pn = sel ? sel.value : '';
+    if (pn === 'Otro') pn = (document.getElementById('proyecto-otro-nombre') || {}).value || '';
+    return /^renta$/i.test((tp && tp.value || '').trim()) || /^(epicentria|neza)\b/i.test(String(pn).trim());
+  }
+  function sincronizarRenta() {
+    try {
+      const tp = document.getElementById('tipo-producto'), mod = document.getElementById('unidad-modelo');
+      const sel = document.getElementById('selector-proyecto');
+      let pn = sel ? sel.value : '';
+      if (pn === 'Otro') pn = (document.getElementById('proyecto-otro-nombre') || {}).value || '';
+      const porProyecto = /^(epicentria|neza)\b/i.test(String(pn).trim());
+      if (tp) {
+        if (porProyecto && tp.value !== 'Renta') { tp.value = 'Renta'; RC.auto.tipo = true; }
+        else if (!porProyecto && RC.auto.tipo && tp.value === 'Renta') { tp.value = 'Preventa'; RC.auto.tipo = false; }
+      }
+      const on = esRentaOficina();
+      if (mod) {
+        if (on && mod.value !== 'Oficina') { RC.prevModelo = mod.value; mod.value = 'Oficina'; RC.auto.modelo = true; }
+        else if (!on && RC.auto.modelo && mod.value === 'Oficina') { mod.value = RC.prevModelo || '1 Cuarto'; RC.auto.modelo = false; }
+      }
+      const fieldOf = id => { const e = document.getElementById(id); return e ? e.closest('.field') : null; };
+      const textoDe = (el, t) => { if (!el) return; if (el.dataset.orig === undefined) el.dataset.orig = el.textContent; el.textContent = on ? t : el.dataset.orig; };
+      const lab = id => { const f = fieldOf(id); return f ? f.querySelector('label') : null; };
+      textoDe(lab('precio-lista'), 'Renta mensual (+ IVA)');
+      textoDe(lab('precio-m2'), 'Renta M² (calculado)');
+      ['unidad-recamaras', 'unidad-banos'].forEach(id => { const f = fieldOf(id); if (f) f.classList.toggle('rc-oculto', on); });
+      textoDe(document.querySelector('.step[data-step="3"] .step-label'), 'Condiciones de renta');
+      textoDe(document.querySelector('.step[data-step="3"] .step-desc'), 'Renta mensual');
+      const p3 = document.querySelector('.step-panel[data-panel="3"] .card');
+      if (p3) {
+        textoDe(p3.querySelector('.section-title'), 'Condiciones de renta');
+        textoDe(p3.querySelector('.section-hint'), 'Revisa las condiciones de renta que saldrán en la cotización.');
+        [...p3.children].forEach(ch => { if (!ch.matches('.section-title,.divider-accent,.section-hint,.unit-summary-card,#renta-config')) ch.classList.toggle('rc-oculto', on); });
+        textoDe(p3.querySelector('.unit-summary-label'), 'Renta mensual');
+        const cfg = document.getElementById('renta-config');
+        if (cfg) {
+          cfg.style.display = on ? '' : 'none';
+          const R = parseNum((document.getElementById('precio-lista') || {}).value);
+          const f = n => '$' + formatNum(n, 0);
+          document.getElementById('rc-renta').textContent = f(R);
+          document.getElementById('rc-firma').textContent = f(R * 2);
+          const rp = document.getElementById('resumen-precio-lista'); if (rp && on) rp.textContent = f(R);
+        }
+      }
+      const btn = document.getElementById('btn-continuar-3'); if (btn && on) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; }
+    } catch (e) { console.warn('modo renta', e); }
+  }
+  ['selector-proyecto', 'proyecto-otro-nombre', 'tipo-producto', 'unidad-modelo'].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.addEventListener('change', () => { if (id === 'tipo-producto') RC.auto.tipo = false; if (id === 'unidad-modelo') RC.auto.modelo = false; sincronizarRenta(); });
+  });
+  document.getElementById('precio-lista') && document.getElementById('precio-lista').addEventListener('input', sincronizarRenta);
+  setTimeout(sincronizarRenta, 300);
 
   // === PLANTA ARQUITECTÓNICA (hoja 2 opcional) ==========================
   let plantaDataURL = null;
@@ -4011,6 +4091,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
   const _origGoToStep = goToStep;
   goToStep = function(n) {
     _origGoToStep(n);
+    sincronizarRenta();
     if (n === 3) {
       // Al entrar al paso 3, tomar el precio de lista vigente del paso 1 y
       // recalcular descuentos (manteniendo sus %) y la distribución del pago.
@@ -4041,7 +4122,71 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
     return v;
   }
 
+  /* Cotización clásica en modo renta de oficina: se arma normal y después se sustituyen los bloques de venta. */
+  const RCL = { on: false, orig: {} };
+  function restaurarRentaClasico() {
+    if (!RCL.on) return;
+    const o = RCL.orig;
+    const set = (id, h) => { const e = document.getElementById(id); if (e && h != null) e.innerHTML = h; };
+    set('doc-structure', o.structure);
+    const hl = document.querySelector('#doc-hero .v15-hero-label'); if (hl && o.heroLabel != null) hl.textContent = o.heroLabel;
+    const fm = document.querySelector('.v15-footer-main'); if (fm && o.footer != null) fm.textContent = o.footer;
+    const lbl = document.querySelector('#doc-precio-m2') && document.getElementById('doc-precio-m2').parentElement.querySelector('.v15-det-label'); if (lbl && o.m2lbl != null) lbl.textContent = o.m2lbl;
+    ['doc-recamaras', 'doc-banos'].forEach(id => { const e = document.getElementById(id); if (e && e.parentElement) e.parentElement.classList.remove('rc-oculto'); });
+    ['doc-cronograma-wrapper'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.remove('rc-oculto'); });
+    const cw = document.querySelector('.v15-crono-wrapper'); if (cw) cw.classList.remove('rc-oculto');
+    document.querySelectorAll('.summary-card .summary-label').forEach(l => { if (l.dataset.orig !== undefined) l.textContent = l.dataset.orig; });
+    const st = document.getElementById('doc-structure'); if (st) st.classList.remove('rc-4');
+    RCL.on = false;
+  }
+  function aplicarRentaClasico(modelo, mTotal) {
+    restaurarRentaClasico();
+    if (!esRentaOficina()) return;
+    const R = parseNum((document.getElementById('precio-lista') || {}).value);
+    const f = n => '$' + formatNum(Math.round(n), 0);
+    const $i = id => document.getElementById(id);
+    const o = RCL.orig;
+    o.structure = $i('doc-structure').innerHTML;
+    const hl = document.querySelector('#doc-hero .v15-hero-label'); o.heroLabel = hl ? hl.textContent : null;
+    const fm = document.querySelector('.v15-footer-main'); o.footer = fm ? fm.textContent : null;
+    const m2l = $i('doc-precio-m2').parentElement.querySelector('.v15-det-label'); o.m2lbl = m2l ? m2l.textContent : null;
+    RCL.on = true;
+    $i('doc-proyecto-tag').textContent = 'RENTA DE OFICINA';
+    if (hl) hl.textContent = 'TU RENTA MENSUAL';
+    $i('doc-hero-precio').textContent = f(R);
+    $i('doc-hero-lista-wrapper').style.display = 'none';
+    $i('doc-hero-ahorro-row').style.display = 'none';
+    $i('doc-hero-estac-row').style.display = 'none';
+    $i('doc-hero-bodega-row').style.display = 'none';
+    const dv = document.querySelector('#doc-hero .v15-hero-divisor'); if (dv) dv.style.display = '';
+    $i('doc-hero-ahorro-extra').innerHTML = '<div class="v15-hero-lista"><span class="v15-lista-txt">MXN por mes · más IVA · mantenimiento y servicios incluidos</span></div>';
+    const card = (h, m, sub, d) => `<div class="v15-esquema-card v15-card-blanco"><div class="v15-card-header">${h}</div><div class="v15-card-body"><div class="v15-card-monto">${m}</div><div class="v15-card-sub">${sub}</div><div class="v15-card-desc">${d}</div></div></div>`;
+    const st = $i('doc-structure');
+    st.classList.remove('structure-2'); st.classList.add('rc-4');
+    st.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    st.innerHTML = card('RENTA MENSUAL', f(R), 'MÁS IVA', 'Pago por mes')
+      + card('RENTA ADELANTADA', f(R), '1 MES · MÁS IVA', 'Al firmar el contrato')
+      + card('DEPÓSITO EN GARANTÍA', f(R), '1 MES DE RENTA', 'Al firmar el contrato')
+      + card('INCLUIDO', 'Todo', 'MANTENIMIENTO Y SERVICIOS', 'Sin pago aparte');
+    // detalle de la unidad
+    if (m2l) m2l.textContent = 'RENTA POR M²';
+    $i('doc-precio-m2').textContent = f(mTotal > 0 ? R / mTotal : 0);
+    const pd = $i('doc-precio-m2-desc'); pd.style.display = ''; pd.textContent = 'Más IVA';
+    ['doc-recamaras', 'doc-banos'].forEach(id => { const e = $i(id); if (e && e.parentElement) e.parentElement.classList.add('rc-oculto'); });
+    $i('doc-cronograma-wrapper').classList.add('rc-oculto');
+    const cw = document.querySelector('.v15-crono-wrapper'); if (cw) cw.classList.add('rc-oculto');
+    if (fm) fm.textContent = 'Renta mensual más IVA · Mantenimiento y servicios incluidos';
+    // hoja de planta
+    if (plantaDataURL) $i('doc-planta-title').textContent = 'Tu nueva oficina';
+    // resumen lateral
+    const rot = (idSpan, t, v) => { const sp = $i(idSpan); if (!sp) return; const l = sp.parentElement.querySelector('.summary-label'); if (l) { if (l.dataset.orig === undefined) l.dataset.orig = l.textContent; l.textContent = t; } if (v != null) sp.textContent = v; };
+    rot('sum-precio', 'Renta mensual + IVA', f(R));
+    rot('sum-enganche', 'Al firmar', f(R * 2) + ' + IVA s/renta');
+    rot('sum-mens', 'Incluye', 'Mantenimiento y servicios');
+  }
+
   function renderizarCotizacion() {
+    restaurarRentaClasico();
     // Helper: leer el valor de un input/select/textarea cuyo label contiene el texto
     function valPorLabel(panel, labelText) {
       const labels = panel.querySelectorAll('label');
@@ -4391,6 +4536,8 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
       hoja2.style.display = 'none';
     }
 
+    aplicarRentaClasico(modelo, mTotal);
+
     // Guardar datos para nombre del PDF
     window._cotizacionData = {
       proyecto: proyecto,
@@ -4565,6 +4712,13 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
         escMonto: estadoPago.escMonto, escPct: estadoPago.escPct,
         precioM2: document.getElementById('doc-precio-m2').textContent || ''
       };
+      if (esRentaOficina()) {
+        const R = parseNum((document.getElementById('precio-lista') || {}).value);
+        Object.assign(datos, { renta: true, rentaMensual: R, iva: 'más IVA', precio: R, precioFinal: R, precioLista: R,
+          descuentoPct: 0, descuentoMonto: 0, descuentosAdicionales: [], descuentoTotal: 0, pagosEspeciales: [], pagosEspecialesTotal: 0,
+          engMonto: R, engPct: 0, mensNumero: 0, mensMonto: 0, escMonto: 0, escPct: 0,
+          condiciones: '1 mes por adelantado, 1 mes de depósito en garantía, mantenimiento y servicios incluidos' });
+      }
       const id = _uuid();
       const archivo = 'cotizaciones/' + id + '.html';
       const titulo = 'Cotización · ' + proyecto + ' · ' + cliente;
@@ -4812,6 +4966,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
   function validarPaso3() {
     const banner = document.getElementById('validation-banner');
     const btn = document.getElementById('btn-continuar-3');
+    if (esRentaOficina()) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; return; }
 
     const errores = [];
 
@@ -5258,7 +5413,7 @@ window.PROY_LISTOS=(async function(){
     // modelo por recámaras
     const mod=document.getElementById("unidad-modelo");
     if(mod){const r=String(u.rec||"").trim().toLowerCase();let m=null;
-      if(u.giro&&/oficina|local/i.test(u.giro))m="Local";
+      if(u.giro&&/oficina/i.test(u.giro))m="Oficina";else if(u.giro&&/local/i.test(u.giro))m="Local";
       else if(/^0|loft|estudio/.test(r))m="Loft";
       else if(/^1\+/.test(r))m="1 Cuarto Flex";else if(/^1/.test(r))m="1 Cuarto";
       else if(/^2\+/.test(r))m="2 Cuartos Flex";else if(/^2/.test(r))m="2 Cuartos";
@@ -5270,6 +5425,7 @@ window.PROY_LISTOS=(async function(){
     if(u.precio!=null)set("precio-lista",Math.round(u.precio).toLocaleString("en-US"));
     if(typeof calcularM2==="function")calcularM2();
     if(typeof calcularPrecioM2==="function")calcularPrecioM2();
+    if(typeof sincronizarRenta==="function")sincronizarRenta();
   }catch(e){console.warn("Precarga inventario:",e);}
 })();
 </script>
@@ -5550,22 +5706,24 @@ window.PROY_LISTOS=(async function(){
     const esc_ = e.escMonto + residual;
     const firma = firmaLeer(asesorActivo());
     const modelo = val('unidad-modelo');
-    const esLocal = /local|oficina/i.test(modelo);
-    const esLoft = /loft/i.test(modelo);
-    const tipo = val('tipo-producto') || 'Preventa';
+    const renta = esRentaOficina();
+    const esLocal = renta || /local|oficina/i.test(modelo);
+    const esLoft = !renta && /loft/i.test(modelo);
+    const tipo = renta ? 'Renta' : (val('tipo-producto') || 'Preventa');
+    const rentaM = renta ? e.precioLista : 0;
     return {
-      proyecto, tipo, preventa: /preventa/i.test(tipo), cliente,
+      proyecto, tipo, tipoTxt: renta ? 'Renta de oficina' : tipo, renta, rentaM, preventa: /preventa/i.test(tipo), cliente,
       pila: (cliente && cliente !== 'Cliente sin definir') ? cliente.split(/\s+/)[0] : '',
       modelo, esLocal, esLoft,
-      sust: esLocal ? 'local' : (esLoft ? 'loft' : 'depa'),
-      unidadTxt: esLocal ? 'Local' : (esLoft ? 'Loft' : 'Departamento'),
+      sust: renta ? 'oficina' : (esLocal ? 'local' : (esLoft ? 'loft' : 'depa')),
+      unidadTxt: renta ? 'Oficina' : (esLocal ? 'Local' : (esLoft ? 'Loft' : 'Departamento')),
       id: val('unidad-id'), nivel: val('unidad-nivel'), vista: val('unidad-vista'),
       mInt, mTerr, mTot: mInt + mTerr,
       rec: val('unidad-recamaras'), banos: val('unidad-banos'), estac: val('unidad-estac'), bodega: val('unidad-bodega'),
-      lista: e.precioLista, neto: e.precioNeto, adic,
-      precioM2: (mInt + mTerr) > 0 ? Math.round((e.precioNeto - adic) / (mInt + mTerr)) : 0,
-      descTotal: descuentoTotal(), descForma: e.descuentoMonto, descAdic: descuentosAdicionalesActivos(),
-      estacPagado: e.incluyeEstacionamiento ? e.estacMonto : 0, bodegaPagada: e.incluyeBodega ? e.bodegaMonto : 0,
+      lista: e.precioLista, neto: renta ? e.precioLista : e.precioNeto, adic: renta ? 0 : adic,
+      precioM2: renta ? ((mInt + mTerr) > 0 ? Math.round(e.precioLista / (mInt + mTerr)) : 0) : ((mInt + mTerr) > 0 ? Math.round((e.precioNeto - adic) / (mInt + mTerr)) : 0),
+      descTotal: renta ? 0 : descuentoTotal(), descForma: renta ? 0 : e.descuentoMonto, descAdic: renta ? [] : descuentosAdicionalesActivos(),
+      estacPagado: !renta && e.incluyeEstacionamiento ? e.estacMonto : 0, bodegaPagada: !renta && e.incluyeBodega ? e.bodegaMonto : 0,
       eng: e.engMonto, engPct: e.engPct,
       mens, menN: mens ? e.menNumero : 0, menInd: mens ? e.menIndividual : 0,
       esps, espTotal: e.espTotal || 0,
@@ -5614,7 +5772,8 @@ window.PROY_LISTOS=(async function(){
   const hoyCorto = () => { const h = new Date(); return h.getDate() + ' ' + MES3[h.getMonth()] + ' ' + h.getFullYear(); };
   const pie = d => `<div class="nf-foot">Cotización ${folio(d)} · ${hoyCorto()} · vigente ${VIGENCIA_DIAS} días · ${d.externo ? 'Precios en MXN y disponibilidad sujetos a confirmación del desarrollador' : 'Precios en MXN sujetos a cambio sin previo aviso'} · TRUST Inmobiliaria · Guadalajara, Jalisco</div>`;
   // Proyectos externos: sin botón de apartado (esa política es de los proyectos de TRUST); en su lugar va la nota de confirmación.
-  const cta = d => d.externo ? `<div class="nf-cta nf-nota">Precios y disponibilidad sujetos a confirmación del desarrollador.</div>`
+  const cta = d => d.renta ? `<div class="nf-cta nf-nota">Renta mensual más IVA · Mantenimiento y servicios incluidos.</div>`
+    : d.externo ? `<div class="nf-cta nf-nota">Precios y disponibilidad sujetos a confirmación del desarrollador.</div>`
     : `<div class="nf-cta">Aparta con <b>${money(APARTADO)} MXN</b> · reembolsable en todo momento</div>`;
   const corto = d => (d.externo || d.proyecto.split(/\s+/)[0].length <= 3) ? d.proyecto : d.proyecto.split(/\s+/)[0];
   const unidadLinea = d => d.unidadTxt + (d.id ? ' ' + d.id : '');
@@ -5628,6 +5787,7 @@ window.PROY_LISTOS=(async function(){
   // ---------- hoja 1 ----------
   function hoja1(d, c) {
     const f = fechas(d);
+    if (d.renta) return hoja1Renta(d, c);
     const recTxt = d.esLocal ? '' : (plural(d.rec, 'recámara', 'recámaras') || (d.esLoft ? 'loft' : ''));
     const sub = [unidadLinea(d), d.nivel && 'Nivel ' + d.nivel, recTxt, d.mTot > 0 && (m2(d.mTot).replace(/\.0$/, '') + ' m²' + (d.mTerr > 0 ? ' con terraza' : ''))].filter(Boolean).join(' · ') + '.';
     let desc = '';
@@ -5680,6 +5840,38 @@ window.PROY_LISTOS=(async function(){
       ${cta(d)}${pie(d)}</div>`;
   }
 
+  function hoja1Renta(d, c) {
+    const R = d.rentaM;
+    const sub = [unidadLinea(d), d.nivel && 'Nivel ' + d.nivel, d.mTot > 0 && (m2(d.mTot).replace(/\.0$/, '') + ' m²' + (d.mTerr > 0 ? ' con terraza' : ''))].filter(Boolean).join(' · ') + '.';
+    const steps = [
+      `<div class="nf-k">Renta mensual</div><div class="nf-v">${money(R)}</div><div class="nf-it">Más IVA</div><div class="nf-d">Pago por mes</div>`,
+      `<div class="nf-k">Renta adelantada</div><div class="nf-v">${money(R)}</div><div class="nf-it">1 mes · más IVA</div><div class="nf-d">Al firmar tu contrato</div>`,
+      `<div class="nf-k">Depósito en garantía</div><div class="nf-v">${money(R)}</div><div class="nf-it">1 mes de renta</div><div class="nf-d">Al firmar tu contrato</div>`,
+      `<div class="nf-k">Incluido</div><div class="nf-v" style="font-size:17px;line-height:1.25">Mantenimiento<br>y servicios</div><div class="nf-it">Sin pago aparte</div><div class="nf-d">Dentro de tu renta</div>`
+    ];
+    const nEst = parseNum(d.estac);
+    const unit = [
+      ['Unidad', [d.id, d.nivel && 'Nivel ' + d.nivel].filter(Boolean).join(' · ') || '—', 'Oficina'],
+      ['Superficie', m2(d.mTot) + ' m²', d.mTerr > 0 ? m2(d.mInt) + ' int + ' + m2(d.mTerr) + ' terraza' : 'interior'],
+      ['Vista', d.vista || '—', ''],
+      ['Estacionamiento', nEst > 0 ? nEst + (nEst === 1 ? ' cajón' : ' cajones') : 'Sin cajón', nEst > 0 ? (nEst === 1 ? 'incluido' : 'incluidos') : ''],
+      ['Renta / m²', money(d.precioM2), 'más IVA']
+    ];
+    return `<div class="nf-page nf-p1">
+      <div class="nf-top"><div class="nf-img" data-nfbake="top" ${imgAttr('portada', 2000)} style="background-position:center ${c.slots.portada.pos == null ? 50 : c.slots.portada.pos}%"></div><div class="nf-fade"></div></div>
+      ${cabecera(d)}
+      <div class="nf-body">
+        <div class="nf-hero"><span class="nf-pill">${esc(d.proyecto)} · Renta de oficina</span>
+          <h1>Tu oficina en ${esc(corto(d))}${d.pila ? ', <i>' + esc(d.pila) + '.</i>' : '.'}</h1>
+          <div class="nf-sub">${esc(sub)}</div></div>
+        <div class="nf-price"><div class="nf-price-l"><div class="nf-lista"></div>
+          <div class="nf-big">${money(R)}</div><div class="nf-big-s">Renta mensual · MXN + IVA</div></div></div>
+      </div>
+      <div class="nf-card"><div class="nf-steps n4">${steps.map((x, i) => `<div class="nf-step"><div class="nf-num">0${i + 1}</div>${x}</div>`).join('')}</div>
+        <div class="nf-unit">${unit.map(u => `<div><div class="nf-k">${u[0]}</div><div class="nf-v">${esc(u[1])}</div><div class="nf-d">${esc(u[2]) || '&nbsp;'}</div></div>`).join('')}</div></div>
+      ${cta(d)}${pie(d)}</div>`;
+  }
+
   // ---------- hoja 2 ----------
   function tiles(c, pre, w) {
     const out = [];
@@ -5695,7 +5887,7 @@ window.PROY_LISTOS=(async function(){
     const specs = [
       [m2(d.mTot) + ' m²', d.mTerr > 0 ? m2(d.mInt) + ' int + ' + m2(d.mTerr) + ' terraza' : 'interior'],
       d.esLocal ? null : [String(d.rec || '—'), parseNum(d.rec) === 1 ? 'recámara' : 'recámaras'],
-      [String(d.banos || '—'), parseNum(d.banos) === 1 ? 'baño' : 'baños'],
+      d.renta ? null : [String(d.banos || '—'), parseNum(d.banos) === 1 ? 'baño' : 'baños'],
       d.vista ? [d.vista, 'vista'] : null,
       [nEst > 0 ? nEst + (nEst === 1 ? ' cajón' : ' cajones') : 'Sin cajón', 'estacionamiento']
     ].filter(Boolean).map(s => `<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
@@ -5704,10 +5896,10 @@ window.PROY_LISTOS=(async function(){
     const cover = c.slots.p2_cover && c.slots.p2_cover.url ? 'p2_cover' : 'portada';
     return `<div class="nf-page nf-p2">
       <div class="nf-band"><div class="nf-img" data-nfbake="band" ${imgAttr(cover, 1700)} style="background-position:center ${c.slots[cover].pos == null ? 50 : c.slots[cover].pos}%"></div><div class="nf-tint"></div>
-        ${cabecera(d)}<div class="nf-tt"><h2>${titulo(c.textos.p2_titulo, d.esLocal ? 'Así se ve tu local.' : 'Así se ve tu depa.')}</h2>
+        ${cabecera(d)}<div class="nf-tt"><h2>${titulo(d.renta ? '' : c.textos.p2_titulo, d.renta ? 'Así se ve tu oficina.' : (d.esLocal ? 'Así se ve tu local.' : 'Así se ve tu depa.'))}</h2>
         <div class="nf-sub">${esc([unidadLinea(d), d.nivel && 'Nivel ' + d.nivel, d.proyecto].filter(Boolean).join(' · '))}</div></div></div>
       <div class="nf-main">
-        ${planta ? `<div class="nf-plan"><div class="nf-vert"><span>Planta arquitectónica${d.id ? ' · ' + (d.esLocal ? 'Local ' : 'Depto ') + esc(d.id) : ''}</span></div>
+        ${planta ? `<div class="nf-plan"><div class="nf-vert"><span>Planta arquitectónica${d.id ? ' · ' + (d.renta ? 'Oficina ' : (d.esLocal ? 'Local ' : 'Depto ')) + esc(d.id) : ''}</span></div>
           <div class="nf-pimg" style="background-image:url('${planta}')"></div><div class="nf-specs">${specs}</div></div>`
         : `<div class="nf-specs h">${specs}</div>`}
         ${grid}
@@ -5715,7 +5907,35 @@ window.PROY_LISTOS=(async function(){
   }
 
   // ---------- hoja 3 ----------
+  function hoja3Renta(d, c) {
+    const R = d.rentaM;
+    const cab = '<div class="nf-tr h"><span>Concepto</span><span>Cuándo</span><span>Monto</span><span>Nota</span></div>';
+    const fila = r => `<div class="nf-tr${r[4] ? ' k' : ''}"><span>${esc(r[0])}</span><span>${esc(r[1])}</span><span>${esc(r[2])}</span><span>${esc(r[3])}</span></div>`;
+    const rows = [
+      ['Renta mensual', 'Cada mes', money(R), 'Más IVA'],
+      ['Renta por adelantado (1 mes)', 'Al firmar', money(R), 'Más IVA'],
+      ['Depósito en garantía (1 mes)', 'Al firmar', money(R), '—'],
+      ['Mantenimiento', 'Incluido', '—', '—'],
+      ['Servicios', 'Incluidos', '—', '—'],
+      ['Total al firmar el contrato', 'Al firmar', money(R * 2), 'Renta + IVA', 1]
+    ];
+    const sum = [
+      `<div><div class="nf-k">Renta mensual</div><div class="nf-v">${money(R)}</div><div class="nf-d">más IVA</div></div>`,
+      `<div><div class="nf-k">Renta adelantada</div><div class="nf-v">${money(R)}</div><div class="nf-d">1 mes · más IVA</div></div>`,
+      `<div><div class="nf-k">Depósito en garantía</div><div class="nf-v">${money(R)}</div><div class="nf-d">1 mes de renta</div></div>`,
+      `<div class="t"><div class="nf-k">Al firmar</div><div class="nf-v">${money(R * 2)}</div><div class="nf-d">renta + depósito · más IVA</div></div>`
+    ];
+    const cover = (c.slots.p3_cover && c.slots.p3_cover.url) ? 'p3_cover' : ((c.slots.p2_cover && c.slots.p2_cover.url) ? 'p2_cover' : 'portada');
+    return `<div class="nf-page nf-p3">
+      <div class="nf-band"><div class="nf-img" data-nfbake="band" ${imgAttr(cover, 1700)} style="background-position:center ${c.slots[cover].pos == null ? 50 : c.slots[cover].pos}%"></div><div class="nf-tint"></div>
+        ${cabecera(d)}<div class="nf-tt"><h2>${titulo('', 'Condiciones de renta.')}</h2>
+        <div class="nf-sub">${esc(unidadLinea(d))} · Renta mensual ${money(R)} MXN + IVA</div></div></div>
+      <div class="nf-sum">${sum.join('')}</div>
+      <div class="nf-tabs" style="--rh:30px;--fs:9.5px"><div class="nf-tab">${cab}${rows.map(fila).join('')}</div></div>
+      ${cta(d)}${pie(d)}</div>`;
+  }
   function hoja3(d, c) {
+    if (d.renta) return hoja3Renta(d, c);
     const f = fechas(d);
     const filas = [];
     let saldo = d.neto;
