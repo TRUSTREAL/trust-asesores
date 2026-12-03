@@ -5712,7 +5712,7 @@ window.PROY_LISTOS=(async function(){
     const esLocal = renta || /local|oficina/i.test(modelo);
     const esLoft = !renta && /loft/i.test(modelo);
     const tipo = renta ? 'Renta' : (val('tipo-producto') || 'Preventa');
-    const rentaM = renta ? e.precioLista : 0;
+    const rentaM = renta ? parseNum((document.getElementById('precio-lista') || {}).value) : 0;
     return {
       proyecto, tipo, tipoTxt: renta ? 'Renta de oficina' : tipo, renta, rentaM, preventa: /preventa/i.test(tipo), cliente,
       pila: (cliente && cliente !== 'Cliente sin definir') ? cliente.split(/\s+/)[0] : '',
@@ -5722,8 +5722,8 @@ window.PROY_LISTOS=(async function(){
       id: val('unidad-id'), nivel: val('unidad-nivel'), vista: val('unidad-vista'),
       mInt, mTerr, mTot: mInt + mTerr,
       rec: val('unidad-recamaras'), banos: val('unidad-banos'), estac: val('unidad-estac'), bodega: val('unidad-bodega'),
-      lista: e.precioLista, neto: renta ? e.precioLista : e.precioNeto, adic: renta ? 0 : adic,
-      precioM2: renta ? ((mInt + mTerr) > 0 ? Math.round(e.precioLista / (mInt + mTerr)) : 0) : ((mInt + mTerr) > 0 ? Math.round((e.precioNeto - adic) / (mInt + mTerr)) : 0),
+      lista: renta ? rentaM : e.precioLista, neto: renta ? rentaM : e.precioNeto, adic: renta ? 0 : adic,
+      precioM2: renta ? ((mInt + mTerr) > 0 ? Math.round(rentaM / (mInt + mTerr)) : 0) : ((mInt + mTerr) > 0 ? Math.round((e.precioNeto - adic) / (mInt + mTerr)) : 0),
       descTotal: renta ? 0 : descuentoTotal(), descForma: renta ? 0 : e.descuentoMonto, descAdic: renta ? [] : descuentosAdicionalesActivos(),
       estacPagado: !renta && e.incluyeEstacionamiento ? e.estacMonto : 0, bodegaPagada: !renta && e.incluyeBodega ? e.bodegaMonto : 0,
       eng: e.engMonto, engPct: e.engPct,
