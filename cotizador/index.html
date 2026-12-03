@@ -5422,6 +5422,7 @@ window.PROY_LISTOS=(async function(){
       else if(/^3/.test(r))m="3 Cuartos";
       if(m){const o=[...mod.options].find(o=>o.textContent.trim()===m);if(o)mod.value=o.value||o.textContent;}}
     set("unidad-id",u.id); set("unidad-nivel",u.nivel); set("unidad-vista",u.vista);
+    ["unidad-nivel","unidad-vista","unidad-estac"].forEach(function(id){var k={"unidad-nivel":"nivel","unidad-vista":"vista","unidad-estac":"estac"}[id];if(u[k]==null||u[k]===""){var el=document.getElementById(id);if(el)el.value="";}});
     set("m2-interior",u.m2int); set("m2-terraza",u.m2terr??0);
     set("unidad-recamaras",u.rec); set("unidad-banos",u.banos); set("unidad-estac",u.estac);
     if(u.precio!=null)set("precio-lista",Math.round(u.precio).toLocaleString("en-US"));
