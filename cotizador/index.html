@@ -3410,6 +3410,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
           <div class="rc-it"><span>Mantenimiento</span><b>Incluido</b><i>sin pago aparte</i></div>
           <div class="rc-it"><span>Servicios</span><b>Incluidos</b><i>sin pago aparte</i></div>
         </div>
+        <div id="rc-alerta" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:#FBEAEA;border:1px solid #D9A3A3;color:#8A2D2D;font-size:13px;font-weight:600">⚠ Este monto parece un precio de venta, no una renta mensual. Regresa al paso 1 y corrige la renta antes de generar la cotización.</div>
         <div class="section-hint" style="margin-top:12px">En oficinas en renta no hay forma de pago ni descuentos: la cotización muestra la renta mensual y estas condiciones. La renta mensual es el precio capturado en el paso 1.</div>
       </div>
 
@@ -3994,6 +3995,7 @@ html,body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--t
           const R = parseNum((document.getElementById('precio-lista') || {}).value);
           const f = n => '$' + formatNum(n, 0);
           document.getElementById('rc-renta').textContent = f(R);
+          const al = document.getElementById('rc-alerta'); if (al) al.style.display = R > 300000 ? '' : 'none';
           document.getElementById('rc-firma').textContent = f(R * 2);
           const rp = document.getElementById('resumen-precio-lista'); if (rp && on) rp.textContent = f(R);
         }
