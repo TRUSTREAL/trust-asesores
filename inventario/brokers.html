@@ -592,7 +592,7 @@ const fmtM=n=>n>=1e6?"$ "+(n/1e6).toFixed(1).replace(/\.0$/,"")+" M":fmt(n);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const engMin=p=>{const pols=Array.isArray(p.politicas)?p.politicas:[];const pcts=pols.filter(x=>x.eng_tipo!=="monto"&&+x.eng>0).map(x=>+x.eng);if(pcts.length)return Math.min(...pcts);return (p.enganche==null||p.enganche===""||+p.enganche<=0)?5:+p.enganche};
 const COTIZADOR_URL="../cotizador/";
-const cotUrl=(p,u)=>{const o={proyecto:p.nombre,giro:p.giro,tipo:/preventa/i.test(p.giro)?"Preventa":"Obra terminada",id:u.tipo,nivel:u.nivel,vista:u.vista,m2int:u.m2int,m2terr:u.m2terr,m2desc:u.m2desc,rec:u.recamaras,banos:u.banos,estac:u.parking,precio:u.precio};const b=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");return COTIZADOR_URL+"?u="+b};
+const cotUrl=(p,u)=>{const o={proyecto:p.nombre,giro:p.giro,tipo:/preventa/i.test(p.giro)?"Preventa":(/renta/i.test(p.giro||"")?"Renta":"Obra terminada"),id:u.tipo,nivel:u.nivel,vista:u.vista,m2int:u.m2int,m2terr:u.m2terr,m2desc:u.m2desc,rec:u.recamaras,banos:u.banos,estac:u.parking,precio:u.precio};const b=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");return COTIZADOR_URL+"?u="+b};
 const nivKey=v=>{const t=String(v??"").trim().toUpperCase();if(t==="PB"||t==="S"||t==="SÓTANO"||t==="SOTANO")return -1;if(t.startsWith("PH"))return 999;const n=parseFloat(t);return isNaN(n)?500:n};
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const isRenta=p=>/renta/i.test(p.giro||"");
