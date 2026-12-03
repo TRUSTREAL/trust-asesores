@@ -2,7 +2,7 @@
    Lógica y formulario compartidos por Mis citas (asesor), Mis leads / Lead Management (botones Cita y Visita) y Admin → Citas.
    Reglas:
    - Cita = encuentro cara a cara con el cliente, presencial o por videollamada. Llamada o chat no cuentan.
-   - Se puede guardar como programada; al marcarla realizada pide la evidencia.
+   - Solo se registran citas realizadas (con evidencia). Agendar citas por venir es gestión personal del asesor; el sistema no la lleva.
    - Una cita se registra como realizada a más tardar 48 horas después de ocurrida (después, solo administración y queda "fuera de plazo").
    - Al quedar realizada una cita ligada a un lead, el lead pasa solo a "Cita realizada" (y a "Visita" si fue visita al proyecto).
    - Cada cita guarda: si es la primera con ese cliente, si es con lead de TRUST o cliente propio, y si fue anulada. */
@@ -151,7 +151,7 @@
   /* ¿se puede marcar como realizada? devuelve {ok, fuera, msg} */
   function plazo(fecha,hora,admin){
     var h=horasDesde({fecha:fecha,hora:hora});
-    if(h<0)return {ok:false,msg:"Esa fecha y hora todavía no llegan. Guárdala como programada y márcala realizada cuando ocurra."};
+    if(h<0)return {ok:false,msg:"Esa fecha y hora todavía no llegan. Registra la cita cuando ya haya ocurrido."};
     if(h>PLAZO_H){if(admin)return {ok:true,fuera:true};return {ok:false,msg:"Pasaron más de "+PLAZO_H+" horas desde la cita. Ya no puedes registrarla; pide a administración que la revise."}}
     return {ok:true,fuera:false};
   }
@@ -159,13 +159,12 @@
   /* registrar({asesor, lead?, leads?, visita?, admin?, realizada?, onSaved(cita, leadPatch)}) */
   function registrar(o){
     o=o||{};var asesor=o.asesor||(window.AUTH&&window.AUTH.nombre)||"";
-    var st={origen:"lead",lead:o.lead||null,modalidad:"presencial",realizada:o.realizada!==false,visita:!!o.visita};
+    var st={origen:"lead",lead:o.lead||null,modalidad:"presencial",realizada:true,visita:!!o.visita};
     var leads=o.leads||null;
     var m=modal(
       '<header><div><h3>'+(o.visita?"Registrar visita":"Registrar cita")+'</h3><p>Encuentro cara a cara con el cliente, presencial o por videollamada. Llamada o chat no cuentan.</p></div><button type="button" id="ct-x" aria-label="Cerrar">✕</button></header>'+
       '<div class="bd">'+
         '<div id="ct-cli"></div>'+
-        '<div class="seg" role="group" aria-label="¿Ya se realizó?"><button type="button" data-re="1">Ya se realizó</button><button type="button" data-re="0">Está programada</button></div>'+
         '<div class="row"><label class="f">Fecha<input type="date" id="ct-fecha" value="'+hoyISO()+'"></label><label class="f">Hora<input type="time" id="ct-hora" value="'+ahoraHM()+'"></label></div>'+
         '<div class="seg" role="group" aria-label="Modalidad"><button type="button" data-mo="presencial">Presencial</button><button type="button" data-mo="video">Videollamada</button></div>'+
         '<label class="f" id="ct-lugar-l"><span id="ct-lugar-t">Lugar</span><input type="text" id="ct-lugar" maxlength="140" placeholder="Showroom, oficina TRUST, café…"></label>'+
@@ -204,17 +203,15 @@
       Array.prototype.forEach.call(box.querySelectorAll("[data-l]"),function(b){b.onclick=function(){st.lead=leads.filter(function(l){return String(l.id)===b.dataset.l})[0];if(st.lead&&!$("#ct-proy").value)$("#ct-proy").value=st.lead.proyecto||"";pintaCli()}});
     }
     function pinta(){
-      Array.prototype.forEach.call(m.el.querySelectorAll("[data-re]"),function(b){b.setAttribute("aria-pressed",String((b.dataset.re==="1")===st.realizada))});
       Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.setAttribute("aria-pressed",String(b.dataset.mo===st.modalidad))});
       $("#ct-ev").hidden=!st.realizada;
       $("#ct-vis-l").hidden=st.modalidad!=="presencial";if(st.modalidad!=="presencial")st.visita=false;
       $("#ct-vis").checked=st.visita;
       $("#ct-lugar-t").textContent=st.modalidad==="video"?"Plataforma (Zoom, Meet, WhatsApp…)":"Lugar";
       $("#ct-lugar").placeholder=st.modalidad==="video"?"Zoom, Google Meet, videollamada de WhatsApp…":"Showroom, oficina TRUST, café…";
-      $("#ct-ok").textContent=st.realizada?"Guardar cita realizada":"Guardar cita programada";
-      $("#ct-info").innerHTML=st.realizada?"Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Cita realizada</b>.":""):((o.lead||st.origen==="lead")?"El lead pasa a <b>Cita</b>. ":"")+"Queda como programada. Cuando ocurra, márcala como <b>realizada</b> desde Mis citas y sube la evidencia (tienes "+PLAZO_H+" horas).";
+      $("#ct-ok").textContent="Guardar cita realizada";
+      $("#ct-info").innerHTML="Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Cita realizada</b>.":"");
     }
-    Array.prototype.forEach.call(m.el.querySelectorAll("[data-re]"),function(b){b.onclick=function(){st.realizada=b.dataset.re==="1";pinta()}});
     Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.onclick=function(){st.modalidad=b.dataset.mo;pinta()}});
     $("#ct-vis").onchange=function(){st.visita=$("#ct-vis").checked};
     $("#ct-x").onclick=$("#ct-cancel").onclick=m.cerrar;
@@ -243,23 +240,20 @@
       if(!row.lugar){err(st.modalidad==="video"?"Indica por qué plataforma fue la videollamada.":"Falta el lugar de la cita.");return}
       if(!row.proyecto){err("Falta el proyecto o la propiedad.");return}
       var file=null;
-      if(st.realizada){
+      {
         var p=plazo(row.fecha,row.hora,o.admin);if(!p.ok){err(p.msg);return}
         file=$("#ct-file").files[0];if(!file){err("Sube la evidencia: foto del lugar, captura de la videollamada o confirmación por WhatsApp.");return}
         row.estatus="realizada";row.realizada_en=new Date().toISOString();row.fuera_de_plazo=!!p.fuera;row.evidencia_tipo=$("#ct-evt").value;
-      }else{
-        if(horasDesde(row)>0){err("Esa fecha y hora ya pasaron. Si la cita ya ocurrió, regístrala como “Ya se realizó”.");return}
-        row.estatus="programada";
       }
       var b=$("#ct-ok");b.disabled=true;b.textContent="Guardando…";
       try{
         if(row.lead_id!=null){   /* evita registrar dos veces la misma cita */
           var du=await sb().from("citas").select("id,estatus,hora").eq("lead_id",row.lead_id).eq("fecha",row.fecha).eq("anulada",false);
-          if(!du.error&&(du.data||[]).length){b.disabled=false;pinta();err("Este lead ya tiene una cita ese día ("+String(du.data[0].hora||"").slice(0,5)+"). Si cambió de hora, abre esa cita en Mis citas y márcala como realizada, no registres otra.");return}
+          if(!du.error&&(du.data||[]).length){b.disabled=false;pinta();err("Este lead ya tiene una cita ese día ("+String(du.data[0].hora||"").slice(0,5)+"). Si es otra cita distinta, cambia la fecha o la hora; si es la misma, ya está registrada.");return}
         }
         else if(tel10(row.cliente_telefono).length>=7){   /* cliente propio: misma persona, mismo día y hora */
           var dp=await sb().from("citas").select("id,cliente_telefono").is("lead_id",null).eq("fecha",row.fecha).eq("anulada",false).ilike("cliente_telefono","%"+tel10(row.cliente_telefono).slice(-7)+"%");
-          if(!dp.error&&(dp.data||[]).some(function(x){return tel10(x.cliente_telefono)===tel10(row.cliente_telefono)})){b.disabled=false;pinta();err("Ya hay una cita registrada con este teléfono ese día. Si cambió de hora, ábrela en Mis citas y márcala como realizada, no registres otra.");return}
+          if(!dp.error&&(dp.data||[]).some(function(x){return tel10(x.cliente_telefono)===tel10(row.cliente_telefono)})){b.disabled=false;pinta();err("Ya hay una cita registrada con este teléfono ese día. Si es otra cita distinta, cambia la hora.");return}
         }
         if(file)Object.assign(row,await subirEvidencia(file,asesor));
         var telNuevo=row._telNuevo;delete row._telNuevo;
@@ -269,7 +263,7 @@
         if(!o.admin&&cita.lead_id!=null&&window.SCORE)SCORE.log(cita.lead_id,"cita",cita.asesor);   /* Fase 6 · score de actividad */
         if(cita.estatus==="realizada"){var pid=await recalcPrimera(cita);cita.es_primera=pid===cita.id}
         lp=await prenderLead(cita);
-        m.cerrar();toast(cita.estatus==="realizada"?"Cita registrada"+(cita.es_primera?" · primera con este cliente":""):"Cita programada");
+        m.cerrar();toast("Cita registrada"+(cita.es_primera?" · primera con este cliente":""));
         if(o.onSaved)o.onSaved(cita,lp);
       }catch(e){
         b.disabled=false;pinta();
@@ -279,54 +273,6 @@
   }
 
 
-  /* Desde el lead (Cita / Visita): si ya hay una cita PROGRAMADA de ese lead, no se crea otra: se abre esa misma para marcarla como realizada.
-     Si no hay programada, se registra una cita nueva como siempre. Elige la programada más cercana a hoy. */
-  async function registrarOMarcar(o){
-    o=o||{};
-    try{
-      if(o.lead&&o.lead.id!=null){
-        var r=await sb().from("citas").select("*").eq("lead_id",o.lead.id).eq("estatus","programada").eq("anulada",false);
-        var ps=(!r.error&&r.data)||[];
-        if(ps.length){
-          var hoy=Date.now();
-          ps.sort(function(a,b){return Math.abs(cuando(a)-hoy)-Math.abs(cuando(b)-hoy)});
-          return marcarRealizada(ps[0],{admin:!!o.admin,visita:!!o.visita,onSaved:o.onSaved});
-        }
-      }
-    }catch(e){}
-    return registrar(o);
-  }
-  /* marcarRealizada(cita,{admin,onSaved(cita, leadPatch)}) : de programada a realizada, con evidencia */
-  function marcarRealizada(c,o){
-    o=o||{};
-    var m=modal(
-      '<header><div><h3>Marcar cita realizada</h3><p>'+esc(c.cliente_nombre)+(c.proyecto?" · "+esc(c.proyecto):"")+'</p></div><button type="button" id="ct-x" aria-label="Cerrar">✕</button></header>'+
-      '<div class="bd"><div class="row"><label class="f">Fecha en que ocurrió<input type="date" id="ct-fecha" value="'+esc(String(c.fecha).slice(0,10))+'"></label><label class="f">Hora<input type="time" id="ct-hora" value="'+esc(c.hora?String(c.hora).slice(0,5):"")+'"></label></div>'+
-      (c.modalidad==="presencial"?'<label class="chk"><input type="checkbox" id="ct-vis"'+((c.es_visita||o.visita)?" checked":"")+'> Fue visita al proyecto o a la propiedad</label>':'')+
-      '<div class="row"><label class="f">Tipo de evidencia<select id="ct-evt">'+EVID.map(function(e){return "<option>"+e+"</option>"}).join("")+'</select></label><label class="f">Evidencia (foto o captura)<input type="file" id="ct-file" accept="image/*,application/pdf" style="font-size:12px"></label></div>'+
-      '<div class="nota">Tienes '+PLAZO_H+' horas después de la cita para registrarla.'+(c.lead_id!=null?" Al guardarla, el lead pasa solo a <b>Cita realizada</b>.":"")+'</div><div class="err" id="ct-err" hidden></div></div>'+
-      '<footer><button type="button" class="b" id="ct-cancel">Cancelar</button><button type="button" class="b p" id="ct-ok">Guardar como realizada</button></footer>');
-    var $=m.$,err=function(t){var e=$("#ct-err");e.textContent=t;e.hidden=!t};
-    $("#ct-x").onclick=$("#ct-cancel").onclick=m.cerrar;
-    $("#ct-ok").onclick=async function(){
-      err("");var fecha=$("#ct-fecha").value,hora=$("#ct-hora").value;
-      if(!fecha||!hora){err("Indica la fecha y la hora en que ocurrió.");return}
-      var p=plazo(fecha,hora,o.admin);if(!p.ok){err(p.msg);return}
-      var file=$("#ct-file").files[0];if(!file){err("Sube la evidencia: foto del lugar, captura de la videollamada o confirmación por WhatsApp.");return}
-      var b=$("#ct-ok");b.disabled=true;b.textContent="Guardando…";
-      try{
-        var up={fecha:fecha,hora:hora,estatus:"realizada",realizada_en:new Date().toISOString(),fuera_de_plazo:!!p.fuera,evidencia_tipo:$("#ct-evt").value,es_visita:!!($("#ct-vis")&&$("#ct-vis").checked)};
-        Object.assign(up,await subirEvidencia(file,c.asesor));
-        var r=await sb().from("citas").update(up).eq("id",c.id).select().single();if(r.error)throw r.error;
-        var cita=r.data,pid=await recalcPrimera(cita);cita.es_primera=pid===cita.id;var lp=await prenderLead(cita);
-        m.cerrar();toast("Cita realizada"+(cita.es_primera?" · primera con este cliente":""));
-        if(o.onSaved)o.onSaved(cita,lp);
-      }catch(e){b.disabled=false;b.textContent="Guardar como realizada";err("No se guardó: "+(e.message||e))}
-    };
-  }
-
-
-  /* ---------- ver la evidencia ampliada (solo para revisar, sin botón de descarga) ---------- */
   function verEvidencia(url){
     if(!url)return;var ext=(String(url).split("?")[0].match(/\.([A-Za-z0-9]{2,5})$/)||["",""])[1].toLowerCase();
     var old=document.getElementById("evi-lb");if(old)old.remove();
@@ -344,5 +290,5 @@
     document.addEventListener("keydown",esc_);document.body.appendChild(d);
   }
   document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-evi]");if(a){e.preventDefault();verEvidencia(a.getAttribute("data-evi"))}});
-  window.CITAS={registrarOMarcar:registrarOMarcar,verEvidencia:verEvidencia,sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,marcarRealizada:marcarRealizada,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
+  window.CITAS={verEvidencia:verEvidencia,sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
 })();

@@ -130,38 +130,25 @@ async function load(){
   try{C=await CITAS.listar({asesor:ME});render();if(window.HORAS)HORAS.montar("horasBox",ME)}
   catch(e){$("#app").innerHTML=`<div class="empty">${/citas/i.test(e.message||"")?"El módulo de citas todavía no está activo (falta correr sql/citas.sql en Supabase).":"No se pudieron leer tus citas: "+esc(e.message||e)}</div>`}
 }
-function estadoProg(c){
-  const h=CITAS.horasDesde(c);
-  if(h<0){const d=Math.ceil(-h/24);return {t:-h<24?"Hoy o mañana · en "+Math.max(1,Math.round(-h))+" h":"Faltan "+d+" días",cls:"",ok:false}}
-  if(h<=CITAS.PLAZO_H)return {t:`Ya ocurrió · te quedan ${Math.max(1,Math.floor(CITAS.PLAZO_H-h))} h para registrarla`,cls:"w",ok:true};
-  return {t:"Venció el plazo de 48 h · pide a administración que la revise",cls:"bad",ok:false};
-}
 function render(){
   const hoy=new Date(),lun=iso(lunesDe(hoy)),dom=iso(masDias(lunesDe(hoy),6)),mes=iso(hoy).slice(0,7);
-  const val=C.filter(CITAS.valida),prog=C.filter(c=>c.estatus==="programada"&&!c.anulada).sort((a,b)=>CITAS.cuando(a)-CITAS.cuando(b)),anu=C.filter(c=>c.anulada);
+  const val=C.filter(CITAS.valida),anu=C.filter(c=>c.anulada);
   const sem=val.filter(c=>c.fecha>=lun&&c.fecha<=dom),delMes=val.filter(c=>String(c.fecha).slice(0,7)===mes);
-  const primL=delMes.filter(c=>c.es_primera&&c.origen==="lead").length,porReg=prog.filter(c=>{const h=CITAS.horasDesde(c);return h>=0&&h<=CITAS.PLAZO_H}).length;
+  const primL=delMes.filter(c=>c.es_primera&&c.origen==="lead").length;
   $("#app").innerHTML=`<div style="display:flex;flex-direction:column;gap:18px">
   <header class="top"><div><div class="eyebrow">Mis citas</div><h1>${esc(ME)}, tus citas</h1><p class="sub">Encuentros cara a cara con clientes, presenciales o por videollamada. Sin registro no hay cita.</p></div>
     <button class="btn p" id="nueva">＋ Registrar cita</button></header>
   <section class="tiles">
     <div class="tile hl"><span class="l">Esta semana</span><span class="v">${sem.length}</span><span class="s">cita${sem.length===1?"":"s"} realizada${sem.length===1?"":"s"} · lunes a domingo</span></div>
-    <div class="tile"><span class="l">Programadas</span><span class="v" style="${porReg?"color:var(--bad)":""}">${prog.length}</span><span class="s">${porReg?porReg+" ya ocurri"+(porReg===1?"ó":"eron")+": regístrala"+(porReg===1?"":"s"):"por ocurrir"}</span></div>
     <div class="tile"><span class="l">Primeras citas con leads TRUST</span><span class="v">${primL}</span><span class="s">en ${MES[hoy.getMonth()]} · es lo que mide el sistema</span></div>
     <div class="tile"><span class="l">Citas del mes</span><span class="v">${delMes.length}</span><span class="s">${delMes.filter(c=>c.origen==="lead").length} con lead · ${delMes.filter(c=>c.origen==="propio").length} con cliente propio</span></div>
   </section>
-  <section class="card"><div class="chead"><h2>Programadas</h2><span class="note">cuando ocurran, márcalas como realizadas y sube la evidencia</span></div>
-    ${prog.length?`<div>${prog.map(c=>{const e=estadoProg(c);return `<div class="ci"><div class="d"><b>${fechaTxt(c.fecha)}</b><span>${horaTxt(c.hora)}</span></div>
-      <div class="m"><b>${esc(c.cliente_nombre)}</b><span>${esc(modTxt(c))}${c.proyecto?" · "+esc(c.proyecto):""}</span><span>${pills(c)} <span class="pill ${e.cls}">${e.t}</span></span></div>
-      <div class="a">${e.ok?`<button class="btn p sm" data-re="${c.id}">Marcar realizada</button>`:""}<button class="btn sm d" data-del="${c.id}">Borrar</button></div></div>`}).join("")}</div>`:`<div class="empty">No tienes citas programadas.</div>`}</section>
   <section class="card"><div class="chead"><h2>Realizadas</h2><span class="note">${val.length} en total</span></div>
     ${val.length?`<div class="twrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Modalidad y lugar</th><th>Proyecto</th><th>Evidencia</th></tr></thead>
     <tbody>${val.map(c=>`<tr><td style="white-space:nowrap"><b>${fechaTxt(c.fecha)}</b><div class="dim">${horaTxt(c.hora)}</div></td><td><b>${esc(c.cliente_nombre)}</b><div class="dim">${esc(c.cliente_telefono||"")}</div></td><td>${pills(c)}</td><td>${esc(modTxt(c))}</td><td>${esc(c.proyecto||"—")}</td><td>${c.evidencia_url?`<a class="evi" href="#" data-evi="${esc(c.evidencia_url)}">Ver</a>`:"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Todavía no registras citas realizadas.</div>`}</section>
   ${anu.length?`<section class="card"><div class="chead"><h2>Anuladas</h2><span class="note">no cuentan para nada</span></div><div class="twrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Motivo</th></tr></thead><tbody>${anu.map(c=>`<tr><td style="white-space:nowrap">${fechaTxt(c.fecha)}</td><td>${esc(c.cliente_nombre)}</td><td>${esc(c.anulada_motivo||"Sin motivo registrado")}</td></tr>`).join("")}</tbody></table></div></section>`:""}
   </div>`;
   $("#nueva").onclick=()=>CITAS.registrar({asesor:ME,onSaved:load});
-  document.querySelectorAll("[data-re]").forEach(b=>b.onclick=()=>CITAS.marcarRealizada(C.find(c=>c.id===b.dataset.re),{onSaved:load}));
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{const c=C.find(x=>x.id===b.dataset.del);if(!confirm(`¿Borrar la cita programada con ${c.cliente_nombre}?`))return;try{await CITAS.borrarProgramada(c);toast("Cita borrada");load()}catch(e){toast("No se borró: "+e.message,true)}});
 }
 load();
 if(location.hash==="#nueva")setTimeout(()=>{const b=$("#nueva");if(b)b.click()},900);
