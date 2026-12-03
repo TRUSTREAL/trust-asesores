@@ -278,13 +278,31 @@
     };
   }
 
+
+  /* Desde el lead (Cita / Visita): si ya hay una cita PROGRAMADA de ese lead, no se crea otra: se abre esa misma para marcarla como realizada.
+     Si no hay programada, se registra una cita nueva como siempre. Elige la programada más cercana a hoy. */
+  async function registrarOMarcar(o){
+    o=o||{};
+    try{
+      if(o.lead&&o.lead.id!=null){
+        var r=await sb().from("citas").select("*").eq("lead_id",o.lead.id).eq("estatus","programada").eq("anulada",false);
+        var ps=(!r.error&&r.data)||[];
+        if(ps.length){
+          var hoy=Date.now();
+          ps.sort(function(a,b){return Math.abs(cuando(a)-hoy)-Math.abs(cuando(b)-hoy)});
+          return marcarRealizada(ps[0],{admin:!!o.admin,visita:!!o.visita,onSaved:o.onSaved});
+        }
+      }
+    }catch(e){}
+    return registrar(o);
+  }
   /* marcarRealizada(cita,{admin,onSaved(cita, leadPatch)}) : de programada a realizada, con evidencia */
   function marcarRealizada(c,o){
     o=o||{};
     var m=modal(
       '<header><div><h3>Marcar cita realizada</h3><p>'+esc(c.cliente_nombre)+(c.proyecto?" · "+esc(c.proyecto):"")+'</p></div><button type="button" id="ct-x" aria-label="Cerrar">✕</button></header>'+
       '<div class="bd"><div class="row"><label class="f">Fecha en que ocurrió<input type="date" id="ct-fecha" value="'+esc(String(c.fecha).slice(0,10))+'"></label><label class="f">Hora<input type="time" id="ct-hora" value="'+esc(c.hora?String(c.hora).slice(0,5):"")+'"></label></div>'+
-      (c.modalidad==="presencial"?'<label class="chk"><input type="checkbox" id="ct-vis"'+(c.es_visita?" checked":"")+'> Fue visita al proyecto o a la propiedad</label>':'')+
+      (c.modalidad==="presencial"?'<label class="chk"><input type="checkbox" id="ct-vis"'+((c.es_visita||o.visita)?" checked":"")+'> Fue visita al proyecto o a la propiedad</label>':'')+
       '<div class="row"><label class="f">Tipo de evidencia<select id="ct-evt">'+EVID.map(function(e){return "<option>"+e+"</option>"}).join("")+'</select></label><label class="f">Evidencia (foto o captura)<input type="file" id="ct-file" accept="image/*,application/pdf" style="font-size:12px"></label></div>'+
       '<div class="nota">Tienes '+PLAZO_H+' horas después de la cita para registrarla.'+(c.lead_id!=null?" Al guardarla, el lead pasa solo a <b>Cita realizada</b>.":"")+'</div><div class="err" id="ct-err" hidden></div></div>'+
       '<footer><button type="button" class="b" id="ct-cancel">Cancelar</button><button type="button" class="b p" id="ct-ok">Guardar como realizada</button></footer>');
@@ -326,5 +344,5 @@
     document.addEventListener("keydown",esc_);document.body.appendChild(d);
   }
   document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-evi]");if(a){e.preventDefault();verEvidencia(a.getAttribute("data-evi"))}});
-  window.CITAS={verEvidencia:verEvidencia,sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,marcarRealizada:marcarRealizada,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
+  window.CITAS={registrarOMarcar:registrarOMarcar,verEvidencia:verEvidencia,sb:sb,PLAZO_H:PLAZO_H,listar:listar,registrar:registrar,marcarRealizada:marcarRealizada,anular:anular,reactivar:reactivar,verificar:verificar,borrarProgramada:borrarProgramada,recalcPrimera:recalcPrimera,valida:valida,cuando:cuando,horasDesde:horasDesde,tel10:tel10,toast:toast,esc:esc,hoyISO:hoyISO};
 })();

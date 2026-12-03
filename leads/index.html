@@ -897,7 +897,7 @@ async function toggleFlag(id, k, force){
   const l=leads.find(x=>String(x.id)===String(id)); if(!l) return; id=l.id;
   /* Nuevo sistema de Lead Management: sin registro no hay cita. Cita y Visita ya no se prenden a mano: abren el registro de la cita (queda en Mis citas como realizada) y el lead se actualiza solo al guardarla. */
   if((k==="cita"||k==="visita") && window.CITAS && !(typeof READONLY!=="undefined"&&READONLY)){
-    CITAS.registrar({asesor:l.asesor, lead:l, visita:k==="visita", admin:true, onSaved:(c,lp)=>{ if(lp) Object.assign(l,lp); render(); }});
+    CITAS.registrarOMarcar({asesor:l.asesor, lead:l, visita:k==="visita", admin:true, onSaved:(c,lp)=>{ if(lp) Object.assign(l,lp); render(); }});
     return;
   }
   const f={}; ESTATUS.forEach(e=> f[e]=false);
