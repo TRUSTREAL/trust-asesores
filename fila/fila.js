@@ -2,7 +2,7 @@
    Reparte los leads por rondas y le sugiere a Berna a quién le toca el siguiente.
    - Diciembre: reparto parejo (cada asesor disponible recibe uno por ronda, en el orden de ORDEN).
    - Desde el 4 de enero: ronda ponderada por nivel (A = 3 turnos, B = 2, C = 1, intercalados). Todos son B hasta que la Fase 5 calcule niveles.
-   - Se salta (sin penalización y sin recuperar el turno): "no disponible", "en pausa" y quien no juntó la meta de horas la semana anterior.
+   - Se salta (sin penalización y sin recuperar el turno): "no disponible" y quien no juntó la meta de horas la semana anterior.
    - Fuera de la fila (no gasta turno ni cuenta como recibido): rentas, cliente que pide asesor por nombre y teléfonos duplicados.
    - Si Berna asigna a otro asesor distinto al sugerido, queda como "manual" con su motivo y la fila no se mueve.
    Parámetros al inicio: orden, siguiente de arranque, pesos y fechas. */
@@ -15,7 +15,7 @@
   var INICIO=new Date(2026,10,30,0,0,0).getTime();         /* arranque del nuevo sistema */
   var MOTIVOS_FUERA=["Renta (va al opcionador)","Pidió asesor por nombre","Teléfono duplicado","Corretaje con Inmobiliaria","Nueva Opción","Otro"];
   var SB_URL="https://xshhjvdmkuqesdlvczbb.supabase.co",SB_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P",_db=null;
-  var ESTADOS={disponible:"Disponible",no_disponible:"No disponible",en_pausa:"En pausa"};
+  var ESTADOS={disponible:"Disponible",no_disponible:"No disponible"};
   var S={det:false,ok:false,fallo:false,estados:{},asign:[],hrs:null,calc:null,cargando:null};
   var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
   var pad=function(n){return String(n).padStart(2,"0")};
@@ -42,8 +42,7 @@
   /* ---------- por qué se salta a alguien ---------- */
   function omitido(a){
     var e=S.estados[a]||{};
-    if(e.estado==="no_disponible")return"No disponible";
-    if(e.estado==="en_pausa")return"En pausa";
+    if(e.estado==="no_disponible"||e.estado==="en_pausa")return"No disponible";   /* en_pausa ya no existe: los que lo tenían guardado cuentan como no disponibles */
     var h=S.hrs&&S.hrs[a];
     if(h&&!h.cumple&&e.perdon_semana!==iso(lunesActual()))return"No juntó las "+(window.HORAS?HORAS.META:12)+" h de la semana pasada";
     return"";
