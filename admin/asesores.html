@@ -560,7 +560,7 @@ async function pintarFicha(){
     const EMB=["nc","seguimiento","cita","visita","hot","apartado"],mx=Math.max(1,...EMB.map(k=>cnt[k]||0));
     const ORI={sugerida:"Por la fila",manual:"Manual",reasignacion:"Reasignación"};
     const tRow=t=>{const ci=HORAS._cierre(t,Date.now()),e=new Date(t.entrada),m=Math.max(0,(Math.min(ci.s,r.fin.getTime())-Math.max(e.getTime(),r.ini.getTime()))/60000);
-      return `<tr><td>${e.getDate()} ${MESL[e.getMonth()]}</td><td>${p2(e.getHours())}:${p2(e.getMinutes())}</td><td>${ci.abierto?'<span class="pill ok">En oficina</span>':(()=>{const s=new Date(ci.s);return p2(s.getHours())+":"+p2(s.getMinutes())+(ci.auto?' <span class="dim">(cierre automático)</span>':"")})()}</td><td class="num">${HORAS._fmt(m)}</td></tr>`};
+      return `<tr><td><b>${["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][e.getDay()]}</b> ${e.getDate()} ${MESL[e.getMonth()]}</td><td>${p2(e.getHours())}:${p2(e.getMinutes())}</td><td>${ci.abierto?'<span class="pill ok">En oficina</span>':(()=>{const s=new Date(ci.s);return p2(s.getHours())+":"+p2(s.getMinutes())+(ci.auto?' <span class="dim">(cierre automático)</span>':"")})()}</td><td class="num">${HORAS._fmt(m)}</td></tr>`};
     const TS=T.filter(t=>{const e=new Date(t.entrada).getTime();return HORAS._cierre(t,Date.now()).s>r.ini.getTime()&&e<r.fin.getTime()});
     box.innerHTML=`<article class="op">${cab(`<span class="pill ${nd?"bad":"ok"}">${nd?"No disponible":"Disponible"}</span><span class="pill">Nivel ${esc(niv)}</span>${a.activo===false?'<span class="pill bad">Sin acceso al portal</span>':""}`)}
     <div class="kpis">
