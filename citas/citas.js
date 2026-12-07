@@ -3,7 +3,7 @@
    Reglas:
    - Cita = encuentro cara a cara con el cliente, presencial o por videollamada. Llamada o chat no cuentan.
    - Solo se registran citas realizadas (con evidencia). Agendar citas por venir es gestión personal del asesor; el sistema no la lleva.
-   - Una cita se registra como realizada a más tardar 48 horas después de ocurrida (después, solo administración y queda "fuera de plazo").
+   - Una cita se registra cuando ya ocurrió (sin límite de tiempo) y necesita evidencia.
    - Etapa Cita del lead = solo agendada (control del asesor, no registra nada). Visita = ya sucedió: se registra aquí y el lead pasa solo a Visita.
    - Cada cita guarda: si es la primera con ese cliente, si es con lead de TRUST o cliente propio, y si fue anulada. */
 (function(){
@@ -151,7 +151,6 @@
   function plazo(fecha,hora,admin){
     var h=horasDesde({fecha:fecha,hora:hora});
     if(h<0)return {ok:false,msg:"Esa fecha y hora todavía no llegan. Registra la cita cuando ya haya ocurrido."};
-    if(h>PLAZO_H){if(admin)return {ok:true,fuera:true};return {ok:false,msg:"Pasaron más de "+PLAZO_H+" horas desde la cita. Ya no puedes registrarla; pide a administración que la revise."}}
     return {ok:true,fuera:false};
   }
 
@@ -206,7 +205,7 @@
       $("#ct-lugar-t").textContent=st.modalidad==="video"?"Plataforma (Zoom, Meet, WhatsApp…)":"Lugar";
       $("#ct-lugar").placeholder=st.modalidad==="video"?"Zoom, Google Meet, videollamada de WhatsApp…":"Showroom, oficina TRUST, café…";
       $("#ct-ok").textContent="Guardar cita realizada";
-      $("#ct-info").innerHTML="Se registra a más tardar <b>"+PLAZO_H+" horas</b> después de ocurrida y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Visita</b>.":"");
+      $("#ct-info").innerHTML="Se registra cuando ya ocurrió y necesita evidencia."+((o.lead||st.origen==="lead")?" Al guardarla, el lead pasa solo a <b>Visita</b>.":"");
     }
     Array.prototype.forEach.call(m.el.querySelectorAll("[data-mo]"),function(b){b.onclick=function(){st.modalidad=b.dataset.mo;pinta()}});
     $("#ct-x").onclick=$("#ct-cancel").onclick=m.cerrar;
