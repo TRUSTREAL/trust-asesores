@@ -923,6 +923,9 @@ async function toggleFlag(id, k, force){
   /* Cita y Visita son solo control de etapa del lead: no registran ni miden nada. Las citas se registran (ya realizadas) en Mis citas. */
   /* Cita = solo agendada: control de etapa, no registra nada. Visita = ya sucedió: al pasar el lead a Visita se registra la cita realizada (con evidencia) y queda en Mis citas. */
   if(k==="visita" && !l.visita && window.CITAS && !(typeof READONLY!=="undefined"&&READONLY)){
+    /* si el lead ya tiene una cita realizada registrada, no se pide otra: solo se corrige la etapa a Visita */
+    let ex=null; try{ const r=await sb.from("citas").select("fecha,lugar,proyecto").eq("lead_id",l.id).eq("estatus","realizada").eq("anulada",false).order("fecha",{ascending:false}).limit(1); ex=r.data&&r.data[0]; }catch(e){}
+    if(ex){ const fx={cita:true,visita:true,nc:false,seguimiento:false,visita_fecha:String(ex.fecha).slice(0,10),visita_lugar:ex.lugar||ex.proyecto||null}; try{ await patch(id,fx); render(); toast("Lead en Visita (ya tenía la cita registrada)"); }catch(e){ toast("No se guardó: "+e.message,true); } return; }
     CITAS.registrar({asesor:l.asesor, lead:l, visita:true, admin:false, onSaved:(c,lp)=>{ if(lp) Object.assign(l,lp); render(); }});
     return;
   }
