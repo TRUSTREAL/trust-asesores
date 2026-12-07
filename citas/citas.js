@@ -242,11 +242,11 @@
       var b=$("#ct-ok");b.disabled=true;b.textContent="Guardando…";
       try{
         if(row.lead_id!=null){   /* evita registrar dos veces la misma cita */
-          var du=await sb().from("citas").select("id,estatus,hora").eq("lead_id",row.lead_id).eq("fecha",row.fecha).eq("anulada",false);
+          var du=await sb().from("citas").select("id,estatus,hora").eq("lead_id",row.lead_id).eq("fecha",row.fecha).eq("anulada",false).eq("estatus","realizada");   /* las programadas viejas ya no cuentan */
           if(!du.error&&(du.data||[]).length){b.disabled=false;pinta();err("Este lead ya tiene una cita ese día ("+String(du.data[0].hora||"").slice(0,5)+"). Si es otra cita distinta, cambia la fecha o la hora; si es la misma, ya está registrada.");return}
         }
         else if(tel10(row.cliente_telefono).length>=7){   /* cliente propio: misma persona, mismo día y hora */
-          var dp=await sb().from("citas").select("id,cliente_telefono").is("lead_id",null).eq("fecha",row.fecha).eq("anulada",false).ilike("cliente_telefono","%"+tel10(row.cliente_telefono).slice(-7)+"%");
+          var dp=await sb().from("citas").select("id,cliente_telefono").is("lead_id",null).eq("fecha",row.fecha).eq("anulada",false).eq("estatus","realizada").ilike("cliente_telefono","%"+tel10(row.cliente_telefono).slice(-7)+"%");
           if(!dp.error&&(dp.data||[]).some(function(x){return tel10(x.cliente_telefono)===tel10(row.cliente_telefono)})){b.disabled=false;pinta();err("Ya hay una cita registrada con este teléfono ese día. Si es otra cita distinta, cambia la hora.");return}
         }
         if(file)Object.assign(row,await subirEvidencia(file,asesor));
