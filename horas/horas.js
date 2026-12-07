@@ -44,7 +44,7 @@
     var d0=iso(r.ini),d1=iso(new Date(r.fin.getTime()-864e5));
     var cu=citasUnicas(citas,d0,d1),nC=cu.length,n1=cu.filter(function(c){return c.es_primera===false}).length,hC=(nC-n1)*H_CITA+n1*H_REPETIDA;
     var total=of+hC*60;
-    return{oficinaMin:of,citas:nC,citasRep:n1,citasH:hC,citasMin:hC*60,totalMin:total,metaMin:META*60,faltaMin:Math.max(0,META*60-total),cumple:total>=META*60};
+    return{oficinaMin:of,citas:nC,citasRep:n1,citasH:hC,citasMin:hC*60,totalMin:total,metaMin:META*60,faltaMin:Math.max(0,META*60-Math.round(total)),cumple:Math.round(total)>=META*60};   /* se compara en minutos completos, como se muestra en pantalla (no en segundos) */
   }
   function abierto(turnos,ahora){return (turnos||[]).filter(function(t){return !t.salida&&cierre(t,ahora||Date.now()).abierto})[0]||null}
 
