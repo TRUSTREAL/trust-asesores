@@ -64,6 +64,59 @@ body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);co
 .resumen div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:150px}
 .resumen b{display:block;font-family:Lora,Georgia,serif;font-weight:500;font-size:24px;color:var(--green);line-height:1.2}
 .resumen span{font-size:12px;color:var(--muted)}
+
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+.chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 14px 8px 8px;cursor:pointer;font:inherit;color:var(--text);text-align:left;box-shadow:var(--shadow)}
+.chip:hover{border-color:var(--line-2)}
+.chip.on{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}
+.chip.off{opacity:.55}
+.chip .av{width:38px;height:38px;border-radius:50%;background:var(--surface-2) center/cover;display:grid;place-items:center;font-weight:600;color:var(--green);flex:none}
+.chip b{display:block;font-size:14px;font-weight:600}
+.chip small{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:1px}
+.chip .dt{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block}
+.chip .dt.ok{background:var(--ok)}.chip .dt.no{background:var(--red)}
+.fch{margin-bottom:18px}
+.fch .vacio2{padding:26px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line-2);border-radius:14px;font-size:14px}
+.op{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.oph{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--green);color:#fff;padding:20px 24px}
+.oph .av{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14) center/cover;display:grid;place-items:center;font-size:22px;font-weight:600;flex:none}
+.oph .who{flex:1;min-width:200px}
+.oph small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.oph h2{font-family:Lora,Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;margin:2px 0;text-wrap:balance}
+.oph .who span{font-size:13px;opacity:.85}
+.oph .st{display:flex;gap:6px;flex-wrap:wrap}
+.op .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
+.op .pill.ok{background:#E6F1EA;color:var(--ok)}.op .pill.bad{background:#F8E4E1;color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-bottom:1px solid var(--line)}
+.kpis .k{padding:16px 18px;border-right:1px solid var(--line);min-width:0}
+.kpis .k b{display:block;font-family:Lora,Georgia,serif;font-size:30px;line-height:1.1;color:var(--green)}
+.kpis .k span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.kpis .k small{display:block;font-size:11.5px;color:var(--faint);margin-top:2px}
+.kpis .k.mal b{color:var(--red)}.kpis .k.ok small{color:var(--ok)}
+.op .cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.op .cols section{padding:18px 22px;border-bottom:1px solid var(--line);min-width:0}
+.op .cols section:nth-child(odd):not(.full){border-right:1px solid var(--line)}
+.op .cols section.full{grid-column:1/-1}
+.op h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin:0 0 10px}
+.op .note,.op .dim{font-size:12px;color:var(--muted)}.op .note{margin:6px 0}
+.op .big{font-family:Lora,Georgia,serif;font-size:19px;color:var(--green);margin:0}.op .big.mal{color:var(--red)}
+.op .bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.op .bar i{display:block;height:100%;background:var(--green-2);border-radius:999px}.op .bar i.ok{background:var(--ok)}
+.op .twrap{overflow-x:auto;margin-top:8px}.op table{width:100%;border-collapse:collapse;font-size:13px}
+.op th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line)}
+.op td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.op tr.hl td{background:#FBF3F1}
+.op .num{text-align:right;white-space:nowrap}
+.op .empty{padding:12px 0;color:var(--muted);font-size:13px}
+.op article>.empty,.op>.empty{padding:22px 24px}
+.op a.evi{color:var(--green);font-weight:600}
+.op .emb div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.op .emb i{height:12px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.op .emb u{display:block;height:100%;background:var(--green-2);border-radius:999px;min-width:2px}
+.op .emb b{text-align:right;color:var(--green)}
+.op .pie{font-size:11.5px;color:var(--faint);padding:12px 22px;margin:0}
+@media(max-width:760px){.op .cols{grid-template-columns:1fr}.op .cols section{border-right:0!important}.oph{padding:16px}.oph h2{font-size:22px}}
+.eqp{margin-bottom:18px}.eqp>summary{cursor:pointer;font-size:14px;color:var(--green);font-weight:600;padding:8px 0}
 .lista{display:flex;flex-direction:column;gap:10px}
 .row{display:grid;grid-template-columns:64px 1.05fr 1.2fr 1.25fr 96px 1.1fr 84px;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .row.off{opacity:.62}
@@ -143,6 +196,7 @@ input.pin::placeholder{letter-spacing:0;font-weight:400;font-size:12px}
 <script src="/auth.js"></script>
 <script src="/citas/citas.js"></script>
 <script src="/horas/horas.js"></script>
+<script src="/leads/reloj.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
 <body>
@@ -163,11 +217,15 @@ input.pin::placeholder{letter-spacing:0;font-weight:400;font-size:12px}
     <div><div class="eyebrow">Frase del mes · menú de asesores</div><div class="fr-row"><input class="t" id="fr-texto" placeholder="Frase (sin comillas)" maxlength="140"><input class="t" id="fr-autor" placeholder="Autor" maxlength="40"><button class="btn pri" id="fr-save" type="button">Guardar</button></div></div>
     <div class="fr-prev" id="fr-prev"></div>
   </div>
-  <div class="hwk" id="hwk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><b style="font-size:13px">Horas · Nuevo sistema de Lead Management</b><span style="flex:1"></span><button class="btn" id="hw-prev" type="button" title="Semana anterior">‹</button><span id="hw-lbl" style="font-size:13px;min-width:150px;text-align:center"></span><button class="btn" id="hw-next" type="button" title="Semana siguiente">›</button><button class="btn" id="hw-hoy" type="button">Esta semana</button></div>
-  <div id="horasAdmin" style="margin-bottom:18px"></div>
-  <div id="reasigAdmin" style="margin-bottom:18px"></div>
   <div class="resumen" id="resumen"></div>
-  <div class="lista" id="lista"></div>
+  <div class="hwk" id="hwk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 8px"><b style="font-size:13px">Semana</b><span style="flex:1"></span><button class="btn" id="hw-prev" type="button" title="Semana anterior">‹</button><span id="hw-lbl" style="font-size:13px;min-width:150px;text-align:center"></span><button class="btn" id="hw-next" type="button" title="Semana siguiente">›</button><button class="btn" id="hw-hoy" type="button">Esta semana</button></div>
+  <div class="chips" id="chips"></div>
+  <section class="fch" id="ficha"></section>
+  <details class="eqp" id="datosBox" open><summary id="datosSum">Datos y acceso</summary><div class="lista" id="lista" style="margin-top:10px"></div></details>
+  <details class="eqp" id="equipo"><summary>Resumen del equipo · horas y leads reasignados de todos</summary>
+    <div id="horasAdmin" style="margin:12px 0 18px"></div>
+    <div id="reasigAdmin" style="margin-bottom:6px"></div>
+  </details>
   <div class="modal" id="exp"><div class="mbox">
     <div class="mhead"><div><h2 id="exp-t">Expediente</h2><p id="exp-s"></p></div><button class="mclose" id="exp-close" type="button" title="Cerrar">✕</button></div>
     <div class="up"><div><label>Tipo de documento</label><select id="exp-tipo"></select></div><div><label>Nombre (opcional)</label><input type="text" id="exp-nom" placeholder="Si lo dejas vacío usa el nombre del archivo" maxlength="80"></div><label class="dz">⇪ Subir archivo<input type="file" id="exp-file" multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx"></label></div>
@@ -226,9 +284,10 @@ function render(){
     <div><b>${sem}</b><span>entraron en los últimos 7 días</span></div>
     <div><b>${sinPin}</b><span>sin código de acceso</span></div>
     <div><b>${sinFoto}</b><span>sin foto</span></div>`:"";
+  $("#datosSum").textContent=SEL?"Datos y acceso de "+SEL:"Datos y acceso · todo el equipo";
   if(!A.length){$("#lista").innerHTML=`<div class="vacio"><b>Aún no hay asesores cargados</b>Corre el SQL <b>asesores.sql</b> en Supabase para crear la tabla con el equipo actual.</div>`;return}
   $("#lista").innerHTML=`<div class="row head"><span>Foto</span><span>Asesor</span><span>Nombre completo</span><span>Celular y correo</span><span>Código</span><span>Última sesión</span><span>Acceso</span></div>`+
-  A.map(a=>{const s=sesion(a.ultima_sesion);const n=esc(a.nombre);const fi=fotoInfo(a.foto_url);return `
+  A.filter(a=>!SEL||a.nombre===SEL).map(a=>{const s=sesion(a.ultima_sesion);const n=esc(a.nombre);const fi=fotoInfo(a.foto_url);return `
     <div class="row ${a.activo===false?"off":""}" data-n="${n}">
       <div><div class="foto ${a.foto_url?"":"vacia"}" style="${a.foto_url?`background-image:url('${esc(fi.src)}');background-position:${fi.pos}`:""}" title="Subir o cambiar foto">${a.foto_url?"":esc(a.nombre.charAt(0))}<span class="cam">${a.foto_url?"Cambiar":"Subir"}</span><input type="file" accept="image/*" data-foto></div>${a.foto_url&&fi.o!=="s"?`<input class="enc" type="range" min="0" max="100" value="${fi.p}" data-enc title="Encuadre: mueve para centrar la cara">`:""}</div>
       <div class="nom"><b>${n}</b><div class="tags">${a.admin?'<span class="tag adm">Admin</span>':""}${a.activo===false?'<span class="tag">Sin acceso</span>':""}</div>${a.foto_url?'<button class="quitar" type="button" data-quitar>Quitar foto</button>':""}<br><button class="exp-btn" type="button" data-exp>▤ Expediente ${(NDOC[a.nombre]||0)?`<b>${NDOC[a.nombre]}</b>`:""}</button></div>
@@ -276,7 +335,7 @@ async function pintarHoras(recargar){
   let C=[];try{C=await CITAS.listar({desde:hIso(HREF),hasta:hIso(fin)})}catch(e){}
   const eq=(A||[]).filter(a=>a.activo!==false).map(a=>a.nombre);
   HORAS.admin("horasAdmin",{ref:HREF,citas:C,asesores:eq,recargar:!!recargar});
-  pintarReasig();
+  pintarReasig();cargarChips(C);pintarFicha();
 }
 $("#hw-prev").onclick=()=>{HREF.setDate(HREF.getDate()-7);pintarHoras()};
 $("#hw-next").onclick=()=>{HREF.setDate(HREF.getDate()+7);pintarHoras()};
@@ -431,6 +490,113 @@ $("#btn-add").addEventListener("click",async()=>{
   if(error){sync("No se pudo agregar: "+error.message,true);return}
   await cargar(); sync("Agregado: "+n+". Captura su código, celular, correo y foto.");
 });
+/* ================= ONE PAGER POR ASESOR (consulta · para el One on One) ================= */
+let SEL=null, HW={}, FE={}, FSEQ=0;          // HW: horas de la semana por asesor · FE: estado en la fila
+const ET={nc:"NC",seguimiento:"Seguimiento",cita:"Cita",visita:"Visita",hot:"Hot",apartado:"Apartado",venta:"Venta",perdido:"Perdido",futuro:"Futuro"};
+const PRIO=["venta","apartado","perdido","futuro","hot","visita","cita","seguimiento","nc"];
+const etapaDe=l=>PRIO.find(k=>l[k])||"nc";
+const p2=n=>String(n).padStart(2,"0");
+const fh=d=>{if(!d)return"—";const x=new Date(d);return isNaN(x)?"—":x.getDate()+" "+MESL[x.getMonth()]+" · "+p2(x.getHours())+":"+p2(x.getMinutes())};
+const fd=d=>{if(!d)return"—";const x=new Date(String(d).length<=10?d+"T12:00:00":d);return isNaN(x)?"—":x.getDate()+" "+MESL[x.getMonth()]};
+const hTxt=m=>(Math.round(m/6)/10).toString();
+const inic=n=>esc(String(n).split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase());
+const semR=()=>({ini:new Date(HREF),fin:new Date(HREF.getFullYear(),HREF.getMonth(),HREF.getDate()+7)});
+const semLbl=()=>{const r=semR(),f=new Date(r.fin.getTime()-864e5);return r.ini.getDate()+" "+MESL[r.ini.getMonth()]+" – "+f.getDate()+" "+MESL[f.getMonth()]+" "+f.getFullYear()};
+
+async function cargarChips(C){
+  const r=semR();let T=[];
+  try{const e=await sb.from("fila_estado").select("asesor,estado,nivel");FE={};(e.data||[]).forEach(x=>FE[x.asesor]=x)}catch(x){}
+  try{if(window.HORAS)T=await HORAS.turnos(r)}catch(x){}
+  HW={};
+  if(window.HORAS)A.forEach(a=>{try{HW[a.nombre]=HORAS.resumen(T.filter(t=>t.asesor===a.nombre),(C||[]).filter(c=>c.asesor===a.nombre),r,Date.now())}catch(e){}});
+  pintarChips();
+}
+function pintarChips(){
+  $("#chips").innerHTML=A.map(a=>{const fi=a.foto_url?fotoInfo(a.foto_url):null,h=HW[a.nombre],e=FE[a.nombre],nd=e&&e.estado!=="disponible";
+    return `<button type="button" class="chip ${a.activo===false?"off":""} ${SEL===a.nombre?"on":""}" data-sel="${esc(a.nombre)}"><span class="av" style="${fi?`background-image:url('${esc(fi.src)}');background-position:${fi.pos}`:""}">${fi?"":inic(a.nombre)}</span>
+      <span><b>${esc(a.nombre)}</b><small><i class="dt ${a.activo===false?"":nd?"no":"ok"}"></i>${a.activo===false?"Sin acceso":nd?"No disponible":"Disponible"}${h&&a.activo!==false?` · ${hTxt(h.totalMin)} h`:""}</small></span></button>`}).join("");
+}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-sel]");if(!c)return;
+  SEL=SEL===c.dataset.sel?null:c.dataset.sel;pintarChips();render();pintarFicha();
+});
+async function pintarFicha(){
+  const box=$("#ficha"),seq=++FSEQ;
+  if(!SEL){box.innerHTML='<div class="vacio2">Elige un asesor para abrir su hoja de resultados.</div>';return}
+  const a=A.find(x=>x.nombre===SEL);if(!a){SEL=null;return pintarFicha()}
+  const n=a.nombre,fi=a.foto_url?fotoInfo(a.foto_url):null;
+  const cab=extra=>`<header class="oph"><span class="av" style="${fi?`background-image:url('${esc(fi.src)}');background-position:${fi.pos}`:""}">${fi?"":inic(n)}</span>
+    <div class="who"><small>Hoja de resultados · One on One</small><h2>${esc(a.nombre_completo||n)}</h2><span>Semana del ${semLbl()}</span></div><div class="st">${extra||""}</div></header>`;
+  box.innerHTML=`<article class="op">${cab()}<div class="empty">Cargando…</div></article>`;
+  try{
+    const r=semR(),hoy=new Date(),mes0=new Date(hoy.getFullYear(),hoy.getMonth(),1),d0=hIso(r.ini),d1=hIso(new Date(r.fin.getTime()-864e5));
+    const rAnt={ini:new Date(r.ini.getTime()-7*864e5),fin:new Date(r.ini)};
+    const q=async(f,def)=>{try{const x=await f();return x&&x.error?def:(x&&"data" in x?x.data:x)}catch(e){return def}};
+    const [T,TA,C,est,asg,leads,reasAll]=await Promise.all([
+      q(()=>HORAS.turnos(r,n),[]),q(()=>HORAS.turnos(rAnt,n),[]),
+      q(()=>CITAS.listar({desde:"2026-11-23",hasta:hIso(hoy)>d1?hIso(hoy):d1,asesor:n}),[]),
+      q(()=>sb.from("fila_estado").select("*").eq("asesor",n).maybeSingle(),null),
+      q(()=>sb.from("fila_asignaciones").select("*").eq("asesor",n).gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(500),[]),
+      q(()=>sb.from("leads").select("*").eq("asesor",n).order("fecha",{ascending:false}).limit(2000),[]),
+      q(()=>sb.from("lead_reasignaciones").select("*").eq("de_asesor",n).gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(500),[])]);
+    if(seq!==FSEQ)return;
+    const enSem=t=>{const x=new Date(t);return x>=r.ini&&x<r.fin};
+    const H=HORAS.resumen(T,C,r,Date.now()),HA=rAnt.ini>=new Date(2026,10,30)?HORAS.resumen(TA,C,rAnt,Date.now()):null;
+    const cVal=C.filter(c=>c.estatus==="realizada"&&!c.anulada),cSem=cVal.filter(c=>String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1),cTot=cVal.filter(c=>String(c.fecha).slice(0,10)>="2026-11-30");
+    const st=(est&&est.estado)||"disponible",nd=st!=="disponible",niv=(est&&est.nivel)||"B";
+    const rec=asg.filter(x=>!x.fuera),recSem=rec.filter(x=>enSem(x.created_at)),recMes=rec.filter(x=>new Date(x.created_at)>=mes0);
+    const reas=reasAll.filter(x=>x.de_asesor!==x.a_asesor),rPl=reas.filter(x=>x.motivo===MOT_PLAZO),rPlSem=rPl.filter(x=>enSem(x.created_at));
+    const act=leads.filter(l=>!(l.perdido||l.futuro||l.venta)),venc=leads.filter(l=>window.RELOJ&&RELOJ.vencido(l));
+    const cnt={};act.forEach(l=>{const e=etapaDe(l);cnt[e]=(cnt[e]||0)+1});
+    const ventas=leads.filter(l=>l.venta).length;
+    const ids=[...new Set(reas.map(x=>x.lead_id).concat(recSem.map(x=>x.lead_id)).filter(x=>x!=null))];let nom={};leads.forEach(l=>nom[l.id]=l);
+    const falt=ids.filter(i=>!nom[i]);
+    if(falt.length){const x=await q(()=>sb.from("leads").select("id,nombre,proyecto,telefono").in("id",falt.slice(0,200)),[]);x.forEach(l=>nom[l.id]=l)}
+    if(seq!==FSEQ)return;
+    const esActual=hIso(r.ini)===hIso(HORAS.semana().ini);
+    const salta=nd?"Se salta · No disponible":(esActual&&HA&&!HA.cumple&&!(est&&est.perdon_semana===d0))?"Se salta · no juntó las "+HORAS.META+" h la semana pasada":"Entra en la fila";
+    const pct=Math.min(100,Math.round(H.totalMin/(HORAS.META*60)*100));
+    const kpi=(v,l,cls,sub)=>`<div class="k ${cls||""}"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+    const EMB=["nc","seguimiento","cita","visita","hot","apartado"],mx=Math.max(1,...EMB.map(k=>cnt[k]||0));
+    const ORI={sugerida:"Por la fila",manual:"Manual",reasignacion:"Reasignación"};
+    const tRow=t=>{const ci=HORAS._cierre(t,Date.now()),e=new Date(t.entrada),m=Math.max(0,(Math.min(ci.s,r.fin.getTime())-Math.max(e.getTime(),r.ini.getTime()))/60000);
+      return `<tr><td>${e.getDate()} ${MESL[e.getMonth()]}</td><td>${p2(e.getHours())}:${p2(e.getMinutes())}</td><td>${ci.abierto?'<span class="pill ok">En oficina</span>':(()=>{const s=new Date(ci.s);return p2(s.getHours())+":"+p2(s.getMinutes())+(ci.auto?' <span class="dim">(cierre automático)</span>':"")})()}</td><td class="num">${HORAS._fmt(m)}</td></tr>`};
+    const TS=T.filter(t=>{const e=new Date(t.entrada).getTime();return HORAS._cierre(t,Date.now()).s>r.ini.getTime()&&e<r.fin.getTime()});
+    box.innerHTML=`<article class="op">${cab(`<span class="pill ${nd?"bad":"ok"}">${nd?"No disponible":"Disponible"}</span><span class="pill">Nivel ${esc(niv)}</span>${a.activo===false?'<span class="pill bad">Sin acceso al portal</span>':""}`)}
+    <div class="kpis">
+      ${kpi(hTxt(H.totalMin)+" h","horas de la semana · meta "+HORAS.META+" h",H.cumple?"ok":(esActual?"":"mal"),H.cumple?"Cumplió":"Faltan "+HORAS._fmt(H.faltaMin))}
+      ${kpi(cSem.length,"citas / visitas en la semana","",cTot.length+" desde el 30 nov")}
+      ${kpi(recSem.length,"leads recibidos en la semana","",recMes.length+" este mes")}
+      ${kpi(venc.length,"vencidos sin contacto hoy",venc.length?"mal":"ok")}
+      ${kpi(rPlSem.length,"reasignados por no contactar",rPlSem.length?"mal":"ok",rPl.length+" desde el 30 nov")}
+      ${kpi(act.length,"leads activos","",ventas+" ventas registradas")}
+    </div>
+    <div class="cols">
+     <section><h3>Horas</h3>
+      <div class="bar"><i style="width:${pct}%" class="${H.cumple?"ok":""}"></i></div>
+      <p class="note">${HORAS._fmt(H.oficinaMin)} en oficina + ${H.citasH} h por ${H.citas} cita${H.citas===1?"":"s"} = <b>${HORAS._fmt(H.totalMin)}</b> de ${HORAS.META} h${HA?` · semana anterior: <b>${hTxt(HA.totalMin)} h</b> ${HA.cumple?"(cumplió)":"(no cumplió)"}`:""}</p>
+      ${TS.length?`<div class="twrap"><table><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th class="num">Tiempo</th></tr></thead><tbody>${TS.map(tRow).join("")}</tbody></table></div>`:'<div class="empty">Sin turnos de oficina esta semana.</div>'}
+     </section>
+     <section><h3>Fila</h3>
+      <p class="big ${/Se salta/.test(salta)?"mal":""}">${esc(salta)}</p>
+      <p class="note">${recSem.length} lead${recSem.length===1?"":"s"} recibido${recSem.length===1?"":"s"} en la semana · ${recMes.length} este mes · nivel ${esc(niv)}</p>
+      ${recSem.length?`<div class="twrap"><table><thead><tr><th>Cuándo</th><th>Lead</th><th>Proyecto</th><th>Asignación</th></tr></thead><tbody>${recSem.map(x=>{const l=nom[x.lead_id]||{};return `<tr><td>${fh(x.created_at)}</td><td>${esc(l.nombre||"—")}</td><td>${esc(l.proyecto||"—")}</td><td>${ORI[x.origen]||esc(x.origen||"—")}</td></tr>`}).join("")}</tbody></table></div>`:'<div class="empty">No recibió leads por la fila esta semana.</div>'}
+     </section>
+     <section><h3>Citas y visitas de la semana</h3>
+      ${cSem.length?`<div class="twrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Proyecto</th><th>Origen</th><th>Evidencia</th></tr></thead><tbody>${cSem.map(c=>`<tr><td>${fd(c.fecha)}<div class="dim">${esc(String(c.hora||"").slice(0,5))}</div></td><td>${esc(c.cliente_nombre||"—")}${c.es_primera===false?'<div class="dim">cita repetida</div>':""}</td><td>${esc(c.proyecto||"—")}<div class="dim">${esc(c.modalidad||"")}</div></td><td>${c.origen==="propio"?"Cliente propio":"Lead TRUST"}</td><td>${c.evidencia_url?`<a class="evi" href="#" data-evi="${esc(c.evidencia_url)}">Ver</a>`:'<span class="dim">—</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">Sin citas ni visitas registradas esta semana.</div>'}
+     </section>
+     <section><h3>Embudo · leads activos hoy</h3>
+      <div class="emb">${EMB.map(k=>`<div><span>${ET[k]}</span><i><u style="width:${Math.round((cnt[k]||0)/mx*100)}%"></u></i><b>${cnt[k]||0}</b></div>`).join("")}</div>
+     </section>
+     <section class="full"><h3>Atención a leads</h3>
+      ${venc.length?`<p class="note"><b>Vencidos ahora, sin primer contacto</b></p><div class="twrap"><table><thead><tr><th>Asignado</th><th>Lead</th><th>Proyecto</th><th>Etapa</th></tr></thead><tbody>${venc.map(l=>`<tr><td>${fh(l.asignado_en)}</td><td>${esc(l.nombre)}<div class="dim">${esc(l.telefono||"")}</div></td><td>${esc(l.proyecto||"—")}</td><td>${ET[etapaDe(l)]}</td></tr>`).join("")}</tbody></table></div>`:'<p class="note">Sin leads vencidos en este momento.</p>'}
+      ${reas.length?`<p class="note" style="margin-top:14px"><b>Leads que se le reasignaron a otro asesor · desde el 30 nov</b></p><div class="twrap"><table><thead><tr><th>Cuándo</th><th>Lead</th><th>Proyecto</th><th>Pasó a</th><th>Motivo</th><th class="num">Min. hábiles</th></tr></thead><tbody>${reas.map(x=>{const l=nom[x.lead_id]||{};return `<tr class="${enSem(x.created_at)?"hl":""}"><td>${fh(x.created_at)}</td><td>${esc(l.nombre||"—")}<div class="dim">${esc(l.telefono||"")}</div></td><td>${esc(l.proyecto||"—")}</td><td>${esc(x.a_asesor||"—")}</td><td>${x.motivo===MOT_PLAZO?'<span class="pill bad">Sin contacto en plazo</span>':esc(x.motivo||"—")}</td><td class="num">${x.minutos_habiles!=null?x.minutos_habiles:"—"}</td></tr>`}).join("")}</tbody></table></div><p class="note">Resaltados: los de la semana seleccionada.</p>`:'<p class="note" style="margin-top:8px">No se le ha reasignado ningún lead desde el arranque.</p>'}
+     </section>
+    </div>
+    <p class="pie">Solo consulta. Los leads se trabajan en Lead Management, las citas se anulan en Admin → Citas y los turnos se corrigen en “Resumen del equipo”, abajo.</p></article>`;
+  }catch(err){if(seq===FSEQ)box.innerHTML=`<article class="op">${cab()}<div class="empty">No se pudo cargar: ${esc(err.message||err)}</div></article>`}
+}
+
 cargar();
 </script>
 </body>
