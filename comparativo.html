@@ -110,7 +110,7 @@ function fotoInfo(url){const m=/#o=([vhs])&p=(\d+)/.exec(url||"");const o=m?m[1]
 const bg=u=>{const s=okUrl(u);return s?"background-image:url('"+encodeURI(s).replace(/'/g,"%27")+"')":""};
 function fechaLarga(iso){const p=String(iso||"").slice(0,10).split("-").map(Number);return p[0]?p[2]+" de "+MESL[p[1]-1]+" de "+p[0]:""}
 function entrega(o,base){
-  if(o.inmediata)return{t:"Inmediata",s:""};
+  if(o.inmediata||o.modo==="corretaje")return{t:"Inmediata",s:""};
   const p=String(o.entrega||"").split("-").map(Number);if(!p[0]||!p[1])return{t:"",s:""};
   const b=String(base||"").split("-").map(Number),m=b[0]?(p[0]-b[0])*12+(p[1]-b[1]):null;
   return{t:cap(MES[p[1]-1])+" "+p[0],s:m==null?"":m>0?"en "+m+(m===1?" mes":" meses"):"este mes"};
@@ -126,17 +126,18 @@ const CK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fil
 const MN='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#5A625E" stroke-width="2" stroke-linecap="round"><path d="M4.5 9h9"/></svg>';
 const cell=(v,s)=>v?'<div class="big">'+esc(v)+"</div>"+(s?'<div class="subn">'+esc(s)+"</div>":""):"—";
 function filas(O){
+  const hayPre=O.some(o=>o.modo!=="corretaje");
   const key=[
     ["Precio",o=>[o.precio?mx(o.precio):"",""]],
     ["Precio por m²",o=>[o.pm2?mx(o.pm2):"",o.tot?dec(o.tot)+" m² totales":""]],
     ["Enganche mínimo",o=>[String(o.eng??"").trim()!==""?dec(num(o.eng))+"%":"",""]],
-    ["Entrega",o=>[o.e.t,o.e.s]],
+    ["Entrega",o=>[hayPre?o.e.t:"",hayPre?o.e.s:""]],
     ["Renta mensual estimada",o=>[o.renta?mx(o.renta):"",o.renta?(o.renta_tipo||""):""]],
     ["Rendimiento bruto anual",o=>[o.rend?dec(o.rend)+"%":"",o.rend?"antes de gastos":""]]
   ].map(r=>[r[0],O.map(r[1])]).filter(r=>r[1].some(c=>c[0]));
   const m2=v=>v?dec(v)+" m²":"";
   const ficha=[
-    ["Unidad",o=>o.unidad],["Estatus actual",o=>o.estatus],["M² interior",o=>m2(o.mi)],["M² terraza",o=>m2(o.mt)],
+    ["Unidad",o=>o.unidad],["Estatus actual",o=>o.modo==="corretaje"?(hayPre?"Propiedad terminada":""):o.estatus],["Antigüedad",o=>o.modo==="corretaje"&&String(o.antig??"").trim()!==""?(num(o.antig)===0?"Nueva":num(o.antig)+(num(o.antig)===1?" año":" años")):""],["M² interior",o=>m2(o.mi)],["M² terraza",o=>m2(o.mt)],
     ["Piso",o=>o.piso],["Vista",o=>o.vista],["Orientación",o=>o.ori],
     ["Mantenimiento mensual estimado",o=>num(o.mant)?mx(num(o.mant)):""],
     ["Renta anual estimada",o=>o.anual?mx(o.anual):""],["Sustento de la renta",o=>o.renta?o.sustento:""],
@@ -151,7 +152,7 @@ function pintar(doc,as){
   const nom=as.nombre_completo||doc.asesor||"TRUST Realtor",fi=fotoInfo(as.foto_url||""),ini=(nom.trim()[0]||"T").toUpperCase();
   const hayRenta=O.some(o=>o.renta),tipos=[...new Set(O.filter(o=>o.renta).map(o=>o.renta_tipo).filter(Boolean))];
   const nombre=o=>esc(o.proyecto||"Opción");
-  const cab=o=>'<p class="k">'+esc([o.zona,o.desarrollador].filter(Boolean).join(" · "))+"</p><h2>"+nombre(o)+"</h2>"+(o.unidad?'<p class="u">'+esc(o.unidad)+"</p>":"");
+  const cab=o=>'<p class="k">'+esc([o.zona,o.modo==="corretaje"?"":o.desarrollador].filter(Boolean).join(" · "))+"</p><h2>"+nombre(o)+"</h2>"+(o.unidad?'<p class="u">'+esc(o.unidad)+"</p>":"");
   const precio=o=>'<div class="price"><div><small>Precio</small><b>'+(o.precio?mx(o.precio):"—")+"</b></div>"+(okUrl(o.mapa)?'<a href="'+esc(okUrl(o.mapa))+'" target="_blank" rel="noopener">Ver ubicación</a>':"")+"</div>";
   const img=o=>'<div class="img" role="img" aria-label="'+esc("Imagen de "+(o.proyecto||"la opción"))+'" style="'+bg(o.foto)+'"></div>';
   const pills=o=>o.pills.length?'<div class="pills">'+o.pills.map(p=>"<span>"+esc(p)+"</span>").join("")+"</div>":"";
