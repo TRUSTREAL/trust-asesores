@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F2">
+<title>Comparador | TRUST · Admin</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Poppins:wght@400;500;600&display=swap">
+<style>
+:root{
+  --green:#173F35; --green-2:#1F5446; --bg:#FAF8F2; --surface:#FFFFFF; --surface-2:#EFEAE0; --line:#D9D2C3; --line-2:#BFB5A0;
+  --text:#1E241F; --muted:#585C57; --faint:#8A8D88; --sage:#E9EEEA;
+  --ok:#2E7D5B; --ok-bg:#E1F1E8; --warn:#8A5A12; --warn-bg:#FBF0D6; --bad:#A8342A; --bad-bg:#F8E1DE;
+  --shadow:0 1px 2px rgba(23,63,53,.06),0 8px 24px rgba(23,63,53,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Lora,Georgia,serif;font-weight:500;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.home-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--surface)}
+.home-link:hover{color:var(--green);border-color:var(--green)}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.brand .logo{width:118px;display:block;margin-bottom:12px;color:var(--green);line-height:0}.brand .logo svg{width:100%;height:auto;display:block}
+.brand h1{font-size:30px;line-height:1.1}.brand p{margin:4px 0 0;color:var(--muted)}
+.topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:500;font-size:13px;color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}.btn.primary:hover{background:var(--green-2);color:#fff}
+.btn.danger{border-color:var(--bad);color:var(--bad)}.btn.sm{padding:5px 11px;font-size:12px}.btn[disabled]{opacity:.4;cursor:default}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:19px;color:var(--green);margin-bottom:4px}
+.card h3{font-family:Poppins,sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 10px}
+.card>p.sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.steps button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.steps button i{font-style:normal;font-weight:600;margin-right:5px}
+.steps button.on{background:var(--green);border-color:var(--green);color:#fff}
+.fg{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-content:start}
+.f{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-width:0}
+.f label,.f .lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.f input,.f select,.f textarea{border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;background:var(--bg);width:100%;min-height:40px}
+.f textarea{resize:vertical}.f small{font-size:11px;color:var(--muted)}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}
+.req{color:var(--bad)}.tag{display:inline-block;font-size:9.5px;font-weight:600;letter-spacing:.04em;background:var(--sage);color:var(--green);border-radius:6px;padding:1px 6px;margin-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-2);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.out{background:var(--sage);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--green)}.out b{font-weight:600}
+.mapbox{height:260px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--sage);z-index:0}
+.comp{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--surface);box-shadow:var(--shadow)}
+.comp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.comp-h strong{color:var(--green)}
+.numc{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;font-weight:600;margin-right:8px}
+.calcline{margin-top:12px;font-variant-numeric:tabular-nums}.calcline .big{font-weight:600;font-size:15px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600}.pill.c{background:var(--ok-bg);color:var(--ok)}.pill.o{background:var(--sage);color:var(--green)}
+.hero{background:var(--green);color:#fff;border-radius:18px;padding:20px;margin-bottom:14px}
+.hero small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.hero .v{font-family:Lora,serif;font-size:38px;font-weight:500;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.hero .m{font-size:13px;opacity:.85}
+.range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.range div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px}.range div.mid{background:#fff;color:var(--green)}
+.range span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}.range b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.alerts{display:grid;gap:6px;margin:0;padding:0;list-style:none}.alerts li{border-radius:10px;padding:8px 12px;font-size:13px}
+.alerts .w{background:var(--warn-bg);color:var(--warn)}.alerts .e{background:var(--bad-bg);color:var(--bad)}.alerts .k{background:var(--ok-bg);color:var(--ok)}.alerts .i{background:var(--sage);color:var(--green)}
+.twrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{background:#EFEAE0;color:#4F534E;text-align:left;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;padding:9px 10px;white-space:nowrap}
+td{padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}td.r,th.r{text-align:right}td a{color:var(--green);font-weight:500}
+.note{font-size:12px;color:var(--muted)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
+.nav div{max-width:900px;margin:0 auto;display:flex;justify-content:space-between;gap:10px}
+.scrim{position:fixed;inset:0;background:rgba(23,63,53,.35);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:21;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line)}
+.drawer .body{padding:16px 22px;overflow:auto;flex:1}
+.ico{border:0;background:transparent;color:var(--faint);font-size:15px;padding:2px 6px;border-radius:6px}
+.esc{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.esc b{display:block;font-weight:600}.esc small{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:22px;text-align:center;border:1px dashed var(--line-2);border-radius:14px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%)}.toast.err{background:var(--bad)}
+.opc{border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.opc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 18px}
+.opc>summary::-webkit-details-marker{display:none}
+.opc>summary .th{width:56px;height:42px;border-radius:10px;background:var(--sage) center/cover no-repeat;flex:none}
+.opc>summary .t{flex:1;min-width:0}.opc>summary .t b{display:block;font-family:Lora,Georgia,serif;font-weight:500;font-size:17px;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opc>summary .t small{color:var(--muted);font-size:12px}
+.opc>summary .st{flex:none;font-size:11px;font-weight:600;border-radius:999px;padding:3px 10px}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.falta{background:var(--warn-bg);color:var(--warn)}
+.opc .in{padding:4px 18px 18px;border-top:1px solid var(--line)}
+.opc h3{font-family:Poppins,sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 10px}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px}.chk input{width:18px;height:18px;min-height:0}
+.share{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.share input{flex:1;min-width:200px;border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;background:var(--bg);min-height:40px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;background:var(--surface);text-align:left}
+.pick:hover{border-color:var(--green)}.pick b{display:block;font-weight:600}.pick small{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+@media (max-width:760px){.c8,.c6{grid-column:span 12}.c4,.c3{grid-column:span 6}.brand h1{font-size:24px}.opc>summary{padding:12px 14px}.opc .in{padding:4px 14px 16px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/auth.js"></script>
+<script src="/actualizar.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 70"> <g transform="translate(-238, -273)"> <rect x="405.2" y="273.3" fill="currentColor" width="13.8" height="20"/> <rect x="364.3" y="273.3" fill="currentColor" width="13.8" height="20"/> <path fill="currentColor" d="M401.6,320.5c-2.4,2.5-5.7,3.8-9.9,3.8c-4.2,0-7.6-1.3-9.9-3.9c-2.1-2.2-3.2-5.4-3.5-9.6h-13.8c0.3,8.4,2.7,14.8,7.2,19.2c4.8,4.7,11.5,7,19.9,7c4.2,0,8-0.6,11.4-1.7c3.4-1.2,6.3-2.9,8.7-5.3c2.4-2.4,4.2-5.3,5.5-8.8c1.1-3,1.7-6.5,1.9-10.3h-13.8C404.9,315.1,403.7,318.3,401.6,320.5"/> <polygon fill="currentColor" points="257.1,286 238,286 238,273.3 290,273.3 290,286 270.9,286 270.9,336 257.1,336"/> <path fill="currentColor" d="M328.3,303.8c3.4,0,6-0.8,7.8-2.4c1.8-1.6,2.7-3.8,2.7-6.5v-0.2c0-3-1-5.2-2.9-6.7c-1.9-1.5-4.6-2.2-8-2.2h-13.7v18H328.3z M300.6,273.3h28.7c7.9,0,14,2.1,18.3,6.4c3.6,3.6,5.4,8.4,5.4,14.3v0.2c0,5.1-1.2,9.2-3.7,12.4c-2.5,3.2-5.7,5.5-9.7,7l15.3,22.4h-16.1L325.2,316H325h-10.7V336h-13.8V273.3z"/> <path fill="currentColor" d="M455.5,336.9c-4.8,0-9.5-0.8-14.1-2.5c-4.6-1.6-8.8-4.2-12.5-7.6l8.2-9.8c2.9,2.3,5.8,4.2,8.8,5.6c3,1.4,6.3,2.1,9.9,2.1c2.9,0,5.1-0.5,6.7-1.6c1.6-1,2.4-2.5,2.4-4.3v-0.2c0-0.9-0.2-1.7-0.5-2.4c-0.3-0.7-1-1.3-1.9-1.9c-0.9-0.6-2.2-1.2-3.9-1.8c-1.6-0.6-3.8-1.2-6.4-1.9c-3.2-0.8-6-1.6-8.6-2.6c-2.6-1-4.8-2.1-6.6-3.5c-1.8-1.4-3.2-3.2-4.2-5.2c-1-2.1-1.5-4.7-1.5-7.8v-0.2c0-2.9,0.5-5.4,1.6-7.7c1.1-2.3,2.6-4.3,4.5-6c1.9-1.7,4.2-3,6.9-3.9c2.7-0.9,5.6-1.3,8.9-1.3c4.6,0,8.8,0.7,12.7,2.1c3.9,1.4,7.4,3.3,10.6,5.9l-7.2,10.4c-2.8-1.9-5.6-3.4-8.2-4.5c-2.7-1.1-5.4-1.7-8.1-1.7c-2.7,0-4.7,0.5-6,1.6c-1.3,1-2,2.3-2,3.9v0.2c0,1,0.2,1.9,0.6,2.6c0.4,0.7,1.1,1.4,2.1,2c1,0.6,2.4,1.2,4.2,1.7c1.8,0.5,4,1.2,6.7,1.9c3.2,0.8,6,1.8,8.5,2.8c2.5,1,4.6,2.3,6.3,3.8c1.7,1.5,3,3.2,3.9,5.2c0.9,2,1.3,4.3,1.3,7.1v0.2c0,3.1-0.6,5.9-1.7,8.3c-1.1,2.4-2.7,4.4-4.7,6.1c-2,1.6-4.4,2.9-7.2,3.8C462,336.5,458.9,336.9,455.5,336.9"/> <polygon fill="currentColor" points="505,286 485.9,286 485.9,273.3 537.9,273.3 537.9,286 518.8,286 518.8,336 505,336"/> <path fill="currentColor" d="M362,301.9c0.4,0,0.6-0.1,0.8-0.3c0.2-0.2,0.3-0.4,0.3-0.7v0c0-0.3-0.1-0.6-0.3-0.7c-0.2-0.2-0.5-0.2-0.9-0.2h-1.5v1.9H362z M359,298.6h3.1c0.9,0,1.5,0.2,2,0.7c0.4,0.4,0.6,0.9,0.6,1.5v0c0,0.5-0.1,1-0.4,1.3c-0.3,0.3-0.6,0.6-1,0.8l1.6,2.4h-1.7l-1.4-2.2h0h-1.1v2.2H359V298.6z"/> <polygon fill="currentColor" points="369.8,298.6 374.9,298.6 374.9,299.9 371.3,299.9 371.3,301.3 374.4,301.3 374.4,302.6 371.3,302.6 371.3,304 374.9,304 374.9,305.3 369.8,305.3"/> <path fill="currentColor" d="M384,302.5l-0.9-2.2l-0.9,2.2H384z M382.4,298.6h1.4l2.9,6.8h-1.6l-0.6-1.5h-2.8l-0.6,1.5h-1.5L382.4,298.6z"/> <polygon fill="currentColor" points="391.6,298.6 393,298.6 393,304 396.4,304 396.4,305.3 391.6,305.3"/> <polygon fill="currentColor" points="402.9,300 400.9,300 400.9,298.6 406.5,298.6 406.5,300 404.4,300 404.4,305.3 402.9,305.3"/> <path fill="currentColor" d="M414.7,304.1c0.3,0,0.6-0.1,0.8-0.2c0.3-0.1,0.5-0.3,0.6-0.5c0.2-0.2,0.3-0.4,0.4-0.7c0.1-0.3,0.1-0.5,0.1-0.8v0c0-0.3-0.1-0.6-0.1-0.8c-0.1-0.3-0.2-0.5-0.4-0.7c-0.2-0.2-0.4-0.3-0.6-0.5c-0.3-0.1-0.5-0.2-0.8-0.2c-0.3,0-0.6,0.1-0.8,0.2c-0.2,0.1-0.5,0.3-0.6,0.5c-0.2,0.2-0.3,0.4-0.4,0.7c-0.1,0.3-0.1,0.5-0.1,0.8v0c0,0.3,0,0.6,0.1,0.8c0.1,0.3,0.2,0.5,0.4,0.7c0.2,0.2,0.4,0.3,0.6,0.5C414.2,304,414.4,304.1,414.7,304.1 M414.7,305.5c-0.5,0-1-0.1-1.4-0.3c-0.4-0.2-0.8-0.4-1.1-0.7c-0.3-0.3-0.6-0.7-0.7-1.1c-0.2-0.4-0.3-0.9-0.3-1.4v0c0-0.5,0.1-0.9,0.3-1.4c0.2-0.4,0.4-0.8,0.7-1.1c0.3-0.3,0.7-0.6,1.1-0.8c0.4-0.2,0.9-0.3,1.4-0.3c0.5,0,1,0.1,1.4,0.3c0.4,0.2,0.8,0.4,1.1,0.7c0.3,0.3,0.6,0.7,0.7,1.1c0.2,0.4,0.3,0.9,0.3,1.4v0c0,0.5-0.1,0.9-0.3,1.4c-0.2,0.4-0.4,0.8-0.7,1.1c-0.3,0.3-0.7,0.6-1.1,0.8C415.7,305.4,415.2,305.5,414.7,305.5"/> <path fill="currentColor" d="M426.5,301.9c0.4,0,0.6-0.1,0.8-0.3c0.2-0.2,0.3-0.4,0.3-0.7v0c0-0.3-0.1-0.6-0.3-0.7c-0.2-0.2-0.5-0.2-0.9-0.2H425v1.9H426.5z M423.5,298.6h3.1c0.9,0,1.5,0.2,2,0.7c0.4,0.4,0.6,0.9,0.6,1.5v0c0,0.5-0.1,1-0.4,1.3c-0.3,0.3-0.6,0.6-1,0.8l1.6,2.4h-1.7l-1.4-2.2h0H425v2.2h-1.5V298.6z"/> </g> </svg></div><h1>Comparador</h1><p>Arma un comparativo neutral de opciones y mándaselo a tu cliente.</p></div>
+    <div class="topright"><a class="home-link" href="./herramientas.html">← Herramientas</a><button class="btn" id="btn-list" type="button">Mis comparativos</button><button class="btn" id="btn-new" type="button">+ Nuevo</button></div>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="nav"><div><button class="btn" id="btn-save" type="button">Guardar</button><span style="display:flex;gap:8px"><button class="btn" id="btn-pdf" type="button">⤓ PDF</button><button class="btn primary" id="btn-link" type="button">Liga para el cliente</button></span></div></div>
+<div id="drawer-root"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const SUPABASE_URL="https://xshhjvdmkuqesdlvczbb.supabase.co";
+const SUPABASE_KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P";
+const ROLE="admin"; // asesor | admin
+const KEY="trust_asesor_herr", BUCKET="documentos", MAXOP=5;
+let sb=null; try{ sb=(window.SBC||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)); }catch(e){}
+const $=s=>document.querySelector(s);
+let tt;function toast(m,err){const t=$("#toast");t.textContent=m;t.classList.toggle("err",!!err);t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),err?3800:2200)}
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=v=>{const x=parseFloat(String(v??"").replace(/[^0-9.\-]/g,""));return isFinite(x)?x:0};
+const mx=v=>"$"+Math.round(+v||0).toLocaleString("es-MX");
+const todayISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const lines=t=>String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)}));
+const pubUrl=p=>SUPABASE_URL+"/storage/v1/object/public/"+BUCKET+"/"+p;
+const okUrl=u=>/^https?:\/\//i.test(String(u||"").trim());
+const yo=()=>(window.AUTH&&window.AUTH.nombre)||LS.get(KEY)||"";
+const bgUrl=u=>okUrl(u)?"background-image:url('"+encodeURI(String(u).trim()).replace(/'/g,"%27")+"')":"";
+
+/* ---------- estado ---------- */
+const VACIA=()=>({id:uuid(),origen:"manual",proyecto:"",desarrollador:"",zona:"",unidad:"",precio:"",rec:"",banos:"",caj:"",m2int:"",m2terr:"",piso:"",vista:"",ori:"",inmediata:false,entrega:"",estatus:"",mant:"",eng:"",amen:"",foto:"",mapa:"",renta:"",renta_tipo:"Tradicional",sustento:"",pros:"",contras:""});
+const nuevo=()=>({cliente:"",fecha:todayISO(),opciones:[]});
+let S=nuevo(), DOC_ID=null, DOC_ASESOR="", DIRTY=false, ABIERTA=-1;
+const asesorDoc=()=>DOC_ASESOR||yo();
+const ORI=["","Norte","Sur","Oriente","Poniente","Nororiente","Norponiente","Suroriente","Surponiente"];
+const ESTATUS=["","Preventa","Preventa · excavación","Preventa · sótanos","Preventa · estructura","Preventa · acabados","Obra terminada","Entrega inmediata"];
+
+/* Qué le falta a una opción para poder mandarse (reglas de neutralidad: mismos datos y pros y contras en todas). */
+function faltas(o){
+  const f=[];
+  if(!String(o.proyecto).trim())f.push("nombre del proyecto");
+  if(!n(o.precio))f.push("precio");
+  if(!n(o.m2int))f.push("m² interior");
+  if(!okUrl(o.foto))f.push("foto o render");
+  if(!okUrl(o.mapa))f.push("liga de ubicación");
+  if(!o.inmediata&&!o.entrega)f.push("fecha de entrega");
+  const p=lines(o.pros).length,c=lines(o.contras).length;
+  if(p<1||p>3)f.push("de 1 a 3 pros");
+  if(c<1||c>3)f.push("de 1 a 3 contras");
+  if(n(o.renta)&&!String(o.sustento).trim())f.push("sustento de la renta");
+  return f;
+}
+function faltasDoc(){
+  const f=[];
+  if(!S.cliente.trim())f.push("Falta el nombre del cliente.");
+  if(S.opciones.length<2)f.push("Agrega al menos 2 opciones para comparar.");
+  S.opciones.forEach((o,i)=>{const x=faltas(o);if(x.length)f.push("Opción "+(i+1)+(o.proyecto?" ("+o.proyecto+")":"")+": falta "+x.join(", ")+".")});
+  return f;
+}
+
+/* ---------- vista ---------- */
+const inp=(i,k,lab,cls,attrs,req)=>'<div class="f '+cls+'"><label for="o'+i+k+'">'+lab+(req?' <span class="req">*</span>':"")+'</label><input id="o'+i+k+'" data-i="'+i+'" data-k="'+k+'" value="'+esc(S.opciones[i][k])+'" '+(attrs||"")+"></div>";
+const sel=(i,k,lab,cls,ops)=>'<div class="f '+cls+'"><label for="o'+i+k+'">'+lab+'</label><select id="o'+i+k+'" data-i="'+i+'" data-k="'+k+'">'+ops.map(x=>'<option value="'+esc(x)+'"'+(S.opciones[i][k]===x?" selected":"")+">"+(x?esc(x):"Elegir…")+"</option>").join("")+"</select></div>";
+const txt=(i,k,lab,cls,ph,req,help)=>'<div class="f '+cls+'"><label for="o'+i+k+'">'+lab+(req?' <span class="req">*</span>':"")+'</label><textarea id="o'+i+k+'" data-i="'+i+'" data-k="'+k+'" rows="3" placeholder="'+esc(ph)+'">'+esc(S.opciones[i][k])+"</textarea>"+(help?"<small>"+help+"</small>":"")+"</div>";
+function resumen(o){const t=n(o.m2int)+n(o.m2terr);return [o.zona,n(o.precio)?mx(n(o.precio)):"",t?t+" m²":"",n(o.precio)&&t?mx(n(o.precio)/t)+"/m²":""].filter(Boolean).join(" · ")}
+function opcionHTML(o,i){
+  const f=faltas(o),pm=n(o.precio)&&(n(o.m2int)+n(o.m2terr))?mx(n(o.precio)/(n(o.m2int)+n(o.m2terr))):"—",rb=n(o.precio)&&n(o.renta)?(Math.round(n(o.renta)*12/n(o.precio)*1000)/10)+"%":"—";
+  return '<details class="opc" data-op="'+i+'"'+(ABIERTA===i?" open":"")+'><summary><span class="th" id="th'+i+'" style="'+bgUrl(o.foto)+'"></span><span class="t"><b id="tt'+i+'">'+esc(o.proyecto||"Opción "+(i+1))+(o.unidad?" · "+esc(o.unidad):"")+'</b><small id="ts'+i+'">'+esc(resumen(o)||"Sin datos todavía")+'</small></span><span class="st '+(f.length?"falta":"ok")+'" id="tf'+i+'">'+(f.length?"Faltan "+f.length:"Completa")+"</span></summary>"
+  +'<div class="in"><h3>Proyecto</h3><div class="fg">'
+  +inp(i,"proyecto","Nombre del proyecto","c6",'autocomplete="off"',1)+inp(i,"desarrollador","Desarrollador","c6",'autocomplete="off"')
+  +inp(i,"zona","Zona","c4",'autocomplete="off" placeholder="Providencia, Americana…"')+sel(i,"estatus","Estatus actual","c4",ESTATUS)
+  +'<div class="f c4"><label for="o'+i+'entrega">Fecha de entrega <span class="req">*</span></label><input id="o'+i+'entrega" type="month" data-i="'+i+'" data-k="entrega" value="'+esc(o.entrega)+'"'+(o.inmediata?" disabled":"")+'><label class="chk" style="text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;color:var(--text)"><input type="checkbox" data-i="'+i+'" data-k="inmediata"'+(o.inmediata?" checked":"")+"> Entrega inmediata</label></div>"
+  +inp(i,"amen","Amenidades principales (3 a 5, separadas por coma)","c12",'autocomplete="off" placeholder="Alberca, Gimnasio, Roof garden"')
+  +'</div><h3>Unidad</h3><div class="fg">'
+  +inp(i,"unidad","Unidad","c3",'autocomplete="off" placeholder="Depa 507"')+inp(i,"rec","Recámaras","c3",'inputmode="decimal" placeholder="0 = estudio"')+inp(i,"banos","Baños","c3",'inputmode="decimal" placeholder="1.5"')+inp(i,"caj","Estacionamientos","c3",'inputmode="numeric"')
+  +inp(i,"m2int","M² interior","c3",'inputmode="decimal"',1)+inp(i,"m2terr","M² terraza","c3",'inputmode="decimal"')+inp(i,"piso","Piso","c3",'autocomplete="off"')+sel(i,"ori","Orientación","c3",ORI)
+  +inp(i,"vista","Vista","c6",'autocomplete="off" placeholder="Ciudad, parque, calle…"')
+  +'</div><h3>Números</h3><div class="fg">'
+  +inp(i,"precio","Precio","c4",'inputmode="numeric" placeholder="4,280,000"',1)+inp(i,"eng","Enganche mínimo (%)","c4",'inputmode="decimal" placeholder="15"')+inp(i,"mant","Mantenimiento mensual estimado","c4",'inputmode="numeric"')
+  +'<div class="c12 out">Precio por m² (sobre m² totales): <b id="pm'+i+'">'+pm+'</b> · Rendimiento bruto anual: <b id="rb'+i+'">'+rb+"</b></div>"
+  +'</div><h3>Renta estimada</h3><div class="fg">'
+  +inp(i,"renta","Renta mensual estimada","c4",'inputmode="numeric" placeholder="Opcional"')+sel(i,"renta_tipo","Tipo de renta","c4",["Tradicional","Corta estancia"])
+  +inp(i,"sustento","Sustento de la renta (obligatorio si pones renta)","c12",'autocomplete="off" placeholder="Comparables de 1 recámara en la zona"')
+  +'</div><h3>Foto y ubicación</h3><div class="fg">'
+  +'<div class="f c6"><label for="o'+i+'file">Foto o render <span class="req">*</span></label><input id="o'+i+'file" type="file" accept="image/*" data-foto="'+i+'"><small id="fo'+i+'">'+(okUrl(o.foto)?"Foto cargada. Elige otra para cambiarla.":"Sale grande en la tarjeta de la opción.")+"</small></div>"
+  +inp(i,"mapa","Liga de ubicación (Google Maps)","c6",'inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…"',1)
+  +'</div><h3>Pros y contras</h3><div class="fg">'
+  +txt(i,"pros","Pros (uno por renglón)","c6","Zona con demanda de renta constante",1,"De 1 a 3.")+txt(i,"contras","Contras (uno por renglón)","c6","Entrega más lejana",1,"De 1 a 3. Toda opción lleva al menos uno.")
+  +'</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn danger sm" type="button" data-quitar="'+i+'">Quitar opción</button></div></div></details>';
+}
+function render(){
+  const f=faltasDoc(),lleno=S.opciones.length>=MAXOP;
+  $("#main").innerHTML='<section class="card"><h2>Cliente</h2><p class="sub">El comparativo sale a nombre del cliente y con tu foto. Las opciones se ordenan solas de menor a mayor precio y todas se ven igual, sin recomendada.</p><div class="fg">'
+    +'<div class="f c8"><label for="cliente">Nombre del cliente <span class="req">*</span></label><input id="cliente" value="'+esc(S.cliente)+'" autocomplete="off"></div>'
+    +'<div class="f c4"><label for="fecha">Precios al</label><input id="fecha" type="date" value="'+esc(S.fecha)+'"></div></div></section>'
+    +'<section class="card" style="background:transparent;border:0;box-shadow:none;padding:0"><h2 style="margin-bottom:10px">Opciones <span class="note" style="font-family:Poppins,sans-serif">'+S.opciones.length+" de "+MAXOP+"</span></h2>"
+    +(S.opciones.length?S.opciones.map(opcionHTML).join(""):'<div class="empty" style="margin-bottom:14px">Todavía no hay opciones. Agrega la primera.</div>')
+    +'<div class="addrow"><button class="btn primary" type="button" id="add-manual"'+(lleno?" disabled":"")+'>+ Captura manual</button><button class="btn" type="button" id="add-portal"'+(lleno?" disabled":"")+'>+ Del portal</button><button class="btn" type="button" id="add-mias"'+(lleno?" disabled":"")+">+ De mis capturas</button></div></section>"
+    +'<section class="card"><h2>Listo para mandar</h2><div id="chk">'+checkHTML(f)+"</div></section>";
+}
+function checkHTML(f){
+  return f.length?'<p class="sub">Para generar la liga y el PDF falta:</p><ul class="alerts">'+f.map(x=>'<li class="w">'+esc(x)+"</li>").join("")+"</ul>"
+    :'<ul class="alerts"><li class="k">Todo completo. Genera la liga para tu cliente o descarga el PDF.</li></ul>'+(DOC_ID&&!DIRTY?'<div class="share" style="margin-top:12px"><input id="liga" readonly aria-label="Liga para el cliente" value="'+esc(liga())+'"><button class="btn" type="button" id="copiar">Copiar</button><a class="btn" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Te comparto el comparativo de opciones: "+liga())+'">WhatsApp</a></div>':"");
+}
+const liga=()=>location.origin+"/comparativo.html?c="+DOC_ID;
+function refrescar(i){
+  const o=S.opciones[i];if(!o)return;const f=faltas(o),t=n(o.m2int)+n(o.m2terr);
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  set("tt"+i,(o.proyecto||"Opción "+(i+1))+(o.unidad?" · "+o.unidad:""));set("ts"+i,resumen(o)||"Sin datos todavía");
+  const tf=document.getElementById("tf"+i);if(tf){tf.textContent=f.length?"Faltan "+f.length:"Completa";tf.className="st "+(f.length?"falta":"ok")}
+  set("pm"+i,n(o.precio)&&t?mx(n(o.precio)/t):"—");set("rb"+i,n(o.precio)&&n(o.renta)?(Math.round(n(o.renta)*12/n(o.precio)*1000)/10)+"%":"—");
+  const c=$("#chk");if(c)c.innerHTML=checkHTML(faltasDoc());
+}
+
+/* ---------- fotos ---------- */
+function leerImagen(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("imagen")),"image/jpeg",.85)};im.src=r.result};r.readAsDataURL(file)})}
+async function subirFoto(i,file){
+  const o=S.opciones[i],out=document.getElementById("fo"+i);if(!o||!file)return;
+  if(!sb){toast("Sin conexión",true);return}
+  try{if(out)out.textContent="Subiendo foto…";
+    const blob=await leerImagen(file,1600),path="comparador/"+uuid()+".jpg";
+    const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",upsert:true});
+    if(up.error)throw up.error;
+    o.foto=pubUrl(path);DIRTY=true;if(out)out.textContent="Foto cargada. Elige otra para cambiarla.";
+    const th=document.getElementById("th"+i);if(th)th.style.backgroundImage="url('"+o.foto+"')";refrescar(i);
+  }catch(e){if(out)out.textContent="No se pudo subir la foto. Intenta de nuevo.";toast("No se subió la foto"+(e&&e.message?": "+e.message:""),true)}
+}
+
+/* ---------- guardar / cargar ---------- */
+async function guardar(silencio){
+  if(!sb){if(!silencio)toast("Sin conexión",true);return null}
+  const ase=asesorDoc();if(!ase){if(!silencio)toast("Entra desde Mis herramientas para identificarte",true);return null}
+  if(!S.cliente.trim()){if(!silencio)toast("Captura el nombre del cliente para guardar",true);return null}
+  const ops=S.opciones.slice().sort((a,b)=>n(a.precio)-n(b.precio));
+  const datos={cliente:S.cliente.trim(),fecha:S.fecha||todayISO(),opciones:ops,domicilio:ops.map(o=>o.proyecto).filter(Boolean).join(" · "),precio:null};
+  const row={tipo:"comparador",asesor:ase,titulo:S.cliente.trim(),datos,updated_at:new Date().toISOString()};
+  const r=DOC_ID?await sb.from("documentos").update(row).eq("id",DOC_ID).select("id").single():await sb.from("documentos").insert({...row,estatus:"borrador"}).select("id").single();
+  if(r.error){toast("No se guardó: "+r.error.message,true);return null}
+  DOC_ID=r.data.id;DOC_ASESOR=ase;DIRTY=false;const c=$("#chk");if(c)c.innerHTML=checkHTML(faltasDoc());if(!silencio)toast("Comparativo guardado");return DOC_ID;
+}
+function cargar(row){const d=row.datos||{};S={cliente:d.cliente||row.titulo||"",fecha:d.fecha||todayISO(),opciones:(d.opciones||[]).map(o=>({...VACIA(),...o}))};DOC_ID=row.id;DOC_ASESOR=row.asesor;DIRTY=false;ABIERTA=-1;render()}
+async function listo(){
+  const f=faltasDoc();if(f.length){toast("Todavía falta información. Revisa la lista al final.",true);const c=$("#chk");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return null}
+  return await guardar(true);
+}
+
+/* ---------- cajones laterales ---------- */
+function drawer(titulo,body){const root=$("#drawer-root");root.innerHTML='<div class="scrim" id="scrim"></div><div class="drawer" role="dialog" aria-label="'+esc(titulo)+'"><header><h3 style="font-size:18px">'+esc(titulo)+'</h3><button class="ico" id="d-close" aria-label="Cerrar" type="button">✕</button></header><div class="body" id="d-body">'+body+"</div></div>";const close=()=>root.innerHTML="";$("#scrim").onclick=close;$("#d-close").onclick=close;return close}
+function agregar(o){if(S.opciones.length>=MAXOP){toast("Máximo "+MAXOP+" opciones",true);return}S.opciones.push({...VACIA(),...o,id:uuid()});ABIERTA=S.opciones.length-1;DIRTY=true;render();const e=document.querySelector('[data-op="'+ABIERTA+'"]');if(e)e.scrollIntoView({behavior:"smooth",block:"start"})}
+async function abrirLista(){
+  if(!sb){toast("Sin conexión",true);return}
+  let q=sb.from("documentos").select("id,titulo,asesor,updated_at,created_at,datos").eq("tipo","comparador").order("updated_at",{ascending:false});if(ROLE!=="admin")q=q.eq("asesor",yo());
+  const r=await q;if(r.error){toast(r.error.message,true);return}const list=r.data||[];
+  const close=drawer(ROLE==="admin"?"Comparativos del equipo":"Mis comparativos",list.length?list.map(x=>'<div class="esc"><div><b>'+esc(x.titulo||"Sin cliente")+"</b><small>"+esc((x.datos||{}).domicilio||"")+"<br>"+(ROLE==="admin"?esc(x.asesor)+" · ":"")+new Date(x.updated_at||x.created_at).toLocaleDateString("es-MX")+'</small></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-open="'+x.id+'" type="button">Abrir</button><button class="btn sm" data-dup="'+x.id+'" type="button">Duplicar</button><button class="btn sm danger" data-del="'+x.id+'" aria-label="Eliminar" type="button">✕</button></span></div>').join(""):'<div class="empty">Todavía no hay comparativos guardados.</div>');
+  const root=$("#drawer-root");
+  root.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{cargar(list.find(x=>x.id===b.dataset.open));close();toast("Comparativo cargado")});
+  root.querySelectorAll("[data-dup]").forEach(b=>b.onclick=()=>{const x=list.find(y=>y.id===b.dataset.dup);cargar(x);DOC_ID=null;DOC_ASESOR="";S.cliente="";S.fecha=todayISO();S.opciones.forEach(o=>o.id=uuid());DIRTY=true;render();close();toast("Copia lista: pon el nombre del nuevo cliente")});
+  root.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("¿Eliminar este comparativo? La liga que ya mandaste dejará de abrir y no se puede recuperar."))return;const x=await sb.from("documentos").delete().eq("id",b.dataset.del);if(x.error){toast(x.error.message,true);return}if(DOC_ID===b.dataset.del){DOC_ID=null;DOC_ASESOR=""}abrirLista()});
+}
+/* Mis capturas: las opciones que este asesor ya capturó en comparativos anteriores (privadas, solo las suyas). */
+async function abrirMias(){
+  if(!sb){toast("Sin conexión",true);return}
+  const r=await sb.from("documentos").select("id,titulo,updated_at,datos").eq("tipo","comparador").eq("asesor",asesorDoc()).order("updated_at",{ascending:false}).limit(100);if(r.error){toast(r.error.message,true);return}
+  const vistos={},ops=[];(r.data||[]).forEach(d=>((d.datos||{}).opciones||[]).forEach(o=>{const k=(o.proyecto+"|"+o.unidad).toLowerCase();if(!o.proyecto||vistos[k])return;vistos[k]=1;ops.push({o,fecha:d.updated_at})}));
+  const close=drawer("Mis capturas",'<p class="note" style="margin:0 0 12px">Opciones que ya capturaste antes. Revisa que el precio siga vigente antes de mandarlas.</p>'+(ops.length?ops.map((x,i)=>'<button class="pick" type="button" data-mia="'+i+'"><span><b>'+esc(x.o.proyecto)+(x.o.unidad?" · "+esc(x.o.unidad):"")+"</b><small>"+esc(resumen(x.o))+"<br>Capturada el "+new Date(x.fecha).toLocaleDateString("es-MX")+'</small></span><span class="btn sm">Agregar</span></button>').join(""):'<div class="empty">Aquí van a aparecer las opciones de tus comparativos guardados.</div>'));
+  $("#drawer-root").querySelectorAll("[data-mia]").forEach(b=>b.onclick=()=>{agregar(ops[+b.dataset.mia].o);close();toast("Opción agregada. Revisa precio y disponibilidad.")});
+}
+/* Del portal: unidades disponibles de Proyectos y propiedades de Listings. */
+let PORTAL=null;
+function uParse(u){const s=String(u.tipo||"").trim();let num=s,tip="";const sp=s.split(/\s*[|·]\s*/);if(sp.length>=2){num=sp[0];tip=sp.slice(1).join(" ")}else{const m=s.match(/^(\S+)\s+(.*)$/);if(m){num=m[1];tip=m[2].replace(/^\d+\s+/,"")}}return{num:num.trim(),tip:tip.trim()}}
+async function cargarPortal(){
+  if(PORTAL)return PORTAL;
+  const [p,u,l]=await Promise.all([sb.from("proyectos").select("*"),sb.from("unidades").select("*"),sb.from("listings").select("*")]);
+  if(p.error)throw p.error;
+  PORTAL={proy:(p.data||[]).filter(x=>x.cat!=="Mercado").sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre))),unid:u.data||[],list:(l.data||[]).filter(x=>!/vendid|rentad|baja|cancel/i.test(String(x.estatus||"")))};
+  return PORTAL;
+}
+async function primerRender(pid){
+  try{for(const d of ["/exteriores","","/amenidades"]){const r=await sb.storage.from(BUCKET).list(pid+"/renders"+d,{limit:20,sortBy:{column:"name",order:"asc"}});const f=((r&&r.data)||[]).filter(x=>x.name&&x.id&&!x.name.startsWith(".")&&!/^planta_/i.test(x.name)&&/\.(jpe?g|png|webp)$/i.test(x.name))[0];if(f)return sb.storage.from(BUCKET).getPublicUrl(pid+"/renders"+d+"/"+f.name).data.publicUrl}}catch(e){}
+  return "";
+}
+async function abrirPortal(){
+  if(!sb){toast("Sin conexión",true);return}
+  let P;try{P=await cargarPortal()}catch(e){toast("No se pudo leer el inventario: "+(e.message||""),true);return}
+  let tab="proy",pid="";
+  const close=drawer("Agregar del portal","");
+  const pinta=()=>{
+    const disp=u=>/dispon/i.test(String(u.estatus||""));
+    let h='<div class="tabs"><button class="chip'+(tab==="proy"?" on":"")+'" data-tab="proy" type="button">Proyectos</button><button class="chip'+(tab==="list"?" on":"")+'" data-tab="list" type="button">Listings</button></div>';
+    if(tab==="proy"){
+      if(!pid){h+=P.proy.length?P.proy.map(p=>{const k=P.unid.filter(u=>u.proyecto_id===p.id&&disp(u)).length;return'<button class="pick" type="button" data-proy="'+esc(p.id)+'"><span><b>'+esc(p.nombre)+"</b><small>"+esc([p.desarrollador,p.zona].filter(Boolean).join(" · "))+'</small></span><small>'+k+" disponible"+(k===1?"":"s")+"</small></button>"}).join(""):'<div class="empty">No hay proyectos cargados.</div>'}
+      else{const p=P.proy.find(x=>String(x.id)===String(pid)),us=P.unid.filter(u=>u.proyecto_id===p.id&&disp(u)).sort((a,b)=>n(a.precio)-n(b.precio));
+        h+='<button class="btn sm" type="button" data-back="1" style="margin-bottom:12px">← Proyectos</button><p class="note" style="margin:0 0 10px"><b>'+esc(p.nombre)+"</b> · unidades disponibles</p>"
+          +(us.length?us.map(u=>{const t=uParse(u);return'<button class="pick" type="button" data-unid="'+esc(u.id)+'"><span><b>'+esc(t.num||"Unidad")+(t.tip?" · "+esc(t.tip):"")+"</b><small>"+esc([n(u.m2tot)?n(u.m2tot)+" m²":"",u.nivel!=null&&u.nivel!==""?"Piso "+u.nivel:"",u.vista].filter(Boolean).join(" · "))+'</small></span><b>'+(n(u.precio)?mx(n(u.precio)):"")+"</b></button>"}).join(""):'<div class="empty">Este proyecto no tiene unidades disponibles.</div>')}
+    }else{h+=P.list.length?P.list.map(l=>'<button class="pick" type="button" data-list="'+esc(l.id)+'"><span><b>'+esc(l.titulo||l.direccion||"Propiedad")+"</b><small>"+esc([l.tipo,l.direccion].filter(Boolean).join(" · "))+'</small></span><b>'+(n(l.precio)?mx(n(l.precio)):"")+"</b></button>").join(""):'<div class="empty">No hay propiedades activas en Listings.</div>'}
+    $("#d-body").innerHTML=h;
+    const R=$("#d-body");
+    R.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;pid="";pinta()});
+    R.querySelectorAll("[data-proy]").forEach(b=>b.onclick=()=>{pid=b.dataset.proy;pinta()});
+    R.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{pid="";pinta()});
+    R.querySelectorAll("[data-unid]").forEach(b=>b.onclick=async()=>{
+      const u=P.unid.find(x=>String(x.id)===b.dataset.unid),p=P.proy.find(x=>x.id===u.proyecto_id),t=uParse(u),ofi=/oficina/i.test(String(p.giro||""));
+      const mi=n(u.m2int)||Math.max(0,n(u.m2tot)-n(u.m2terr));
+      agregar({origen:"portal",proyecto:p.nombre||"",desarrollador:p.desarrollador||"",zona:p.zona||"",unidad:[t.num,t.tip].filter(Boolean).join(" · "),precio:n(u.precio)?String(Math.round(n(u.precio))):"",rec:ofi||u.recamaras==null?"":String(u.recamaras),banos:ofi||u.banos==null?"":String(u.banos),caj:u.parking==null?"":String(u.parking),m2int:mi?String(mi):"",m2terr:n(u.m2terr)?String(n(u.m2terr)):"",piso:u.nivel==null?"":String(u.nivel),vista:u.vista||"",eng:p.enganche==null||p.enganche===""?"":String(p.enganche),mapa:okUrl(p.ubicacion)?p.ubicacion:""});
+      const i=S.opciones.length-1,id=S.opciones[i].id;close();toast("Unidad agregada. Completa lo que falta.");
+      const url=await primerRender(p.id);const o=S.opciones.find(x=>x.id===id);if(url&&o&&!o.foto){o.foto=url;render()}
+    });
+    R.querySelectorAll("[data-list]").forEach(b=>b.onclick=()=>{
+      const l=P.list.find(x=>String(x.id)===b.dataset.list);
+      agregar({origen:"listing",proyecto:l.titulo||l.direccion||"",zona:l.direccion||"",precio:n(l.precio)?String(Math.round(n(l.precio))):"",rec:l.recamaras==null?"":String(l.recamaras),banos:l.banos==null?"":String(n(l.banos)+(n(l.medios_banos)?n(l.medios_banos)*.5:0)),caj:l.estacionamientos==null?"":String(l.estacionamientos),m2int:n(l.m2_construccion)?String(n(l.m2_construccion)):"",piso:l.nivel==null?"":String(l.nivel),inmediata:true,estatus:"Obra terminada",mant:n(l.mantenimiento)?String(n(l.mantenimiento)):"",amen:Array.isArray(l.amenidades)?l.amenidades.join(", "):String(l.amenidades||""),mapa:okUrl(l.maps_url)?l.maps_url:""});
+      close();toast("Propiedad agregada. Sube la foto y completa lo que falta.");
+    });
+  };
+  pinta();
+}
+
+/* ---------- eventos ---------- */
+const M=$("#main");
+M.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="cliente"){S.cliente=t.value;DIRTY=true;const c=$("#chk");if(c)c.innerHTML=checkHTML(faltasDoc());return}
+  if(t.id==="fecha"){S.fecha=t.value;DIRTY=true;return}
+  if(t.dataset.k&&t.type!=="checkbox"){const i=+t.dataset.i;S.opciones[i][t.dataset.k]=t.value;DIRTY=true;refrescar(i)}
+});
+M.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.foto!=null){subirFoto(+t.dataset.foto,t.files&&t.files[0]);return}
+  if(t.type==="checkbox"&&t.dataset.k){const i=+t.dataset.i;S.opciones[i][t.dataset.k]=t.checked;DIRTY=true;const m=document.getElementById("o"+i+"entrega");if(m)m.disabled=t.checked;refrescar(i)}
+});
+M.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.opc")){if(d.open)ABIERTA=+d.dataset.op;else if(ABIERTA===+d.dataset.op)ABIERTA=-1}},true);
+M.addEventListener("click",async e=>{
+  const b=e.target.closest("button,a");if(!b)return;
+  if(b.dataset.quitar!=null){const i=+b.dataset.quitar;if(!confirm("¿Quitar esta opción del comparativo?"))return;S.opciones.splice(i,1);ABIERTA=-1;DIRTY=true;render();return}
+  if(b.id==="add-manual"){agregar({});return}
+  if(b.id==="add-portal"){abrirPortal();return}
+  if(b.id==="add-mias"){abrirMias();return}
+  if(b.id==="copiar"){const v=liga();try{await navigator.clipboard.writeText(v);toast("Liga copiada")}catch(x){const i=$("#liga");if(i){i.focus();i.select()}toast("Selecciona y copia la liga")}}
+});
+$("#btn-list").onclick=abrirLista;
+$("#btn-new").onclick=()=>{if(DIRTY&&!confirm("Tienes cambios sin guardar. ¿Empezar un comparativo nuevo?"))return;S=nuevo();DOC_ID=null;DOC_ASESOR="";DIRTY=false;ABIERTA=-1;render();window.scrollTo(0,0)};
+$("#btn-save").onclick=()=>guardar(false);
+$("#btn-link").onclick=async()=>{const id=await listo();if(!id)return;render();const c=$("#chk");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});try{await navigator.clipboard.writeText(liga());toast("Liga lista y copiada")}catch(x){toast("Liga lista. Cópiala abajo.")}};
+$("#btn-pdf").onclick=async()=>{const w=window.open("","_blank");const id=await listo();if(!id){if(w)w.close();return}render();const u="/comparativo.html?c="+id+"&pdf=1";if(w)w.location=u;else location.href=u};
+window.addEventListener("beforeunload",e=>{if(DIRTY&&(S.cliente||S.opciones.length)){e.preventDefault();e.returnValue=""}});
+
+render();
+(async()=>{const u=new URLSearchParams(location.search),id=u.get("doc");if(!id||!sb)return;
+  const r=await sb.from("documentos").select("*").eq("id",id).maybeSingle();if(!r.data){toast("No encontré ese comparativo",true);return}
+  if(u.get("pdf")){location.replace("/comparativo.html?c="+id+"&pdf=1");return}
+  cargar(r.data);history.replaceState(null,"",location.pathname)})();
+</script>
+</body>
+</html>

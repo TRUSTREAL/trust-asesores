@@ -108,9 +108,10 @@ const TIPOS={
   aut_renta:{n:"Autorización de renta",grupo:"aut",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
   carta_comision:{n:"Carta de comisión",grupo:"car",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
   recibo:{n:"Recibo",grupo:"rec",pdf:d=>"herramientas.html?doc="+d.id+"&pdf=1",abrir:d=>"herramientas.html?doc="+d.id},
-  opinion_valor:{n:"Opinión de valor",grupo:"opi",pdf:d=>"opinion.html?doc="+d.id+"&pdf=1",abrir:d=>"opinion.html?doc="+d.id}
+  opinion_valor:{n:"Opinión de valor",grupo:"opi",pdf:d=>"opinion.html?doc="+d.id+"&pdf=1",abrir:d=>"opinion.html?doc="+d.id},
+  comparador:{n:"Comparativo",grupo:"cmp",pdf:d=>"comparador.html?doc="+d.id+"&pdf=1",abrir:d=>"comparador.html?doc="+d.id}
 };
-const GRUPOS=[["","Todos"],["cot","Cotizaciones"],["ren","Rentabilidad"],["ofe","Ofertas"],["aut","Autorizaciones"],["car","Cartas de comisión"],["rec","Recibos"]];
+const GRUPOS=[["","Todos"],["cot","Cotizaciones"],["ren","Rentabilidad"],["ofe","Ofertas"],["aut","Autorizaciones"],["car","Cartas de comisión"],["rec","Recibos"],["cmp","Comparativos"]];
 const EST={borrador:"Borrador",enviada:"Enviada",aceptada:"Aceptada",rechazada:"Rechazada",vencida:"Vencida"};
 const T=k=>TIPOS[k]||{n:k,grupo:"",pdf:()=>"",abrir:()=>""};
 const archivoURL=(d,pdf)=>{const a=(d.datos||{}).archivo;if(!a)return "";return SUPABASE_URL+"/storage/v1/object/public/documentos/"+a+(pdf?"?pdf=1":"")};
