@@ -108,10 +108,21 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .bcol em{font-style:normal;font-size:10.5px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
 .mlab{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:4px}
 .mlab span{font-size:11px;color:var(--muted);text-align:center}
-@media (max-width:820px){.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
+@media screen and (max-width:820px){.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
 @media print{.op{box-shadow:none;break-inside:auto}.sec{break-inside:avoid}.tile.g,.oph,.qg.on,.bcol i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* impresión en una sola hoja carta: la clase .pm se pone justo antes de imprimir y el zoom se calcula según el alto de la ficha */
+@page{size:letter portrait;margin:10mm}
+.pm body{background:#fff}
+.pm .wrap{width:1100px;max-width:none;margin:0 auto;padding:0}
+.pm .top,.pm .seg,.pm .rango,.pm .chips,.pm .ctip,.pm .noprint{display:none!important}
+.pm .op{box-shadow:none;margin:0}
+.pm .oph{padding:18px 24px}.pm .sec{padding:16px 24px}
+.pm .tile{padding:12px 16px}.pm .tile.m b{font-size:38px}.pm .tile b{font-size:30px}.pm .tile .s{margin-top:6px}
+.pm .sec .card{overflow:visible;margin-top:10px}.pm td,.pm th{padding:8px 12px}
+.pm .bars{height:120px}
+.pm *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{.chips,.ctip{display:none}}
-@media (max-width:640px){.mbox .cols{grid-template-columns:1fr}.seg button{min-width:0;flex:1}}
+@media screen and (max-width:640px){.mbox .cols{grid-template-columns:1fr}.seg button{min-width:0;flex:1}}
 @media print{.noprint,.btn,.seg{display:none!important}body{background:#fff}.wrap{padding:0}.card{box-shadow:none;overflow:visible}.seg button[aria-pressed=true]{display:inline-block!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -269,6 +280,16 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("[data-a]");if(c){SEL=c.dataset.a;try{localStorage.setItem("resAse",SEL)}catch(x){}pintar();return}
   if(e.target.id==="imp")window.print();
 });
+/* Una sola hoja: mide la ficha con el acomodo de impresión y la escala para que quepa en carta vertical (área útil ≈ 7.7 × 10.2 in). */
+function prepPrint(){
+  const R=document.documentElement;R.classList.add("pm");document.body.style.zoom="";
+  const w=document.querySelector(".wrap"),h=w?w.scrollHeight:0;
+  const PW=(8.5*96)-2*37.8,PH=(11*96)-2*37.8;            // carta con 10 mm de margen, en px
+  const z=Math.min(PW/1100,h?PH*.94/h:1);                 // 6 % de holgura para que nunca brinque a una segunda hoja
+  document.body.style.zoom=String(Math.max(.3,Math.floor(z*1000)/1000));
+}
+function endPrint(){document.documentElement.classList.remove("pm");document.body.style.zoom=""}
+window.addEventListener("beforeprint",prepPrint);window.addEventListener("afterprint",endPrint);
 botones();cargar();
 </script>
 </body>
