@@ -103,9 +103,8 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .recs{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .recs li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
 .recs li i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--faint)}
-.recs li.n3 i{background:var(--red)}.recs li.n2 i{background:#C98A2B}.recs li.ok i{background:var(--ok)}
-.recs li.ok{background:var(--sage);border-color:#C9D6CF}
-.recs li.n3{background:#F8E9E6;border-color:#EBCFCA}.recs li.n2,.recs li.n1{background:var(--surface-2);border-color:var(--line)}
+.recs li.r i{background:var(--red)}.recs li.a i{background:#D19A1E}.recs li.v i{background:var(--ok)}
+.recs li.r{background:#F8E9E6;border-color:#EBCFCA}.recs li.a{background:#FBF2DC;border-color:#EDDCB1}.recs li.v{background:var(--sage);border-color:#C9D6CF}
 .recs b{display:block;font-size:14px;font-weight:600;color:var(--text)}
 .recs span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 .chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
@@ -261,36 +260,84 @@ function mesesPeriodo(p){
 const META_LPM=100,META_COM_MES=50000,META_OPC_Q=2,MIN_LEADS_CONV=20;
 function recos(r,p,rk,nMes){
   if(r.eq||r.otros)return [];
-  const A=[],B=[],pc=x=>{const q=x*100;return q.toFixed(q%1?1:0)+"%"},lpm=r.leads/nMes,esQ=p.k==="q",per=esQ?"el Q":"el mes";
-  const cvV=r.leads?r.vi/r.leads:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
-  // 1. Volumen de leads
-  if(lpm<META_LPM*.5)A.push([3,"Sube tu volumen de leads",`Traes ${Math.round(lpm)} leads al mes y necesitas ${META_LPM}. Con cierre de 1 % eso te da para menos de una venta al mes: lo que falta lo tienes que generar tú (tu base, referidos, redes).`]);
-  else if(lpm<META_LPM)A.push([2,"Completa tus leads con autogeneración",`Traes ${Math.round(lpm)} leads al mes; te faltan ${Math.round(META_LPM-lpm)} para llegar a los ${META_LPM}.`]);
-  else B.push(`Tu volumen de leads está en meta: ${Math.round(lpm)} al mes.`);
-  // 2. Conversión a visita
+  const R=[],Y=[],G=[];                       // rojo = urgente · amarillo = atender · verde = lo bueno
+  const pc=x=>{const q=x*100;return q.toFixed(q%1?1:0)+"%"},pl=(n,a,b)=>n===1?a:b,ML=MESES.map(m=>m.toLowerCase());
+  const lpm=r.leads/nMes,esQ=p.k==="q",per=esQ?"el Q":"el mes";
+  const cvCi=r.leads?r.c/r.leads:0,cvV=r.leads?r.vi/r.leads:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
+
+  /* ---------- 1. Generación de leads ---------- */
+  if(lpm<META_LPM*.5)R.push(["Sube tu volumen de leads",`Traes ${Math.round(lpm)} leads al mes y necesitas ${META_LPM}. Con cierre de 1 % eso te da para menos de una venta al mes: lo que falta lo tienes que generar tú (tu base, referidos, redes).`]);
+  else if(lpm<META_LPM)Y.push(["Completa tus leads con autogeneración",`Traes ${Math.round(lpm)} leads al mes; te faltan ${Math.round(META_LPM-lpm)} para llegar a los ${META_LPM}.`]);
+  else G.push(["Tu volumen de leads está en meta",`Traes ${Math.round(lpm)} leads al mes.`]);
+
+  /* ---------- 2. Embudo: cita, visita, cierre ---------- */
   if(r.leads>=MIN_LEADS_CONV){
-    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);A.push([cvV<ESTANDAR_VISITA/2?3:2,"Convierte más leads en visita",`Vas en ${pc(cvV)} y el estándar es 5 %. Con tus ${r.leads} leads te faltaron ${f} visita${f===1?"":"s"}: contacta más rápido al lead nuevo y no sueltes el seguimiento.`])}
-    else B.push(`Conviertes a visita arriba del estándar: ${pc(cvV)}.`);
-    // 3. Cierre de lead
+    if(cvCi<ESTANDAR_CITA){const f=Math.ceil(r.leads*ESTANDAR_CITA-r.c);(cvCi<ESTANDAR_CITA/2?R:Y).push(["Saca más citas de tus leads",`Solo ${pc(cvCi)} de tus leads llega a cita y el estándar es 10 %. Te faltaron ${f} cita${pl(f,"","s")}: el primer contacto rápido y la cadencia completa de mensajes y llamadas es donde se gana.`])}
+    else G.push(["Sacas citas arriba del estándar",`${pc(cvCi)} de tus leads llega a cita (estándar 10 %).`]);
+    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);(cvV<ESTANDAR_VISITA/2?R:Y).push(["Convierte más leads en visita",`Vas en ${pc(cvV)} y el estándar es 5 %. Con tus ${r.leads} leads te faltaron ${f} visita${pl(f,"","s")}.${r.c>r.vi*2&&r.c>=4?` Tienes ${r.c} citas y solo ${r.vi} visita${pl(r.vi,"","s")}: se te están quedando en la cita sin llegar al proyecto.`:""}`])}
+    else G.push(["Conviertes a visita arriba del estándar",`Vas en ${pc(cvV)} (estándar 5 %).`]);
     if(cvC<ESTANDAR_CIERRE){
-      if(cvV>=ESTANDAR_VISITA)A.push([3,"Visitas bien, pero no estás cerrando",`Llevas ${r.vi} visitas y ${r.v} cierre${r.v===1?"":"s"} de lead. Se te está cayendo después de la visita: trabaja la presentación de números, la rentabilidad y el seguimiento hasta el apartado.`]);
-      else if(r.leads>=100)A.push([2,"Tu cierre de lead está debajo del estándar",`Vas en ${pc(cvC)} y el estándar es 1 %; con ${r.leads} leads te tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${Math.round(r.leads*ESTANDAR_CIERRE)===1?"":"s"}.`]);
-    }else if(r.v)B.push(`Cierras tus leads arriba del estándar: ${pc(cvC)}.`);
+      if(cvV>=ESTANDAR_VISITA)R.push(["Visitas bien, pero no estás cerrando",`Llevas ${r.vi} visitas y ${r.v} cierre${pl(r.v,"","s")} de lead. Se te está cayendo después de la visita: trabaja la presentación de números, la rentabilidad y el seguimiento hasta el apartado.`]);
+      else if(r.leads>=100)Y.push(["Tu cierre de lead está debajo del estándar",`Vas en ${pc(cvC)} y el estándar es 1 %; con ${r.leads} leads te tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${pl(Math.round(r.leads*ESTANDAR_CIERRE),"","s")}.`]);
+    }else if(r.v){G.push(["Cierras tus leads arriba del estándar",`Vas en ${pc(cvC)} (estándar 1 %)${r.vi?`: cierras 1 de cada ${Math.max(1,Math.round(r.vi/r.v))} visita${pl(Math.max(1,Math.round(r.vi/r.v)),"","s")}`:""}.`])}
   }
-  // 4. De dónde vienen los cierres
-  if(r.cier>0&&r.v===0)A.push([1,"Tus cierres no vienen de leads de TRUST",`Cerraste ${r.cier} operaci${r.cier===1?"ón":"ones"} por tu cuenta y ninguna de un lead asignado: no descuides los leads que te da TRUST.`]);
-  if(r.cier===0)A.push([3,"No tienes cierres en "+per,`No has cerrado operaciones en el periodo${r.vi?`; tienes ${r.vi} visita${r.vi===1?"":"s"} que empujar a apartado`:""}.`]);
-  // 5. Ingreso del asesor
-  if(r.cier>0&&comMes<META_COM_MES)A.push([2,"Tu comisión está debajo de la meta",`Promedias ${$m(comMes)} al mes y la meta es ${$m(META_COM_MES)}.`]);
-  else if(comMes>=META_COM_MES)B.push(`Promedias ${$m(comMes)} de comisión al mes, arriba de la meta.`);
-  // 6. Opciones
-  if(r.opAct===0)A.push([2,"No tienes opciones activas en inventario",`Sin propiedades propias en el portal dependes solo de leads. Tu meta: ${META_OPC_Q} opciones por Q.`]);
-  else if(r.opAlta===0)A.push([1,"No diste de alta opciones en "+per,`Tienes ${r.opAct} activa${r.opAct===1?"":"s"}, pero ninguna nueva en el periodo.`]);
-  else if(esQ&&r.opAlta>=META_OPC_Q)B.push(`Diste de alta ${r.opAlta} opciones en el Q.`);
-  if(rk&&rk.lugar===1&&r.ing>0&&!rk.empate)B.unshift("Eres el primer lugar del equipo en ingresos del periodo.");
-  const out=A.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>({h:x[1],d:x[2],n:x[0]}));
-  if(B.length)out.push({ok:true,h:"Lo que estás haciendo bien",d:B.slice(0,3).join(" ")});
-  return out;
+
+  /* ---------- 3. Cierres del periodo y de dónde vienen ---------- */
+  if(r.cier===0)R.push(["No tienes cierres en "+per,`No has cerrado operaciones en el periodo${r.vi?`; tienes ${r.vi} visita${pl(r.vi,"","s")} que empujar a apartado`:""}.`]);
+  else if(r.v===0)Y.push(["Tus cierres no vienen de leads de TRUST",`Cerraste ${r.cier} operaci${pl(r.cier,"ón","ones")} por tu cuenta y ninguna de un lead asignado: no descuides los leads que te da TRUST.`]);
+  else if(r.cier>r.v)G.push(["Cierras por las dos vías",`${r.v} de tus ${r.cier} cierres vienen de leads de TRUST y ${r.cier-r.v} de tu propia gestión.`]);
+
+  /* ---------- 4. Consistencia en ventas (año en curso) ---------- */
+  const hoy=new Date(),y=+p.b.slice(0,4),esteAnio=y===hoy.getFullYear(),mHoy=esteAnio?hoy.getMonth():11;
+  const mias=VENTAS.filter(v=>!esCredito(v)&&vendDe(v).includes(r.n)&&v.fecha),delAnio=mias.filter(v=>+String(v.fecha).slice(0,4)===y);
+  const cnt=Array(12).fill(0),ing=Array(12).fill(0);delAnio.forEach(v=>{const i=+String(v.fecha).slice(5,7)-1;if(i>=0&&i<12){cnt[i]++;ing[i]+=comTotal(v)/vendDe(v).length}});
+  // desde qué mes cuenta: enero si ya operaba antes de este año; si no, su primer mes con leads o ventas
+  const antes=mias.some(v=>+String(v.fecha).slice(0,4)<y)||LEADS.some(l=>l.asesor===r.n&&+String(l.fecha||"").slice(0,4)<y&&String(l.fecha||"").length>=4);
+  const prim=[...LEADS.filter(l=>l.asesor===r.n&&+String(l.fecha||"").slice(0,4)===y).map(l=>+String(l.fecha).slice(5,7)-1),...delAnio.map(v=>+String(v.fecha).slice(5,7)-1)].filter(i=>i>=0);
+  const m0=antes?0:(prim.length?Math.min(...prim):mHoy);
+  const mFin=(esteAnio&&hoy.getDate()<15&&!cnt[mHoy])?mHoy-1:mHoy;        // el mes en curso solo cuenta si ya pasó el día 15 o ya tiene venta
+  const meses=[];for(let i=m0;i<=mFin;i++)meses.push(i);
+  if(meses.length>=3&&mias.length){
+    const sin=meses.filter(i=>!cnt[i]);let best=[],cur=[];meses.forEach(i=>{if(!cnt[i]){cur.push(i);if(cur.length>best.length)best=cur.slice()}else cur=[]});
+    const lista=sin.map(i=>ML[i].slice(0,3)).join(", "),hueco=best.length>=2?` Tu hueco más largo: ${best.length} meses seguidos (${ML[best[0]]} a ${ML[best[best.length-1]]}).`:"";
+    if(sin.length===0)G.push(["Vendes todos los meses",`Llevas ${meses.length} meses seguidos con al menos un cierre en ${y}.`]);
+    else if(sin.length/meses.length>=.5||best.length>=3)R.push(["Tus ventas no son constantes",`${sin.length} de tus ${meses.length} meses de ${y} se fueron sin un solo cierre (${lista}).${hueco} La meta es no dejar ningún mes en cero.`]);
+    else Y.push(["Tienes meses sin venta",`${sin.length} de tus ${meses.length} meses de ${y} ${pl(sin.length,"se fue","se fueron")} en cero (${lista}).${hueco}`]);
+    // concentración del ingreso
+    const tot=ing.reduce((a,b)=>a+b,0),iTop=ing.indexOf(Math.max(...ing)),conV=meses.filter(i=>cnt[i]).length;
+    if(tot>0&&conV>=1&&meses.length>=4&&ing[iTop]/tot>=.6)Y.push(["Tu año depende de un solo mes",`El ${Math.round(ing[iTop]/tot*100)} % de lo que generaste en ${y} salió de ${ML[iTop]}. Un mes bueno no sustituye vender parejo.`]);
+    const opTop=delAnio.slice().sort((a,b)=>comTotal(b)/vendDe(b).length-comTotal(a)/vendDe(a).length)[0];
+    if(tot>0&&delAnio.length>=2&&opTop&&(comTotal(opTop)/vendDe(opTop).length)/tot>=.5)Y.push(["Una sola operación pesa la mitad de tu año",`${esc(opTop.cliente||"Una operación")} (${ML[+String(opTop.fecha).slice(5,7)-1]}) representa el ${Math.round(comTotal(opTop)/vendDe(opTop).length/tot*100)} % de tus ingresos de ${y}. Necesitas más operaciones medianas que te den piso.`]);
+  }
+  // racha actual sin cerrar
+  if(mias.length){
+    const ult=mias.map(v=>String(v.fecha).slice(0,10)).sort().pop(),dias=Math.round((new Date(iso(hoy)+"T00:00:00")-new Date(ult+"T00:00:00"))/864e5);
+    if(esteAnio&&dias>=90)R.push(["Llevas "+dias+" días sin cerrar",`Tu último cierre fue el ${fmtD(ult)}. Más de tres meses sin operación: hay que meter a tu embudo prospectos que puedan cerrar este mes.`]);
+    else if(esteAnio&&dias>=45)Y.push(["Llevas "+dias+" días sin cerrar",`Tu último cierre fue el ${fmtD(ult)}. Que no se convierta en un segundo mes en cero.`]);
+    else if(esteAnio&&dias<=30)G.push(["Vienes de cerrar",`Tu último cierre fue hace ${dias} día${pl(dias,"","s")} (${fmtD(ult)}).`]);
+  }else if(meses.length>=3){const k=R.findIndex(x=>x[0].startsWith("No tienes cierres en"));if(k>=0)R.splice(k,1);R.push(["Todavía no tienes tu primer cierre",`Llevas ${meses.length} meses con leads y ninguna operación cerrada${r.vi?`; tienes ${r.vi} visita${pl(r.vi,"","s")} que empujar a apartado`:""}.`])}
+  // ritmo contra el trimestre anterior
+  if(esQ&&esteAnio){
+    const q=Math.floor(mHoy/3),iQ=k=>k>=0?ing[k*3]+ing[k*3+1]+ing[k*3+2]:0,act=iQ(q),ant=iQ(q-1);
+    if(q>0&&ant>0){const d=Math.round((act/ant-1)*100);
+      if(act<ant*.5)Y.push(["Tu Q va abajo del anterior",`Llevas ${$m(act)} de ingresos contra ${$m(ant)} del Q pasado (${d} %).`]);
+      else if(act>=ant*1.25)G.push(["Tu Q va arriba del anterior",`Llevas ${$m(act)} de ingresos contra ${$m(ant)} del Q pasado (+${d} %).`]);
+    }
+  }
+
+  /* ---------- 5. Ingreso y opciones ---------- */
+  if(r.cier>0&&comMes<META_COM_MES)Y.push(["Tu comisión está debajo de la meta",`Promedias ${$m(comMes)} al mes y la meta es ${$m(META_COM_MES)}.`]);
+  else if(comMes>=META_COM_MES)G.push(["Tu comisión está arriba de la meta",`Promedias ${$m(comMes)} al mes (meta ${$m(META_COM_MES)}).`]);
+  if(r.opAct===0)Y.push(["No tienes opciones activas en inventario",`Sin propiedades propias en el portal dependes solo de leads. Tu meta: ${META_OPC_Q} opciones por Q.`]);
+  else if(r.opAlta===0)Y.push(["No diste de alta opciones en "+per,`Tienes ${r.opAct} activa${pl(r.opAct,"","s")}, pero ninguna nueva en el periodo.`]);
+  else if(esQ&&r.opAlta>=META_OPC_Q)G.push(["Cumples con tus opciones",`Diste de alta ${r.opAlta} en el Q y tienes ${r.opAct} activa${pl(r.opAct,"","s")}.`]);
+
+  /* ---------- 6. Lugar en el equipo ---------- */
+  if(rk&&!rk.empate&&r.ing>0&&rk.lugar===1)G.unshift(["Eres el primer lugar del equipo",`Nadie generó más ingresos que tú en el periodo.`]);
+  else if(rk&&!rk.empate&&rk.de>=3&&rk.lugar===rk.de)Y.push(["Estás en el último lugar del equipo",`Por ingresos del periodo vas en el lugar ${rk.lugar} de ${rk.de}.`]);
+
+  const m=(L,c)=>L.map(x=>({c,h:x[0],d:x[1]}));
+  return [...m(R,"r"),...m(Y,"a"),...m(G,"v")];   // primero lo rojo, luego lo amarillo y al final lo verde
 }
 /* Lugar del asesor en el equipo por ingresos generados en el periodo (asesores activos, sin administradores). No nombra a los demás. */
 function lugarDe(r,R){
@@ -323,7 +370,7 @@ function ficha(r,p,rk){
     <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo","c2")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo","c2")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST","c2")}${vt("Ventas",$m(r.monto),"","c2")}${vt("Ingresos",$m(r.ing),"","c2")}${vt("Comisiones",r.otros?"—":$m(r.com),r.otros?"":`<b style="display:inline;font-family:inherit;font-size:13px;font-weight:600;margin:0">${$m(r.com/nMes)}</b> promedio mensual`,"g")}</div></section>
   <section class="sec"><h3>Operaciones del periodo</h3>${tabla}${extra>0.5?`<p class="nota" style="margin-top:8px">Comisiones suma además ${$m(extra)} de operaciones que no están en esta tabla: las que opcionó y cerró otro asesor, y créditos hipotecarios.</p>`:""}</section>
   <section class="sec"><h3 style="margin-bottom:12px">Ingresos generados en ${y}</h3>${chart}</section>
-  ${RC.length?`<section class="sec"><h3 style="margin-bottom:12px">Recomendaciones</h3><ul class="recs">${RC.map(x=>`<li class="${x.ok?"ok":"n"+x.n}"><i aria-hidden="true"></i><div><b>${esc(x.h)}</b><span>${esc(x.d)}</span></div></li>`).join("")}</ul></section>`:""}
+  ${RC.length?`<section class="sec"><h3 style="margin-bottom:12px">Recomendaciones</h3><ul class="recs">${RC.map(x=>`<li class="${x.c}"><i aria-hidden="true"></i><div><b>${esc(x.h)}</b><span>${x.d}</span></div></li>`).join("")}</ul></section>`:""}
   </article>`;
 }
 document.addEventListener("click",e=>{
