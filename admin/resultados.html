@@ -125,9 +125,10 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 @media screen and (max-width:820px){.recs{grid-template-columns:1fr}.tiles,.tiles.c5{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
 @media print{.op{box-shadow:none;break-inside:auto}.sec{break-inside:avoid}.tile.g,.oph,.qg.on,.bcol i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* impresión en una sola hoja carta: la clase .pm se pone justo antes de imprimir y el zoom se calcula según el alto de la ficha */
-@page{size:letter portrait;margin:10mm}
+@page{size:letter portrait;margin:0}   /* margen 0: así el navegador no imprime fecha, título ni dirección; el margen real lo pone la página */
 .pm body{background:#fff}
-.pm .wrap{width:1100px;max-width:none;margin:0 auto;padding:0}
+.pm .wrap{width:1100px;max-width:none;margin:0 auto;padding:0;min-height:0}
+.pm body{min-height:0}
 .pm .top,.pm .seg,.pm .rango,.pm .chips,.pm .ctip,.pm .noprint{display:none!important}
 .pm .op{box-shadow:none;margin:0}
 .pm .oph{padding:18px 24px}.pm .sec{padding:16px 24px}
@@ -395,13 +396,18 @@ document.addEventListener("click",e=>{
 });
 /* Una sola hoja: mide la ficha con el acomodo de impresión y la escala para que quepa en carta vertical (área útil ≈ 7.7 × 10.2 in). */
 function prepPrint(){
-  const R=document.documentElement;R.classList.add("pm");document.body.style.zoom="";
-  const w=document.querySelector(".wrap"),h=w?w.scrollHeight:0;
-  const PW=(8.5*96)-2*37.8,PH=(11*96)-2*37.8;            // carta con 10 mm de margen, en px
-  const z=Math.min(PW/1100,h?PH*.94/h:1);                 // 6 % de holgura para que nunca brinque a una segunda hoja
-  document.body.style.zoom=String(Math.max(.3,Math.floor(z*1000)/1000));
+  const R=document.documentElement,w=document.querySelector(".wrap");if(!w)return;
+  R.classList.add("pm");document.body.style.zoom="";w.style.margin="0 auto";
+  const M=24,AW=8.5*96-2*M,AH=11*96-2*M;                 // hoja carta en px, con 24 px (≈6 mm) de margen por lado
+  // Ensancha el acomodo hasta que la ficha tenga la proporción de la hoja: así llena el ancho y el alto en lugar de dejar franjas a los lados.
+  let W=1000,h=0,ok=false;
+  for(;W<=2400;W+=50){w.style.width=W+"px";h=w.scrollHeight;if(h/W<=AH/AW*.985){ok=true;break}}
+  if(!ok){W=2400;w.style.width=W+"px";h=w.scrollHeight}
+  const z=Math.floor(Math.min(AW/W,AH*.985/h)*1000)/1000;
+  document.body.style.zoom=String(z);
+  w.style.margin=(M/z)+"px auto 0";
 }
-function endPrint(){document.documentElement.classList.remove("pm");document.body.style.zoom=""}
+function endPrint(){document.documentElement.classList.remove("pm");document.body.style.zoom="";const w=document.querySelector(".wrap");if(w){w.style.width="";w.style.margin=""}}
 window.addEventListener("beforeprint",prepPrint);window.addEventListener("afterprint",endPrint);
 botones();cargar();
 </script>
