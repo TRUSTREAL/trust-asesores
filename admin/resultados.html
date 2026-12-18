@@ -159,6 +159,8 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 <script>
 const SB="https://xshhjvdmkuqesdlvczbb.supabase.co",KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P";
 let sb=null;try{sb=window.supabase.createClient(SB,KEY)}catch(e){}
+const ROLE="admin"; // admin | asesor  (la vista del asesor es este mismo archivo con ROLE="asesor": solo ve su propia ficha)
+const ME=ROLE==="asesor"?((window.AUTH&&window.AUTH.nombre)||""):"";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
@@ -181,7 +183,7 @@ function periodos(){
   };
 }
 const P=periodos();
-let CUR="ant";try{const s=localStorage.getItem("resPer");if(s&&P[s])CUR=s}catch(e){}
+let CUR=ROLE==="asesor"?"q":"ant";try{const s=localStorage.getItem("resPer");if(s&&P[s])CUR=s}catch(e){}
 let LEADS=[],VENTAS=[],APART=[],EQ=[],LISTINGS=[],REASIG=[],CITAS_R=[];
 const CITAS_DESDE="2026-11-30";   // arranque del módulo de Citas (nuevo sistema de Lead Management): antes de esa fecha no hay visitas registradas
 const MOT_PLAZO="Sin contacto en plazo";
@@ -218,6 +220,7 @@ function calc(p){
   const key=n=>{n=nombreAse(n);return (!n||/^(ex|otro)$/i.test(n))?"__otros":n};
   const get=n=>{const k=key(n);return M[k]||(M[k]={n:k==="__otros"?"Otros / ex-asesores":k,k,otros:k==="__otros",leads:0,c:0,vi:0,v:0,cier:0,monto:0,ing:0,com:0,comOpc:0,nOpc:0,opAlta:0,opAct:0,reas:0,reasPl:0,viP:0,leadsV:0,cierres:[]})};
   EQ.filter(a=>a.activo!==false&&!a.admin).forEach(a=>get(a.nombre));
+  if(ROLE==="asesor"&&ME)get(ME);
   // Marketing: solo leads de TRUST (base de leads), con su estatus actual
   LEADS.filter(l=>inR(l.fecha)).forEach(l=>{const r=get(l.asesor);r.leads++;if(String(l.fecha).slice(0,10)>=CITAS_DESDE)r.leadsV++;if(esCita(l))r.c++;if(l.venta)r.v++});
   // Visitas: las realizadas y no anuladas del módulo de Citas, por la fecha en que ocurrieron. vi = con lead de TRUST · viP = con cliente propio
@@ -255,6 +258,11 @@ function pintar(){
   const R=calc(p);window.__R=R;
   const lista=R.filter(r=>!r.otros||r.leads||r.cier).sort((a,b)=>a.otros-b.otros||a.n.localeCompare(b.n));
   const E=agregado(R,p);
+  if(ROLE==="asesor"){
+    if(!ME){$("#out").innerHTML='<div class="msg">Inicia sesión en el portal para ver tus resultados.</div>';return}
+    const F=R.find(r=>r.n===ME);
+    $("#out").innerHTML=F?ficha(F,p,lugarDe(F,R)):'<div class="msg">Sin datos.</div>';return;
+  }
   if(SEL!=="__eq"&&!lista.find(r=>r.n===SEL))SEL=lista.length?lista[0].n:"__eq";
   const chips=lista.map(r=>`<button type="button" class="chip${r.n===SEL?" on":""}" data-a="${esc(r.n)}"><span class="mini"${avStyle(r.n)}>${fotoDe(r.n)?"":r.otros?"EX":esc(r.n[0])}</span>${esc(r.n)}<i>${r.leads+r.cier?r.leads+" · "+r.cier:"—"}</i></button>`).join("")+`<button type="button" class="chip eq${SEL==="__eq"?" on":""}" data-a="__eq">Equipo</button>`;
   const F=SEL==="__eq"?E:lista.find(r=>r.n===SEL);
@@ -417,6 +425,7 @@ function prepPrint(){
 }
 function endPrint(){document.documentElement.classList.remove("pm");document.body.style.zoom="";const w=document.querySelector(".wrap");if(w){w.style.width="";w.style.margin=""}}
 window.addEventListener("beforeprint",prepPrint);window.addEventListener("afterprint",endPrint);
+if(ROLE==="asesor"){const t=document.querySelector(".top");if(t){t.querySelector(".eyebrow").textContent="Portal de asesores";t.querySelector("h1").textContent="Mis resultados";t.querySelector(".sub").textContent="Tu marketing y tus ventas del periodo.";const a=t.querySelector('a.btn');if(a)a.textContent="← Inicio"}}
 botones();cargar();
 </script>
 </body>
