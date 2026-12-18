@@ -93,7 +93,21 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .tile .s{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 .tile .pill{font-weight:600;padding:2px 10px}
 .tile.g{background:var(--green);border-color:var(--green)}.tile.g b,.tile.g .l{color:#fff}.tile.g .l{opacity:.8}.tile.g .s{color:rgba(255,255,255,.8)}
+.tile.c1{background:var(--sage);border-color:#CFDCD4}
+.tile.c2{background:var(--surface-2);border-color:var(--line)}
+.tile.c3{background:#D5E3DB;border-color:#BFD2C7}
+.tile.g2{background:var(--green-2);border-color:var(--green-2)}.tile.g2 b,.tile.g2 .l{color:#fff}.tile.g2 .l{opacity:.85}.tile.g2 .s{color:rgba(255,255,255,.85)}
+.tile.c1 .l,.tile.c2 .l,.tile.c3 .l{color:#4F5A54}.tile.c1 .s,.tile.c2 .s,.tile.c3 .s{color:#4F5A54}
+.tile.c1 .pill.ok{background:#fff}.tile.c1 .pill.lo{background:#fff}
 .sec .card{box-shadow:none;margin:14px 0 0}
+.recs{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.recs li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.recs li i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--faint)}
+.recs li.n3 i{background:var(--red)}.recs li.n2 i{background:#C98A2B}.recs li.ok i{background:var(--ok)}
+.recs li.ok{background:var(--sage);border-color:#C9D6CF}
+.recs li.n3{background:#F8E9E6;border-color:#EBCFCA}.recs li.n2,.recs li.n1{background:var(--surface-2);border-color:var(--line)}
+.recs b{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.recs span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 .chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
 .qg{border-radius:14px;padding:12px 10px 10px;border:1px solid transparent}
 .qg.on{background:var(--sage);border-color:#C9D6CF}
@@ -108,7 +122,7 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .bcol em{font-style:normal;font-size:10.5px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
 .mlab{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:4px}
 .mlab span{font-size:11px;color:var(--muted);text-align:center}
-@media screen and (max-width:820px){.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
+@media screen and (max-width:820px){.recs{grid-template-columns:1fr}.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
 @media print{.op{box-shadow:none;break-inside:auto}.sec{break-inside:avoid}.tile.g,.oph,.qg.on,.bcol i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* impresión en una sola hoja carta: la clase .pm se pone justo antes de imprimir y el zoom se calcula según el alto de la ficha */
 @page{size:letter portrait;margin:10mm}
@@ -243,6 +257,41 @@ function mesesPeriodo(p){
   if(db<finMes&&db<15)n--;
   return Math.max(1,n);
 }
+/* Recomendaciones automáticas: reglas fijas sobre los números de la ficha (sin IA). Estándares de TRUST: 100 leads al mes, visita 5 %, cierre 1 %, $50,000 de comisión mensual, 2 opciones por Q. */
+const META_LPM=100,META_COM_MES=50000,META_OPC_Q=2,MIN_LEADS_CONV=20;
+function recos(r,p,rk,nMes){
+  if(r.eq||r.otros)return [];
+  const A=[],B=[],pc=x=>{const q=x*100;return q.toFixed(q%1?1:0)+"%"},lpm=r.leads/nMes,esQ=p.k==="q",per=esQ?"el Q":"el mes";
+  const cvV=r.leads?r.vi/r.leads:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
+  // 1. Volumen de leads
+  if(lpm<META_LPM*.5)A.push([3,"Subir el volumen de leads",`Trae ${Math.round(lpm)} leads al mes contra los ${META_LPM} esperados. Con cierre de 1 % eso da para menos de una venta al mes: el faltante tiene que salir de autogeneración (base propia, referidos, redes).`]);
+  else if(lpm<META_LPM)A.push([2,"Completar los leads con autogeneración",`Trae ${Math.round(lpm)} leads al mes; le faltan ${Math.round(META_LPM-lpm)} para los ${META_LPM} esperados.`]);
+  else B.push(`Volumen de leads en meta: ${Math.round(lpm)} al mes.`);
+  // 2. Conversión a visita
+  if(r.leads>=MIN_LEADS_CONV){
+    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);A.push([cvV<ESTANDAR_VISITA/2?3:2,"Convertir más leads en visita",`Va en ${pc(cvV)} contra el estándar de 5 %. Con sus ${r.leads} leads le faltaron ${f} visita${f===1?"":"s"}: revisar velocidad de primer contacto y cadencia de seguimiento.`])}
+    else B.push(`Conversión a visita arriba del estándar: ${pc(cvV)}.`);
+    // 3. Cierre de lead
+    if(cvC<ESTANDAR_CIERRE){
+      if(cvV>=ESTANDAR_VISITA)A.push([3,"Visita bien, pero no cierra",`Lleva ${r.vi} visitas y ${r.v} cierre${r.v===1?"":"s"} de lead. El problema está después de la visita: revisar presentación de números, rentabilidad y seguimiento hasta el apartado.`]);
+      else if(r.leads>=100)A.push([2,"Cierre de lead debajo del estándar",`Va en ${pc(cvC)} contra 1 %; con ${r.leads} leads tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${Math.round(r.leads*ESTANDAR_CIERRE)===1?"":"s"}.`]);
+    }else if(r.v)B.push(`Cierre de lead arriba del estándar: ${pc(cvC)}.`);
+  }
+  // 4. De dónde vienen los cierres
+  if(r.cier>0&&r.v===0)A.push([1,"Sus cierres no vienen de leads de TRUST",`Cerró ${r.cier} operaci${r.cier===1?"ón":"ones"} por fuente propia y ninguna de lead asignado: cuidar que los leads de TRUST sí se trabajen.`]);
+  if(r.cier===0)A.push([3,"Sin cierres en "+per,`No tiene operaciones cerradas en el periodo${r.vi?`; hay ${r.vi} visita${r.vi===1?"":"s"} que empujar a apartado`:""}.`]);
+  // 5. Ingreso del asesor
+  if(r.cier>0&&comMes<META_COM_MES)A.push([2,"Comisión debajo de lo esperado",`Promedia ${$m(comMes)} al mes contra los ${$m(META_COM_MES)} esperados.`]);
+  else if(comMes>=META_COM_MES)B.push(`Comisión promedio de ${$m(comMes)} al mes, arriba de lo esperado.`);
+  // 6. Opciones
+  if(r.opAct===0)A.push([2,"Sin opciones activas en inventario",`No tiene propiedades propias en el portal: hoy depende solo de leads. Meta: ${META_OPC_Q} opciones por Q.`]);
+  else if(r.opAlta===0)A.push([1,"Sin opciones nuevas en "+per,`Tiene ${r.opAct} activa${r.opAct===1?"":"s"}, pero no dio de alta ninguna en el periodo.`]);
+  else if(esQ&&r.opAlta>=META_OPC_Q)B.push(`${r.opAlta} opciones dadas de alta en el Q.`);
+  if(rk&&rk.lugar===1&&r.ing>0&&!rk.empate)B.unshift("Primer lugar del equipo en ingresos del periodo.");
+  const out=A.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>({h:x[1],d:x[2],n:x[0]}));
+  if(B.length)out.push({ok:true,h:"Lo que va bien",d:B.slice(0,3).join(" ")});
+  return out;
+}
 /* Lugar del asesor en el equipo por ingresos generados en el periodo (asesores activos, sin administradores). No nombra a los demás. */
 function lugarDe(r,R){
   if(r.eq||r.otros)return null;
@@ -252,10 +301,11 @@ function lugarDe(r,R){
 }
 function ficha(r,p,rk){
   const cv=(n,d)=>{if(!d)return "—";const q=n/d*100;return q.toFixed(q%1?1:0)+"%"};
-  const mk=(l,n,e,es)=>`<div class="tile m"><span class="l">${l}</span><b>${n}</b><div class="s">${r.leads?`<span class="pill ${n/r.leads>=e?"ok":"lo"}">${cv(n,r.leads)}</span>de conversión · estándar ${es}`:"Sin leads en el periodo"}</div></div>`;
-  const num=(l,v,sub)=>`<div class="tile m"><span class="l">${l}</span><b>${v}</b><div class="s">${sub}</div></div>`;
+  const mk=(l,n,e,es)=>`<div class="tile m c1"><span class="l">${l}</span><b>${n}</b><div class="s">${r.leads?`<span class="pill ${n/r.leads>=e?"ok":"lo"}">${cv(n,r.leads)}</span>de conversión · estándar ${es}`:"Sin leads en el periodo"}</div></div>`;
+  const num=(l,v,sub)=>`<div class="tile m c1"><span class="l">${l}</span><b>${v}</b><div class="s">${sub}</div></div>`;
   const nMes=mesesPeriodo(p),lp=r.leads/nMes,lpm=lp%1?lp.toFixed(1):lp;
-  const vt=(l,v,sub,g)=>`<div class="tile${g?" g":""}"><span class="l">${l}</span><b>${v}</b><div class="s">${sub||"&nbsp;"}</div></div>`;
+  const RC=recos(r,p,rk,nMes);
+  const vt=(l,v,sub,g)=>`<div class="tile ${g||""}"><span class="l">${l}</span><b>${v}</b><div class="s">${sub||"&nbsp;"}</div></div>`;
   const y=+p.a.slice(0,4),qSel=Math.floor((+p.a.slice(5,7)-1)/3),IM=ingresosMes(r.eq?null:r.otros?"__otros":r.n,y),mxM=Math.max(1,...IM);
   const k$=v=>v>=1e6?"$"+(v/1e6).toFixed(v>=1e7?1:2).replace(/\.?0+$/,"")+"M":v>=1000?"$"+Math.round(v/1000)+"k":v?$m(v):"";
   const chart=`<div class="chart" role="img" aria-label="Ingresos generados por mes en ${y}, agrupados por trimestre">${[0,1,2,3].map(q=>{const ms=[0,1,2].map(i=>q*3+i),tot=ms.reduce((a,i)=>a+IM[i],0);
@@ -270,9 +320,10 @@ function ficha(r,p,rk){
   <section class="sec"><h3 style="margin-bottom:14px">Marketing</h3>
     <div class="tiles c4">${num("Leads",r.leads,"en el periodo")}${num("LPM",lpm,"leads promedio mensual · "+nMes+(nMes===1?" mes":" meses"))}${mk("Visitas",r.vi,ESTANDAR_VISITA,"5 %")}${mk("Cierres de lead",r.v,ESTANDAR_CIERRE,"1 %")}</div></section>
   <section class="sec"><h3>Ventas</h3><p class="lead">Operaciones cerradas en el periodo, vengan de donde vengan. Sin crédito hipotecario.</p>
-    <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST")}${vt("Ventas",$m(r.monto))}${vt("Ingresos",$m(r.ing),"",1)}${vt("Comisiones",r.otros?"—":$m(r.com),r.eq?"generadas por los asesores":"generadas por el asesor")}</div></section>
+    <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo","c2")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo","c2")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST","c2")}${vt("Ventas",$m(r.monto),"","c3")}${vt("Ingresos",$m(r.ing),"","g")}${vt("Comisiones",r.otros?"—":$m(r.com),r.eq?"generadas por los asesores":"generadas por el asesor","g2")}</div></section>
   <section class="sec"><h3>Operaciones del periodo</h3>${tabla}${extra>0.5?`<p class="nota" style="margin-top:8px">Comisiones suma además ${$m(extra)} de operaciones que no están en esta tabla: las que opcionó y cerró otro asesor, y créditos hipotecarios.</p>`:""}</section>
   <section class="sec"><h3 style="margin-bottom:12px">Ingresos generados en ${y}</h3>${chart}</section>
+  ${RC.length?`<section class="sec"><h3 style="margin-bottom:12px">Recomendaciones</h3><ul class="recs">${RC.map(x=>`<li class="${x.ok?"ok":"n"+x.n}"><i aria-hidden="true"></i><div><b>${esc(x.h)}</b><span>${esc(x.d)}</span></div></li>`).join("")}</ul></section>`:""}
   </article>`;
 }
 document.addEventListener("click",e=>{
