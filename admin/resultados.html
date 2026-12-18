@@ -76,6 +76,10 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .oph small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
 .oph h2{color:#fff;font-size:30px;line-height:1.15;margin:2px 0;display:block}
 .oph .who span{font-size:13px;opacity:.85}
+.oph .rk{text-align:right;border-left:1px solid rgba(255,255,255,.25);padding-left:22px}
+.oph .rk b{display:block;font-family:Lora,Georgia,serif;font-weight:500;font-size:44px;line-height:1;margin:4px 0 2px}
+.oph .rk b i{font-style:normal;font-size:18px;opacity:.85;margin-left:2px}
+.oph .rk span{font-size:12px;opacity:.85}
 .sec{padding:22px 26px;border-top:1px solid var(--line)}
 .sec:first-of-type{border-top:0}
 .sec>h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:700;margin-bottom:4px}
@@ -104,7 +108,7 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .bcol em{font-style:normal;font-size:10.5px;color:var(--muted);margin-bottom:3px;white-space:nowrap}
 .mlab{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:4px}
 .mlab span{font-size:11px;color:var(--muted);text-align:center}
-@media (max-width:820px){.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
+@media (max-width:820px){.tiles,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{grid-template-columns:repeat(2,minmax(0,1fr))}.sec{padding:18px 16px}.oph{padding:18px 16px}.oph .rk{border-left:0;padding-left:0;text-align:left;border-top:1px solid rgba(255,255,255,.25);padding-top:12px;width:100%}.oph .rk b{font-size:34px}.tile b{font-size:21px;overflow-wrap:normal;white-space:nowrap}.tile.m b{font-size:36px}.tile{padding:14px}}
 @media print{.op{box-shadow:none;break-inside:auto}.sec{break-inside:avoid}.tile.g,.oph,.qg.on,.bcol i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media print{.chips,.ctip{display:none}}
 @media (max-width:640px){.mbox .cols{grid-template-columns:1fr}.seg button{min-width:0;flex:1}}
@@ -218,7 +222,7 @@ function pintar(){
   if(SEL!=="__eq"&&!lista.find(r=>r.n===SEL))SEL=lista.length?lista[0].n:"__eq";
   const chips=lista.map(r=>`<button type="button" class="chip${r.n===SEL?" on":""}" data-a="${esc(r.n)}"><span class="mini"${avStyle(r.n)}>${fotoDe(r.n)?"":r.otros?"EX":esc(r.n[0])}</span>${esc(r.n)}<i>${r.leads+r.cier?r.leads+" · "+r.cier:"—"}</i></button>`).join("")+`<button type="button" class="chip eq${SEL==="__eq"?" on":""}" data-a="__eq">Equipo</button>`;
   const F=SEL==="__eq"?E:lista.find(r=>r.n===SEL);
-  $("#out").innerHTML=`<div class="chips noprint" aria-label="Asesor">${chips}</div><div class="ctip noprint">Leads · cierres del periodo en cada nombre</div>`+(F?ficha(F,p):'<div class="msg">Sin datos.</div>');
+  $("#out").innerHTML=`<div class="chips noprint" aria-label="Asesor">${chips}</div><div class="ctip noprint">Leads · cierres del periodo en cada nombre</div>`+(F?ficha(F,p,lugarDe(F,R)):'<div class="msg">Sin datos.</div>');
 }
 /* Meses del periodo para el LPM: cada mes completo cuenta; el mes en curso cuenta a partir del día 15. Mínimo 1 (primer mes del Q). */
 function mesesPeriodo(p){
@@ -228,7 +232,14 @@ function mesesPeriodo(p){
   if(db<finMes&&db<15)n--;
   return Math.max(1,n);
 }
-function ficha(r,p){
+/* Lugar del asesor en el equipo por ingresos generados en el periodo (asesores activos, sin administradores). No nombra a los demás. */
+function lugarDe(r,R){
+  if(r.eq||r.otros)return null;
+  const act=new Set(EQ.filter(a=>a.activo!==false&&!a.admin).map(a=>a.nombre));if(!act.has(r.n))return null;
+  const T=R.filter(x=>!x.otros&&act.has(x.n));
+  return {lugar:1+T.filter(x=>x.ing>r.ing+0.5).length,de:T.length,empate:T.filter(x=>Math.abs(x.ing-r.ing)<=0.5).length>1};
+}
+function ficha(r,p,rk){
   const cv=(n,d)=>{if(!d)return "—";const q=n/d*100;return q.toFixed(q%1?1:0)+"%"};
   const mk=(l,n,e,es)=>`<div class="tile m"><span class="l">${l}</span><b>${n}</b><div class="s">${r.leads?`<span class="pill ${n/r.leads>=e?"ok":"lo"}">${cv(n,r.leads)}</span>de conversión · estándar ${es}`:"Sin leads en el periodo"}</div></div>`;
   const num=(l,v,sub)=>`<div class="tile m"><span class="l">${l}</span><b>${v}</b><div class="s">${sub}</div></div>`;
@@ -244,7 +255,7 @@ function ficha(r,p){
   const totCom=cs.reduce((a,v)=>a+(comFila(v)||0),0),extra=r.eq||r.otros?0:r.com-totCom,th=(t,c)=>`<th${c?' class="r"':""} style="cursor:default">${t}</th>`;
   const tabla=cs.length?`<div class="card"><table class="lt"><thead><tr>${th("Fecha")}${r.eq?th("Asesor"):""}${th("Cliente")}${th("Proyecto · unidad")}${th("Inmueble")}${th("Venta",1)}${th("% com.",1)}${th("Ingreso",1)}${th("Comisión asesor",1)}</tr></thead><tbody>${cs.map(v=>{const c=comFila(v);return `<tr><td>${esc(fmtD(String(v.fecha).slice(0,10)))}</td>${r.eq?`<td>${esc(vendDe(v).join(" / ")||"—")}</td>`:""}<td style="font-weight:500;color:var(--green)">${esc(v.cliente||"—")}</td><td style="white-space:normal">${esc([v.proyecto,v.unidad].filter(Boolean).join(" · ")||"—")}${!r.eq&&v.asesor2?'<div class="nota">Venta compartida · ingreso a la mitad</div>':""}</td><td>${esc(v.inmueble||v.tipo||"—")}</td><td class="r">${$m(v.monto)}</td><td class="r">${v.comision_pct!=null&&v.comision_pct!==""?(+v.comision_pct)+" %":"—"}</td><td class="r"><b>${$m(ingFila(v))}</b></td><td class="r">${c==null?"—":$m(c)}</td></tr>`}).join("")}<tr class="tot"><td>Total</td>${r.eq?"<td></td>":""}<td></td><td></td><td></td><td class="r">${$m(cs.reduce((a,v)=>a+(+v.monto||0),0))}</td><td></td><td class="r">${$m(cs.reduce((a,v)=>a+ingFila(v),0))}</td><td class="r">${r.otros?"—":$m(totCom)}</td></tr></tbody></table></div>`:'<div class="card"><div class="msg">Sin operaciones cerradas en el periodo.</div></div>';
   return `<article class="op">
-  <header class="oph"><div class="av"${avStyle(r.n)}>${fotoDe(r.n)?"":r.eq?"★":r.otros?"EX":esc(iniciales(r.n))}</div><div class="who"><small>Ficha de resultados</small><h2>${esc(r.n)}</h2><span>${esc(p.t)} · ${esc(p.s)}</span></div></header>
+  <header class="oph"><div class="av"${avStyle(r.n)}>${fotoDe(r.n)?"":r.eq?"★":r.otros?"EX":esc(iniciales(r.n))}</div><div class="who"><small>Ficha de resultados</small><h2>${esc(r.n)}</h2><span>${esc(p.t)} · ${esc(p.s)}</span></div>${rk?`<div class="rk" title="Lugar en el equipo por ingresos generados en el periodo"><small>Ranking del equipo</small><b>${rk.lugar}<i>º de ${rk.de}</i></b><span>por ingresos del periodo${rk.empate?" · empate":""}</span></div>`:""}</header>
   <section class="sec"><h3 style="margin-bottom:14px">Marketing</h3>
     <div class="tiles c4">${num("Leads",r.leads,"en el periodo")}${num("LPM",lpm,"leads promedio mensual · "+nMes+(nMes===1?" mes":" meses"))}${mk("Visitas",r.vi,ESTANDAR_VISITA,"5 %")}${mk("Cierres de lead",r.v,ESTANDAR_CIERRE,"1 %")}</div></section>
   <section class="sec"><h3>Ventas</h3><p class="lead">Operaciones cerradas en el periodo, vengan de donde vengan. Sin crédito hipotecario.</p>
