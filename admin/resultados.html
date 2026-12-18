@@ -336,8 +336,15 @@ function recos(r,p,rk,nMes){
   if(rk&&!rk.empate&&r.ing>0&&rk.lugar===1)G.unshift(["Eres el primer lugar del equipo",`Nadie generó más ingresos que tú en el periodo.`]);
   else if(rk&&!rk.empate&&rk.de>=3&&rk.lugar===rk.de)Y.push(["Estás en el último lugar del equipo",`Por ingresos del periodo vas en el lugar ${rk.lugar} de ${rk.de}.`]);
 
-  const m=(L,c)=>L.map(x=>({c,h:x[0],d:x[1]}));
-  return [...m(R,"r"),...m(Y,"a"),...m(G,"v")];   // primero lo rojo, luego lo amarillo y al final lo verde
+  /* Máximo 10, los más relevantes: primero todo lo rojo, luego lo amarillo y al final lo verde; dentro de cada color, por peso.
+     Se reservan hasta 2 lugares para lo verde, para que la hoja nunca salga solo con pendientes. */
+  const PESO=[[/primer cierre|No tienes cierres/,10],[/días sin cerrar|no son constantes|primer lugar/,9],[/no estás cerrando|Sube tu volumen|Vendes todos los meses/,8],[/comisión está arriba|Cierras tus leads/,8],
+    [/Saca más citas|Convierte más leads|meses sin venta|Q va arriba/,7],[/Q va abajo|comisión está debajo|cierre de lead está debajo|visita arriba|volumen de leads está/,6],
+    [/solo mes|sola operación|opciones activas|Completa tus leads|citas arriba/,5],[/último lugar|no vienen de leads|Vienes de cerrar|Cumples con tus opciones/,4],[/No diste de alta|dos vías/,3]];
+  const w=t=>{const x=PESO.find(p=>p[0].test(t));return x?x[1]:5},ord=L=>L.map((x,i)=>[x,i]).sort((a,b)=>w(b[0][0])-w(a[0][0])||a[1]-b[1]).map(x=>x[0]);
+  const MAX=10,nG=Math.min(G.length,2),pend=[...ord(R).map(x=>[x,"r"]),...ord(Y).map(x=>[x,"a"])].slice(0,MAX-nG);
+  const bien=ord(G).slice(0,MAX-pend.length).map(x=>[x,"v"]);
+  return [...pend,...bien].map(([x,c])=>({c,h:x[0],d:x[1]}));
 }
 /* Lugar del asesor en el equipo por ingresos generados en el periodo (asesores activos, sin administradores). No nombra a los demás. */
 function lugarDe(r,R){
