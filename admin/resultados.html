@@ -182,7 +182,8 @@ function periodos(){
 }
 const P=periodos();
 let CUR="ant";try{const s=localStorage.getItem("resPer");if(s&&P[s])CUR=s}catch(e){}
-let LEADS=[],VENTAS=[],APART=[],EQ=[],LISTINGS=[],REASIG=[];
+let LEADS=[],VENTAS=[],APART=[],EQ=[],LISTINGS=[],REASIG=[],CITAS_R=[];
+const CITAS_DESDE="2026-11-30";   // arranque del módulo de Citas (nuevo sistema de Lead Management): antes de esa fecha no hay visitas registradas
 const MOT_PLAZO="Sin contacto en plazo";
 const partAmt=(p,base)=>p.monto!=null&&p.monto!==""?+p.monto:base*(+p.pct||0)/100;
 const vendDe=v=>[v.asesor,v.asesor2].map(x=>String(x||"").trim()).filter(Boolean);
@@ -202,6 +203,7 @@ async function cargar(){
     LEADS=l;VENTAS=v;
     try{const {data}=await sb.from("listings").select("id,asesor,estatus,apartado,created_at,enviado_en");LISTINGS=data||[]}catch(e){LISTINGS=[]}
     try{REASIG=await fetchAll("lead_reasignaciones")}catch(e){REASIG=[]}
+    try{CITAS_R=await fetchAll("citas")}catch(e){CITAS_R=[]}
     try{const {data}=await sb.from("asesores").select("*");EQ=data||[]}catch(e){EQ=[]}
     pintar();
   }catch(e){$("#out").innerHTML='<div class="msg">No se pudieron cargar los datos: '+esc(e.message||e)+'</div>'}
@@ -214,10 +216,12 @@ function calc(p){
   const inR=f=>{f=String(f||"").slice(0,10);return f>=p.a&&f<=p.b};
   const M={};
   const key=n=>{n=nombreAse(n);return (!n||/^(ex|otro)$/i.test(n))?"__otros":n};
-  const get=n=>{const k=key(n);return M[k]||(M[k]={n:k==="__otros"?"Otros / ex-asesores":k,k,otros:k==="__otros",leads:0,c:0,vi:0,v:0,cier:0,monto:0,ing:0,com:0,comOpc:0,nOpc:0,opAlta:0,opAct:0,reas:0,reasPl:0,cierres:[]})};
+  const get=n=>{const k=key(n);return M[k]||(M[k]={n:k==="__otros"?"Otros / ex-asesores":k,k,otros:k==="__otros",leads:0,c:0,vi:0,v:0,cier:0,monto:0,ing:0,com:0,comOpc:0,nOpc:0,opAlta:0,opAct:0,reas:0,reasPl:0,viP:0,leadsV:0,cierres:[]})};
   EQ.filter(a=>a.activo!==false&&!a.admin).forEach(a=>get(a.nombre));
   // Marketing: solo leads de TRUST (base de leads), con su estatus actual
-  LEADS.filter(l=>inR(l.fecha)).forEach(l=>{const r=get(l.asesor);r.leads++;if(esCita(l))r.c++;if(l.visita)r.vi++;if(l.venta)r.v++});
+  LEADS.filter(l=>inR(l.fecha)).forEach(l=>{const r=get(l.asesor);r.leads++;if(String(l.fecha).slice(0,10)>=CITAS_DESDE)r.leadsV++;if(esCita(l))r.c++;if(l.venta)r.v++});
+  // Visitas: las realizadas y no anuladas del módulo de Citas, por la fecha en que ocurrieron. vi = con lead de TRUST · viP = con cliente propio
+  CITAS_R.filter(c=>c.estatus==="realizada"&&!c.anulada&&inR(c.fecha)).forEach(c=>{const r=M[key(c.asesor)];if(!r)return;if(c.origen==="propio")r.viP++;else r.vi++});
   // Ventas: cierres del periodo, vengan de donde vengan (sin crédito hipotecario). Venta compartida: el ingreso se parte entre los dos vendedores.
   VENTAS.filter(v=>inR(v.fecha)&&!esCredito(v)).forEach(v=>{const vs=vendDe(v);(vs.length?vs:[""]).forEach(n=>{const r=get(n);r.cier++;r.monto+=+v.monto||0;r.ing+=comTotal(v)/(vs.length||1);r.cierres.push(v)})});
   // Comisiones del asesor: su parte en la dispersión guardada en cada venta (incluye lo que gana como opcionador)
@@ -240,7 +244,7 @@ const iniciales=n=>n.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()
 function agregado(R,p){
   const inR=f=>{f=String(f||"").slice(0,10);return f>=p.a&&f<=p.b};
   const E={n:"Equipo",eq:true,leads:0,c:0,vi:0,v:0,cier:0,monto:0,ing:0,com:0,comOpc:0,nOpc:0,opAlta:0,opAct:0,cierres:[]};
-  E.reas=0;E.reasPl=0;R.forEach(r=>["leads","c","vi","v","com","reas","reasPl"].forEach(k=>E[k]+=r[k]));
+  E.reas=0;E.reasPl=0;E.viP=0;E.leadsV=0;R.forEach(r=>["leads","c","vi","v","com","reas","reasPl","viP","leadsV"].forEach(k=>E[k]+=r[k]));
   E.cierres=VENTAS.filter(v=>inR(v.fecha)&&!esCredito(v));E.cier=E.cierres.length;E.cierres.forEach(v=>{E.monto+=+v.monto||0;E.ing+=comTotal(v)});
   LISTINGS.forEach(l=>{if(l.estatus==="activo")E.opAct++;if(l.estatus!=="borrador"&&inR(l.enviado_en||l.created_at))E.opAlta++});
   return E;
@@ -271,7 +275,7 @@ function recos(r,p,rk,nMes){
   const R=[],Y=[],G=[];                       // rojo = urgente · amarillo = atender · verde = lo bueno
   const pc=x=>{const q=x*100;return q.toFixed(q%1?1:0)+"%"},pl=(n,a,b)=>n===1?a:b,ML=MESES.map(m=>m.toLowerCase());
   const lpm=r.leads/nMes,esQ=p.k==="q",per=esQ?"el Q":"el mes";
-  const cvCi=r.leads?r.c/r.leads:0,cvV=r.leads?r.vi/r.leads:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
+  const cvCi=r.leads?r.c/r.leads:0,cvV=r.leadsV?r.vi/r.leadsV:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
 
   /* ---------- 1. Generación de leads ---------- */
   if(lpm<META_LPM*.5)R.push(["Sube tu volumen de leads",`Traes ${Math.round(lpm)} leads al mes y necesitas ${META_LPM}. Con cierre de 1 % eso te da para menos de una venta al mes: lo que falta lo tienes que generar tú (tu base, referidos, redes).`]);
@@ -285,10 +289,12 @@ function recos(r,p,rk,nMes){
   if(r.leads>=MIN_LEADS_CONV){
     if(cvCi<ESTANDAR_CITA){const f=Math.ceil(r.leads*ESTANDAR_CITA-r.c);(cvCi<ESTANDAR_CITA/2?R:Y).push(["Saca más citas de tus leads",`Solo ${pc(cvCi)} de tus leads llega a cita y el estándar es 10 %. Te faltaron ${f} cita${pl(f,"","s")}: el primer contacto rápido y la cadencia completa de mensajes y llamadas es donde se gana.`])}
     else G.push(["Sacas citas arriba del estándar",`${pc(cvCi)} de tus leads llega a cita (estándar 10 %).`]);
-    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);(cvV<ESTANDAR_VISITA/2?R:Y).push(["Convierte más leads en visita",`Vas en ${pc(cvV)} y el estándar es 5 %. Con tus ${r.leads} leads te faltaron ${f} visita${pl(f,"","s")}.${r.c>r.vi*2&&r.c>=4?` Tienes ${r.c} citas y solo ${r.vi} visita${pl(r.vi,"","s")}: se te están quedando en la cita sin llegar al proyecto.`:""}`])}
-    else G.push(["Conviertes a visita arriba del estándar",`Vas en ${pc(cvV)} (estándar 5 %).`]);
+    if(r.leadsV>=MIN_LEADS_CONV){
+      if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leadsV*ESTANDAR_VISITA-r.vi);(cvV<ESTANDAR_VISITA/2?R:Y).push(["Convierte más leads en visita",`Vas en ${pc(cvV)} y el estándar es 5 %. Con tus ${r.leadsV} leads te faltaron ${f} visita${pl(f,"","s")} registrada${pl(f,"","s")} en Mis citas. Visita que no registras con evidencia, no cuenta.`])}
+      else G.push(["Conviertes a visita arriba del estándar",`Vas en ${pc(cvV)} (estándar 5 %).`]);
+    }
     if(cvC<ESTANDAR_CIERRE){
-      if(cvV>=ESTANDAR_VISITA)R.push(["Visitas bien, pero no estás cerrando",`Llevas ${r.vi} visitas y ${r.v} cierre${pl(r.v,"","s")} de lead. Se te está cayendo después de la visita: trabaja la presentación de números, la rentabilidad y el seguimiento hasta el apartado.`]);
+      if(cvV>=ESTANDAR_VISITA&&r.leadsV>=MIN_LEADS_CONV)R.push(["Visitas bien, pero no estás cerrando",`Llevas ${r.vi} visitas y ${r.v} cierre${pl(r.v,"","s")} de lead. Se te está cayendo después de la visita: trabaja la presentación de números, la rentabilidad y el seguimiento hasta el apartado.`]);
       else if(r.leads>=100)Y.push(["Tu cierre de lead está debajo del estándar",`Vas en ${pc(cvC)} y el estándar es 1 %; con ${r.leads} leads te tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${pl(Math.round(r.leads*ESTANDAR_CIERRE),"","s")}.`]);
     }else if(r.v){G.push(["Cierras tus leads arriba del estándar",`Vas en ${pc(cvC)} (estándar 1 %)${r.vi?`: cierras 1 de cada ${Math.max(1,Math.round(r.vi/r.v))} visita${pl(Math.max(1,Math.round(r.vi/r.v)),"","s")}`:""}.`])}
   }
@@ -383,7 +389,7 @@ function ficha(r,p,rk){
   return `<article class="op">
   <header class="oph"><div class="av">${fotoDe(r.n)?`<img src="${esc(fotoDe(r.n).src)}" alt="" style="object-position:${fotoDe(r.n).pos}">`:r.eq?"★":r.otros?"EX":esc(iniciales(r.n))}</div><div class="who"><small>Ficha de resultados</small><h2>${esc(r.n)}</h2><span>${esc(p.t)} · ${esc(p.s)}</span></div>${rk?`<div class="rk" title="Lugar en el equipo por ingresos generados en el periodo"><small>Ranking del equipo</small><b>${rk.lugar}<i>º de ${rk.de}</i></b><span>por ingresos del periodo${rk.empate?" · empate":""}</span></div>`:""}</header>
   <section class="sec"><h3 style="margin-bottom:14px">Marketing</h3>
-    <div class="tiles c5">${num("Leads",r.leads,"en el periodo")}${num("LPM",lpm,"leads promedio mensual · "+nMes+(nMes===1?" mes":" meses"))}${mk("Visitas",r.vi,ESTANDAR_VISITA,"5 %")}${mk("Cierres de lead",r.v,ESTANDAR_CIERRE,"1 %")}<div class="tile m neg"><span class="l">Leads reasignados</span><b>${r.reas}</b><div class="s">&nbsp;</div></div></div></section>
+    <div class="tiles c5">${num("Leads",r.leads,"en el periodo")}${num("LPM",lpm,"leads promedio mensual · "+nMes+(nMes===1?" mes":" meses"))}<div class="tile m c1"><span class="l">Visitas</span><b>${r.vi}</b><div class="s">${r.leadsV?`<span class="pill ${r.vi/r.leadsV>=ESTANDAR_VISITA?"ok":"lo"}">${cv(r.vi,r.leadsV)}</span>de conversión · estándar 5 %`:"Sin leads desde el 30 nov"}${r.viP?` · +${r.viP} con cliente propio`:""}</div></div>${mk("Cierres de lead",r.v,ESTANDAR_CIERRE,"1 %")}<div class="tile m neg"><span class="l">Leads reasignados</span><b>${r.reas}</b><div class="s">&nbsp;</div></div></div></section>
   <section class="sec"><h3 style="margin-bottom:14px">Ventas</h3>
     <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo","c2")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo","c2")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST","c2")}${vt("Ventas",$m(r.monto),"","c2")}${vt("Ingresos",$m(r.ing),"","c2")}${vt("Comisiones",r.otros?"—":$m(r.com),r.otros?"":`<b style="display:inline;font-family:inherit;font-size:13px;font-weight:600;margin:0">${$m(r.com/nMes)}</b> promedio mensual`,"g")}</div></section>
   <section class="sec"><h3>Operaciones del periodo</h3>${tabla}${extra>0.5?`<p class="nota" style="margin-top:8px">Comisiones suma además ${$m(extra)} de operaciones que no están en esta tabla: las que opcionó y cerró otro asesor, y créditos hipotecarios.</p>`:""}</section>
