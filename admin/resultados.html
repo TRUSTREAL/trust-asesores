@@ -264,32 +264,32 @@ function recos(r,p,rk,nMes){
   const A=[],B=[],pc=x=>{const q=x*100;return q.toFixed(q%1?1:0)+"%"},lpm=r.leads/nMes,esQ=p.k==="q",per=esQ?"el Q":"el mes";
   const cvV=r.leads?r.vi/r.leads:0,cvC=r.leads?r.v/r.leads:0,comMes=r.com/nMes;
   // 1. Volumen de leads
-  if(lpm<META_LPM*.5)A.push([3,"Subir el volumen de leads",`Trae ${Math.round(lpm)} leads al mes contra los ${META_LPM} esperados. Con cierre de 1 % eso da para menos de una venta al mes: el faltante tiene que salir de autogeneración (base propia, referidos, redes).`]);
-  else if(lpm<META_LPM)A.push([2,"Completar los leads con autogeneración",`Trae ${Math.round(lpm)} leads al mes; le faltan ${Math.round(META_LPM-lpm)} para los ${META_LPM} esperados.`]);
-  else B.push(`Volumen de leads en meta: ${Math.round(lpm)} al mes.`);
+  if(lpm<META_LPM*.5)A.push([3,"Sube tu volumen de leads",`Traes ${Math.round(lpm)} leads al mes y necesitas ${META_LPM}. Con cierre de 1 % eso te da para menos de una venta al mes: lo que falta lo tienes que generar tú (tu base, referidos, redes).`]);
+  else if(lpm<META_LPM)A.push([2,"Completa tus leads con autogeneración",`Traes ${Math.round(lpm)} leads al mes; te faltan ${Math.round(META_LPM-lpm)} para llegar a los ${META_LPM}.`]);
+  else B.push(`Tu volumen de leads está en meta: ${Math.round(lpm)} al mes.`);
   // 2. Conversión a visita
   if(r.leads>=MIN_LEADS_CONV){
-    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);A.push([cvV<ESTANDAR_VISITA/2?3:2,"Convertir más leads en visita",`Va en ${pc(cvV)} contra el estándar de 5 %. Con sus ${r.leads} leads le faltaron ${f} visita${f===1?"":"s"}: revisar velocidad de primer contacto y cadencia de seguimiento.`])}
-    else B.push(`Conversión a visita arriba del estándar: ${pc(cvV)}.`);
+    if(cvV<ESTANDAR_VISITA){const f=Math.ceil(r.leads*ESTANDAR_VISITA-r.vi);A.push([cvV<ESTANDAR_VISITA/2?3:2,"Convierte más leads en visita",`Vas en ${pc(cvV)} y el estándar es 5 %. Con tus ${r.leads} leads te faltaron ${f} visita${f===1?"":"s"}: contacta más rápido al lead nuevo y no sueltes el seguimiento.`])}
+    else B.push(`Conviertes a visita arriba del estándar: ${pc(cvV)}.`);
     // 3. Cierre de lead
     if(cvC<ESTANDAR_CIERRE){
-      if(cvV>=ESTANDAR_VISITA)A.push([3,"Visita bien, pero no cierra",`Lleva ${r.vi} visitas y ${r.v} cierre${r.v===1?"":"s"} de lead. El problema está después de la visita: revisar presentación de números, rentabilidad y seguimiento hasta el apartado.`]);
-      else if(r.leads>=100)A.push([2,"Cierre de lead debajo del estándar",`Va en ${pc(cvC)} contra 1 %; con ${r.leads} leads tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${Math.round(r.leads*ESTANDAR_CIERRE)===1?"":"s"}.`]);
-    }else if(r.v)B.push(`Cierre de lead arriba del estándar: ${pc(cvC)}.`);
+      if(cvV>=ESTANDAR_VISITA)A.push([3,"Visitas bien, pero no estás cerrando",`Llevas ${r.vi} visitas y ${r.v} cierre${r.v===1?"":"s"} de lead. Se te está cayendo después de la visita: trabaja la presentación de números, la rentabilidad y el seguimiento hasta el apartado.`]);
+      else if(r.leads>=100)A.push([2,"Tu cierre de lead está debajo del estándar",`Vas en ${pc(cvC)} y el estándar es 1 %; con ${r.leads} leads te tocaba al menos ${Math.round(r.leads*ESTANDAR_CIERRE)} cierre${Math.round(r.leads*ESTANDAR_CIERRE)===1?"":"s"}.`]);
+    }else if(r.v)B.push(`Cierras tus leads arriba del estándar: ${pc(cvC)}.`);
   }
   // 4. De dónde vienen los cierres
-  if(r.cier>0&&r.v===0)A.push([1,"Sus cierres no vienen de leads de TRUST",`Cerró ${r.cier} operaci${r.cier===1?"ón":"ones"} por fuente propia y ninguna de lead asignado: cuidar que los leads de TRUST sí se trabajen.`]);
-  if(r.cier===0)A.push([3,"Sin cierres en "+per,`No tiene operaciones cerradas en el periodo${r.vi?`; hay ${r.vi} visita${r.vi===1?"":"s"} que empujar a apartado`:""}.`]);
+  if(r.cier>0&&r.v===0)A.push([1,"Tus cierres no vienen de leads de TRUST",`Cerraste ${r.cier} operaci${r.cier===1?"ón":"ones"} por tu cuenta y ninguna de un lead asignado: no descuides los leads que te da TRUST.`]);
+  if(r.cier===0)A.push([3,"No tienes cierres en "+per,`No has cerrado operaciones en el periodo${r.vi?`; tienes ${r.vi} visita${r.vi===1?"":"s"} que empujar a apartado`:""}.`]);
   // 5. Ingreso del asesor
-  if(r.cier>0&&comMes<META_COM_MES)A.push([2,"Comisión debajo de lo esperado",`Promedia ${$m(comMes)} al mes contra los ${$m(META_COM_MES)} esperados.`]);
-  else if(comMes>=META_COM_MES)B.push(`Comisión promedio de ${$m(comMes)} al mes, arriba de lo esperado.`);
+  if(r.cier>0&&comMes<META_COM_MES)A.push([2,"Tu comisión está debajo de la meta",`Promedias ${$m(comMes)} al mes y la meta es ${$m(META_COM_MES)}.`]);
+  else if(comMes>=META_COM_MES)B.push(`Promedias ${$m(comMes)} de comisión al mes, arriba de la meta.`);
   // 6. Opciones
-  if(r.opAct===0)A.push([2,"Sin opciones activas en inventario",`No tiene propiedades propias en el portal: hoy depende solo de leads. Meta: ${META_OPC_Q} opciones por Q.`]);
-  else if(r.opAlta===0)A.push([1,"Sin opciones nuevas en "+per,`Tiene ${r.opAct} activa${r.opAct===1?"":"s"}, pero no dio de alta ninguna en el periodo.`]);
-  else if(esQ&&r.opAlta>=META_OPC_Q)B.push(`${r.opAlta} opciones dadas de alta en el Q.`);
-  if(rk&&rk.lugar===1&&r.ing>0&&!rk.empate)B.unshift("Primer lugar del equipo en ingresos del periodo.");
+  if(r.opAct===0)A.push([2,"No tienes opciones activas en inventario",`Sin propiedades propias en el portal dependes solo de leads. Tu meta: ${META_OPC_Q} opciones por Q.`]);
+  else if(r.opAlta===0)A.push([1,"No diste de alta opciones en "+per,`Tienes ${r.opAct} activa${r.opAct===1?"":"s"}, pero ninguna nueva en el periodo.`]);
+  else if(esQ&&r.opAlta>=META_OPC_Q)B.push(`Diste de alta ${r.opAlta} opciones en el Q.`);
+  if(rk&&rk.lugar===1&&r.ing>0&&!rk.empate)B.unshift("Eres el primer lugar del equipo en ingresos del periodo.");
   const out=A.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>({h:x[1],d:x[2],n:x[0]}));
-  if(B.length)out.push({ok:true,h:"Lo que va bien",d:B.slice(0,3).join(" ")});
+  if(B.length)out.push({ok:true,h:"Lo que estás haciendo bien",d:B.slice(0,3).join(" ")});
   return out;
 }
 /* Lugar del asesor en el equipo por ingresos generados en el periodo (asesores activos, sin administradores). No nombra a los demás. */
