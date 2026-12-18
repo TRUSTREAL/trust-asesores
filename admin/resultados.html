@@ -94,7 +94,7 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 .tile .pill{font-weight:600;padding:2px 10px}
 .tile.g{background:var(--green);border-color:var(--green)}.tile.g b,.tile.g .l{color:#fff}.tile.g .l{opacity:.8}.tile.g .s{color:rgba(255,255,255,.8)}
 .tile.c1{background:var(--sage);border-color:#CFDCD4}
-.tile.c2{background:var(--surface-2);border-color:var(--line)}
+.tile.c2{background:#E5E5E6;border-color:#D4D5D6}   /* gris del brand system (#97999B aclarado) */
 .tile.c3{background:#D5E3DB;border-color:#BFD2C7}
 .tile.g2{background:var(--green-2);border-color:var(--green-2)}.tile.g2 b,.tile.g2 .l{color:#fff}.tile.g2 .l{opacity:.85}.tile.g2 .s{color:rgba(255,255,255,.85)}
 .tile.c1 .l,.tile.c2 .l,.tile.c3 .l{color:#4F5A54}.tile.c1 .s,.tile.c2 .s,.tile.c3 .s{color:#4F5A54}
@@ -320,7 +320,7 @@ function ficha(r,p,rk){
   <section class="sec"><h3 style="margin-bottom:14px">Marketing</h3>
     <div class="tiles c4">${num("Leads",r.leads,"en el periodo")}${num("LPM",lpm,"leads promedio mensual · "+nMes+(nMes===1?" mes":" meses"))}${mk("Visitas",r.vi,ESTANDAR_VISITA,"5 %")}${mk("Cierres de lead",r.v,ESTANDAR_CIERRE,"1 %")}</div></section>
   <section class="sec"><h3>Ventas</h3><p class="lead">Operaciones cerradas en el periodo, vengan de donde vengan. Sin crédito hipotecario.</p>
-    <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo","c2")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo","c2")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST","c2")}${vt("Ventas",$m(r.monto),"","c3")}${vt("Ingresos",$m(r.ing),"","g")}${vt("Comisiones",r.otros?"—":$m(r.com),r.otros?"":`<b style="display:inline;font-family:inherit;font-size:13px;font-weight:600;margin:0">${$m(r.com/nMes)}</b> promedio mensual`,"g2")}</div></section>
+    <div class="tiles">${vt("Cierres",r.cier,"operaciones en el periodo","c2")}${vt("Opciones",r.opAlta,"dadas de alta en el periodo","c2")}${vt("Opciones activas",r.opAct,"hoy en el inventario TRUST","c2")}${vt("Ventas",$m(r.monto),"","c2")}${vt("Ingresos",$m(r.ing),"","c2")}${vt("Comisiones",r.otros?"—":$m(r.com),r.otros?"":`<b style="display:inline;font-family:inherit;font-size:13px;font-weight:600;margin:0">${$m(r.com/nMes)}</b> promedio mensual`,"g")}</div></section>
   <section class="sec"><h3>Operaciones del periodo</h3>${tabla}${extra>0.5?`<p class="nota" style="margin-top:8px">Comisiones suma además ${$m(extra)} de operaciones que no están en esta tabla: las que opcionó y cerró otro asesor, y créditos hipotecarios.</p>`:""}</section>
   <section class="sec"><h3 style="margin-bottom:12px">Ingresos generados en ${y}</h3>${chart}</section>
   ${RC.length?`<section class="sec"><h3 style="margin-bottom:12px">Recomendaciones</h3><ul class="recs">${RC.map(x=>`<li class="${x.ok?"ok":"n"+x.n}"><i aria-hidden="true"></i><div><b>${esc(x.h)}</b><span>${esc(x.d)}</span></div></li>`).join("")}</ul></section>`:""}
