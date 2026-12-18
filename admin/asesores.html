@@ -532,14 +532,16 @@ async function pintarFicha(){
     const r=semR(),hoy=new Date(),mes0=new Date(hoy.getFullYear(),hoy.getMonth(),1),d0=hIso(r.ini),d1=hIso(new Date(r.fin.getTime()-864e5));
     const rAnt={ini:new Date(r.ini.getTime()-7*864e5),fin:new Date(r.ini)};
     const q=async(f,def)=>{try{const x=await f();return x&&x.error?def:(x&&"data" in x?x.data:x)}catch(e){return def}};
-    const [T,TA,C,est,asg,leads,reasAll]=await Promise.all([
+    const [T,TA,C,est,asg,leads,reasAll,lst]=await Promise.all([
       q(()=>HORAS.turnos(r,n),[]),q(()=>HORAS.turnos(rAnt,n),[]),
       q(()=>CITAS.listar({desde:"2026-11-23",hasta:hIso(hoy)>d1?hIso(hoy):d1,asesor:n}),[]),
       q(()=>sb.from("fila_estado").select("*").eq("asesor",n).maybeSingle(),null),
       q(()=>sb.from("fila_asignaciones").select("*").eq("asesor",n).gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(500),[]),
       q(()=>sb.from("leads").select("*").eq("asesor",n).order("fecha",{ascending:false}).limit(2000),[]),
-      q(()=>sb.from("lead_reasignaciones").select("*").eq("de_asesor",n).gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(500),[])]);
+      q(()=>sb.from("lead_reasignaciones").select("*").eq("de_asesor",n).gte("created_at",REASIG_DESDE.toISOString()).order("created_at",{ascending:false}).limit(500),[]),
+      q(()=>sb.from("listings").select("id,estatus,apartado").eq("asesor",n),[])]);
     if(seq!==FSEQ)return;
+    const opAct=lst.filter(l=>l.estatus==="activo"),opApt=opAct.filter(l=>l.apartado===true).length;   // opciones (listings) activas del asesor en el inventario TRUST
     const enSem=t=>{const x=new Date(t);return x>=r.ini&&x<r.fin};
     const H=HORAS.resumen(T,C,r,Date.now()),HA=rAnt.ini>=new Date(2026,10,30)?HORAS.resumen(TA,C,rAnt,Date.now()):null;
     const cVal=C.filter(c=>c.estatus==="realizada"&&!c.anulada),cSem=cVal.filter(c=>String(c.fecha).slice(0,10)>=d0&&String(c.fecha).slice(0,10)<=d1),cTot=cVal.filter(c=>String(c.fecha).slice(0,10)>="2026-11-30");
@@ -570,6 +572,7 @@ async function pintarFicha(){
       ${kpi(venc.length,"vencidos sin contacto hoy",venc.length?"mal":"ok")}
       ${kpi(rPlSem.length,"reasignados por no contactar",rPlSem.length?"mal":"ok",rPl.length+" desde el 30 nov")}
       ${kpi(act.length,"leads activos","",ventas+" ventas registradas")}
+      ${kpi(opAct.length,"opciones activas en inventario TRUST","",opApt?opApt+" en apartado":"")}
     </div>
     <div class="cols">
      <section><h3>Horas</h3>
