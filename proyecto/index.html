@@ -31,11 +31,10 @@ section{padding:32px 20px 8px;scroll-margin-top:66px}
 .hero .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(36,26,22,.5) 0,rgba(36,26,22,0) 26%,rgba(36,26,22,.1) 48%,rgba(36,26,22,.93) 100%)}
 .hero .top{position:absolute;left:20px;right:20px;top:calc(18px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}
 .hero .top img{height:22px;filter:brightness(0) invert(1)}
+.hero .tags{display:flex;gap:6px}
 .hero .tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:5px 12px;background:rgba(36,26,22,.25)}
 .hero .bt{position:absolute;left:20px;right:20px;bottom:26px;display:flex;flex-direction:column;gap:10px}
-.hero .ey{color:#EAD9D1;font-weight:500}
 .hero h1{margin:0;font-family:Lora,serif;font-weight:400;font-size:62px;line-height:1}
-.hero p{margin:0;font-size:15px;color:rgba(255,255,255,.9);max-width:310px}
 .play{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;margin-top:4px;background:#fff;color:var(--d);border:0;border-radius:999px;padding:8px 18px 8px 8px;font:600 13.5px Poppins,sans-serif;cursor:pointer;min-height:46px}
 .play i{width:30px;height:30px;border-radius:50%;background:var(--d);display:grid;place-items:center}
 .stats{display:flex;gap:8px;margin-top:8px}
@@ -56,6 +55,9 @@ figure{margin:0;position:relative;border-radius:20px;overflow:hidden;background:
 figure img{width:100%;height:100%;object-fit:cover}
 figcaption{position:absolute;left:12px;bottom:12px;background:rgba(36,26,22,.78);color:#fff;font-size:11.5px;border-radius:999px;padding:5px 12px}
 .gal figure{width:300px;height:380px}
+.desl{display:flex;align-items:center;gap:8px}.desl svg{color:var(--t);animation:desl 1.6s ease-in-out infinite}
+@keyframes desl{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){.desl svg{animation:none}}
 /* departamentos */
 .dep{width:272px;background:#fff;border:1px solid var(--l);border-radius:20px;overflow:hidden}
 .dep>img{width:100%;height:260px;object-fit:contain;background:#fff;padding:8px;border-bottom:1px solid var(--l)}
@@ -90,7 +92,7 @@ figcaption{position:absolute;left:12px;bottom:12px;background:rgba(36,26,22,.78)
 .fin img{height:20px;margin:30px auto 0;filter:brightness(0) invert(1);opacity:.9}
 .fin small{display:block;margin-top:14px;font-size:11px;line-height:1.5;color:rgba(255,255,255,.75)}
 .bar{position:sticky;bottom:0;z-index:6;display:flex;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(239,238,230,.97);border-top:1px solid var(--l)}
-.bar .btn{padding:13px 8px;font-size:13.5px}.bar .btn:first-child{flex:1}.bar .btn.pri{flex:1.5}
+.bar .btn{padding:14px 8px;font-size:14px}
 /* video */
 .vid{position:fixed;inset:0;z-index:20;background:rgba(20,14,12,.95);display:flex;flex-direction:column;justify-content:center;padding:20px}
 .vid[hidden]{display:none}
@@ -182,15 +184,16 @@ async function iniciar(){
   const am=(X.amenidades||["p4_hero","p4_1","p4_2","p4_3"]).filter(k=>img(k));
   const fig=(k,cls)=>`<figure class="${cls||""}"><img loading="lazy" src="${esc(img(k))}" alt="${esc(et(k))}" style="${pos(k)}">${et(k)?`<figcaption>${esc(et(k))}</figcaption>`:""}</figure>`;
   const zona=p.zona||p.ubicacion||"";
+  const prod=X.producto||(/oficina/i.test(p.giro||"")||esRenta?"Oficinas":/local/i.test(p.giro||"")?"Locales":/casa/i.test(p.giro||"")?"Casas":"Departamentos");
   const pol=(p.politicas||[]).filter(x=>x&&x.nombre&&(x.eng_tipo||"pct")==="pct"&&(x.men_tipo||"pct")==="pct");
   const OB=[["Excavación","excavacion"],["Sótanos","sotanos"],["Estructura","estructura"],["Acabados","acabados"],["Escrituración","escrituracion"]];
   const fo=ob&&ob.updated_at?new Date(ob.updated_at):null;
 
   $("#pg").innerHTML=`
   <header class="hero">${img("portada")?`<img class="bg" src="${esc(img("portada"))}" alt="${esc(p.nombre)}" style="${X.local?"object-position:20% 50%":pos("portada")}">`:""}<div class="gr"></div>
-    <div class="top"><img src="img/logo.png" alt="TRUST realtor"><span class="tag">${esRenta?"En renta":sinObra?"Entrega inmediata":"Preventa"}</span></div>
-    <div class="bt"><span class="ey">${esRenta?"Oficinas":"Departamentos"}${zona?" · "+esc(zona):""}${X.ciudad?", "+esc(X.ciudad):""}</span>
-      <h1>${esc(p.nombre)}</h1>${X.frase?`<p>${esc(X.frase)}</p>`:""}
+    <div class="top"><img src="img/logo.png" alt="TRUST realtor"><span class="tags"><span class="tag">${esc(prod)}</span><span class="tag">${esRenta?"En renta":sinObra?"Entrega inmediata":"Preventa"}</span></span></div>
+    <div class="bt">
+      <h1>${esc(p.nombre)}</h1>
       ${vid?`<button class="play" data-video><i style="color:#fff">${PLAY}</i>Ver video</button>`:""}
       <div class="stats">${desde?`<div><b>$${(desde/1e6).toFixed(2)} M</b>desde</div>`:""}${recs.length&&!esRenta?`<div><b>${esc(recs.length>1?recs[0]+" y "+recs[recs.length-1]:recs[0])}</b>${recs.length===1&&recs[0]==="1"?"recámara":"recámaras"}</div>`:""}<div><b>${disp.length}</b>disponibles</div></div>
     </div></header>
@@ -202,7 +205,7 @@ async function iniciar(){
   ${GAL.length?`<section id="galeria" class="full" style="padding-top:30px"><div class="in"><div class="ey">Galería</div><h2>Así se ve ${esc(p.nombre)}.</h2></div>
     ${GAL.length>1?`<div class="hs tabs" style="padding-bottom:14px">${GAL.map((g,i)=>`<button data-gal="${i}" class="${i?"":"on"}">${g[0]}</button>`).join("")}</div>`:""}
     ${GAL.map((g,i)=>`<div class="hs gal" data-galp="${i}" ${i?"hidden":""}>${g[1].map(k=>fig(k)).join("")}</div>`).join("")}
-    <div class="in note" style="padding-top:10px">Desliza para ver más</div></section>`:""}
+    <div class="in note desl" style="padding-top:10px">Desliza para ver más <svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h23M19 1l5 5-5 5"/></svg></div></section>`:""}
   ${tipos.length?`<section id="deptos" class="full" style="padding-top:30px"><div class="in"><div class="ey">${esRenta?"Oficinas":"Departamentos"}</div><h2>${disp.length} ${esRenta?"oficinas":"departamentos"} disponibles.</h2></div>
     <div class="hs">${tipos.map(t=>{const pl=X.plantas&&X.plantas[t.t];return `<article class="dep">${pl?`<img loading="lazy" src="img/${esc(p.id)}/${esc(pl)}" alt="Planta ${esc(t.t)}">`:""}
       <div class="b"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>${esc(t.t)}</h3><span class="pill">${t.n===1?"Única":t.n+" disponibles"}</span></div>
@@ -220,15 +223,14 @@ async function iniciar(){
   ${pol.length&&!esRenta?`<section id="pago"><div class="ey">Forma de pago</div><h2 style="margin-bottom:6px">Aparta con $5,000 reembolsables.</h2><p class="note" style="margin:0 0 14px;font-size:13px">Elige el plan que te acomode. Entre más enganche, mayor descuento.</p>
     <div style="display:flex;flex-direction:column;gap:10px">${pol.map(x=>{const e=+x.eng||0,m=+x.men||0,r=Math.max(0,100-e-m);return `<div class="plan"><div class="h"><h3>${esc(x.nombre)}</h3>${+x.desc?`<span class="ds">${+x.desc}% de descuento</span>`:'<span class="note">Precio de lista</span>'}</div>
       <div class="br"><div style="width:${e}%;background:var(--d)"></div><div style="width:${m}%;background:var(--t)"></div><div style="width:${r}%;background:#C9B7AE"></div></div>
-      <div class="lg"><span><b>${e}%</b> enganche</span>${m?`<span><b>${m}%</b> en ${+x.meses||0} meses</span>`:""}${r?`<span><b>${r}%</b> a la entrega</span>`:""}</div></div>`}).join("")}</div>
-    <a class="btn pri" style="margin-top:14px" href="${wa(hola+"quiero una cotización.")}" target="_blank" rel="noopener">Pedir mi cotización</a></section>`:""}
+      <div class="lg"><span><b>${e}%</b> enganche</span>${m?`<span><b>${m}%</b> en ${+x.meses||0} meses</span>`:""}${r?`<span><b>${r}%</b> a la entrega</span>`:""}</div></div>`}).join("")}</div></section>`:""}
   ${ob&&!sinObra?`<section id="obra"><div class="ey">Avance de obra</div><h2 style="margin-bottom:4px">Ya está en construcción.</h2>${fo?`<p class="note" style="margin:0 0 16px;font-size:12.5px">Actualizado el ${fo.getDate()} de ${MES[fo.getMonth()]} de ${fo.getFullYear()}</p>`:""}
     ${OB.map(o=>{const v=Math.max(0,Math.min(100,+ob[o[1]]||0));return `<div class="ob"><div><span>${o[0]}</span><b>${v}%</b></div><div class="tr"><i style="width:${v}%"></i></div></div>`}).join("")}
     ${p.desarrollador?`<p class="note" style="margin:0">Desarrolla ${esc(p.desarrollador)}.</p>`:""}</section>`:""}
   <div class="fin" id="contacto"><h2>¿Te lo enseño en persona?</h2><p>Agenda una visita o una videollamada${as?" con "+esc(nomAs):""}.</p>
     <a class="btn" href="${wa(hola+"me gustaría agendar una visita.")}" target="_blank" rel="noopener">Agendar visita por WhatsApp</a>
     <img src="img/logo.png" alt="TRUST realtor"><small>Precios y disponibilidad sujetos a cambio sin previo aviso y a confirmación. Las imágenes son ilustrativas. Comercializa TRUST realtor® · Promotora de Inmuebles TRUST, S.A. de C.V.</small></div>
-  <div class="bar"><a class="btn" href="${wa(hola+"quiero una cotización.")}" target="_blank" rel="noopener">Cotización</a><a class="btn pri" href="${wa(hola+"me gustaría más información.")}" target="_blank" rel="noopener">WhatsApp${as?" con mi asesor":""}</a></div>`;
+  <div class="bar"><a class="btn pri" href="${wa(hola+"quiero una cotización.")}" target="_blank" rel="noopener">Cotización</a></div>`;
 
   document.addEventListener("click",e=>{
     const g=e.target.closest("[data-gal]");
