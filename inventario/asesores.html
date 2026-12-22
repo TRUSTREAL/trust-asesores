@@ -834,7 +834,7 @@ function ligaStats(p){
 function compartirLiga(p){
   if(!p)return;
   const yo=(window.AUTH&&window.AUTH.nombre)||"";
-  const url=location.origin+"/proyecto/?p="+encodeURIComponent(p.id)+(yo?"&a="+encodeURIComponent(yo):"");
+  const url=location.origin+"/"+encodeURIComponent(p.id)+"/"+(yo?"?a="+encodeURIComponent(yo):"");
   if(sb)sb.from("proyecto_ligas").insert({proyecto_id:p.id,asesor:yo,tipo:"compartida"}).then(()=>{delete LIGA_ST[p.id];ligaStats(p)},()=>{});
   const ok=()=>{const b=document.getElementById("btn-liga");if(!b)return;b.textContent="✓ Liga copiada";setTimeout(()=>{const x=document.getElementById("btn-liga");if(x)x.textContent="⧉ Micrositio"},2000)};
   const man=()=>prompt("Copia la liga:",url);
