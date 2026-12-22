@@ -217,7 +217,7 @@ async function iniciar(){
   ${am.length?`<section id="amenidades" class="am"><div class="ey">Amenidades</div><h2 style="margin-bottom:16px">${esc(T.p4_titulo||"Más allá de tu puerta.")}</h2>
     ${fig(am[0],"h")}${am.length>2?`<div class="g2">${fig(am[1])}${fig(am[2])}</div>`:am[1]?fig(am[1],"w"):""}${am[3]?fig(am[3],"w"):""}</section>`:""}
   ${X.direccion?`<section id="ubicacion"><div class="ey">Ubicación</div><h2 style="margin-bottom:6px">${esc(zona||"Ubicación")}.</h2><p class="note" style="margin:0 0 14px;font-size:13.5px">${esc(X.direccion)}</p>
-    <iframe class="map" loading="lazy" title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(X.direccion)}&z=15&output=embed"></iframe>
+    <iframe class="map" loading="lazy" title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(X.direccion)}&z=16&t=h&output=embed"></iframe>
     <div style="margin-top:12px">${(X.poi||[]).map(x=>`<div class="poi"><span>${esc(x[0])}</span><b>${x[1]} min</b></div>`).join("")}</div>
     ${X.maps?`<a class="btn" style="margin-top:14px" href="${esc(X.maps)}" target="_blank" rel="noopener">Abrir en Google Maps</a>`:""}</section>`:""}
   ${pol.length&&!esRenta?`<section id="pago"><div class="ey">Forma de pago</div><h2 style="margin-bottom:6px">Aparta con $5,000 reembolsables.</h2><p class="note" style="margin:0 0 14px;font-size:13px">Elige el plan que te acomode. Entre más enganche, mayor descuento.</p>
