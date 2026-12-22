@@ -708,7 +708,7 @@ function renderMain(){
     <div class="phead">
       <div class="left">${pickerHTML()}
         <div class="meta">${meta||`<span>Sin datos generales</span>`}</div></div>
-      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
+      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}${PAGINA_PROSPECTO.indexOf(p.id)>=0?`<button class="btn primary" id="btn-liga" title="Liga de la página del proyecto con tu nombre y tu WhatsApp, para mandarla a tu prospecto">↗ Compartir con prospecto</button>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
     </div>
     ${seg}
     ${vista==="precios"?(VENTAS?"":tiles)+table+(p.notas?`<div class="notes"><span class="eyebrow">Notas</span><p>${esc(p.notas)}</p></div>`:""):vista==="politica"?pol:vista==="ventas"?ventasHTML(p):vista==="cotizacion"?czHTML(p):vista==="renders"?rendHTML(p):vista==="video"?videoHTML(p):vista==="obra"?obraHTML(p):vista==="edificio"?edificioHTML(p):docsHTML(p)}`;
@@ -781,6 +781,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.vdel!==undefined&&!READONLY){const p=S.projects.find(p=>p.id===S.sel);if(!confirm("¿Quitar este video del proyecto?"))return;p.videos=(p.videos||[]).filter((_,i)=>i!==+t.dataset.vdel);saveVideos(p);return}
   if(t.id==="v-add"&&!READONLY){const p=S.projects.find(p=>p.id===S.sel);const u=$("#v-url").value.trim(),ti=$("#v-tit").value.trim();if(!ytId(u)){alert("Pega una liga de YouTube válida (youtu.be/… o youtube.com/watch?v=…).");return}p.videos=(Array.isArray(p.videos)?p.videos:[]).concat([{url:u,titulo:ti}]);saveVideos(p);return}
   if(t.classList.contains("del-doc")){e.preventDefault();deleteDoc(S.sel,t.dataset.name);return}
+  if(t.id==="btn-liga")return compartirLiga(S.projects.find(p=>p.id===S.sel));
   if(t.id==="btn-pdf")return listaPDF(S.projects.find(p=>p.id===S.sel));
   if(t.id==="btn-pol-pdf")return politicasPDF(S.projects.find(p=>p.id===S.sel));
   if(READONLY)return;
@@ -850,6 +851,17 @@ function edPDF(p){
   const nDisp=all.filter(u=>EDST(u.estatus)==="disponible"&&pass(u)).length;
   const fl=[ED.filt?(ED.filt==="Est"?"Estudio":ED.filt):"",ED.disp?"solo disponibles":""].filter(Boolean).join(" · ");
   return {html:h+leg,nDisp,fl};
+}
+/* Página pública del proyecto para prospectos (/proyecto/). Solo los proyectos que ya la tienen lista. */
+var PAGINA_PROSPECTO=["lazaro"];
+function compartirLiga(p){
+  if(!p)return;
+  const yo=(window.AUTH&&window.AUTH.nombre)||"";
+  const url=location.origin+"/proyecto/?p="+encodeURIComponent(p.id)+(yo?"&a="+encodeURIComponent(yo):"");
+  const txt="Te comparto "+p.nombre+": fotos, departamentos disponibles, precios y forma de pago.";
+  if(navigator.share){navigator.share({title:p.nombre,text:txt,url:url}).catch(()=>{});return}
+  const ok=()=>alert("Liga copiada. Pégala en el WhatsApp de tu prospecto:\n\n"+url);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(ok,()=>prompt("Copia la liga:",url));else prompt("Copia la liga:",url);
 }
 function listaPDF(p){
   if(!p)return;
