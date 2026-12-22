@@ -156,6 +156,10 @@ async function iniciar(){
   const pos=k=>"object-position:center "+((S[k]&&S[k].pos!=null)?S[k].pos:50)+"%";
   const et=k=>(X.etiquetas&&X.etiquetas[k])||(S[k]&&S[k].nombre)||"";
   document.title=p.nombre+" · TRUST realtor®";
+  /* registra que se abrió la liga: una vez por dispositivo y por día; con ?v=0 (vista previa interna) no cuenta */
+  try{const k="trust_liga_"+p.id+"_"+ASE,h=new Date().toISOString().slice(0,10);
+    if(q.get("v")!=="0"&&localStorage.getItem(k)!==h){localStorage.setItem(k,h);
+      fetch(SB+"proyecto_ligas",{method:"POST",keepalive:true,headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({proyecto_id:p.id,asesor:as?as.nombre:ASE,tipo:"abierta"})}).catch(()=>{})}}catch(e){}
   /* tipologías: se agrupan por el nombre después de "|" */
   const G={};U.forEach(u=>{const t=(String(u.tipo||"").split("|")[1]||u.tipo||"").trim()||"Departamento";(G[t]=G[t]||[]).push(u)});
   const disp=U.filter(u=>u.estatus==="Disponible");

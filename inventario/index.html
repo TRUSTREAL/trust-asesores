@@ -708,10 +708,11 @@ function renderMain(){
     <div class="phead">
       <div class="left">${pickerHTML()}
         <div class="meta">${meta||`<span>Sin datos generales</span>`}</div></div>
-      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}${PAGINA_PROSPECTO.indexOf(p.id)>=0?`<button class="btn primary" id="btn-liga" title="Liga de la página del proyecto con tu nombre y tu WhatsApp, para mandarla a tu prospecto">↗ Compartir con prospecto</button>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
+      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}${PAGINA_PROSPECTO.indexOf(p.id)>=0?`<button class="btn primary" id="btn-liga" title="Liga de la página del proyecto con tu nombre y tu WhatsApp, para mandarla a tu prospecto">↗ Compartir con prospecto</button><span id="liga-stats" style="font-size:12px;color:var(--muted);align-self:center"></span>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
     </div>
     ${seg}
     ${vista==="precios"?(VENTAS?"":tiles)+table+(p.notas?`<div class="notes"><span class="eyebrow">Notas</span><p>${esc(p.notas)}</p></div>`:""):vista==="politica"?pol:vista==="ventas"?ventasHTML(p):vista==="cotizacion"?czHTML(p):vista==="renders"?rendHTML(p):vista==="video"?videoHTML(p):vista==="obra"?obraHTML(p):vista==="edificio"?edificioHTML(p):docsHTML(p)}`;
+  ligaStats(p);
   if((vista==="renders"||vista==="edificio")&&sb&&!rend[p.id])loadRend(p.id).then(()=>{if(vista==="renders"||vista==="edificio")renderMain()});
   if(vista==="obra"&&!OBRA_READY[String(p.id)])loadObraP(p.id).then(()=>{if(vista==="obra")renderMain()});
   if(vista==="cotizacion"&&sb&&!CZ[p.id])loadCz(p.id).then(()=>{if(vista==="cotizacion")renderMain()});
@@ -854,11 +855,26 @@ function edPDF(p){
 }
 /* Página pública del proyecto para prospectos (/proyecto/). Solo los proyectos que ya la tienen lista. */
 var PAGINA_PROSPECTO=["lazaro"];
+/* Conteo de ligas: compartidas (botón) y abiertas (página). El asesor ve las suyas; admin ve todas. Si la tabla no existe, no muestra nada. */
+var LIGA_ST={};
+function ligaStats(p){
+  const el=document.getElementById("liga-stats");if(!el||!sb||!p)return;
+  const pinta=d=>{const e=document.getElementById("liga-stats");if(!e||S.sel!==p.id)return;const n=t=>d.filter(x=>x.tipo===t).length,c=n("compartida"),a=n("abierta");
+    let h=(READONLY?"Tus ligas: ":"")+"compartida "+c+(c===1?" vez":" veces")+" · abierta "+a+(a===1?" vez":" veces");
+    if(!READONLY){const por={};d.forEach(x=>{const k=x.asesor||"Sin asesor";por[k]=por[k]||{compartida:0,abierta:0};if(por[k][x.tipo]!=null)por[k][x.tipo]++});
+      const t=Object.keys(por).sort((x,y)=>por[y].abierta-por[x].abierta||por[y].compartida-por[x].compartida).map(k=>k+": "+por[k].compartida+" compartidas, "+por[k].abierta+" abiertas").join("\n");e.title=t;if(t)h+=" · detalle por asesor al pasar el cursor"}
+    e.textContent=h};
+  if(LIGA_ST[p.id]){pinta(LIGA_ST[p.id]);return}
+  let q=sb.from("proyecto_ligas").select("asesor,tipo").eq("proyecto_id",p.id).limit(10000);
+  if(READONLY)q=q.eq("asesor",(window.AUTH&&window.AUTH.nombre)||"__nadie__");
+  q.then(r=>{if(r.error)return;LIGA_ST[p.id]=r.data||[];pinta(LIGA_ST[p.id])},()=>{});
+}
 function compartirLiga(p){
   if(!p)return;
   const yo=(window.AUTH&&window.AUTH.nombre)||"";
   const url=location.origin+"/proyecto/?p="+encodeURIComponent(p.id)+(yo?"&a="+encodeURIComponent(yo):"");
   const txt="Te comparto "+p.nombre+": fotos, departamentos disponibles, precios y forma de pago.";
+  if(sb)sb.from("proyecto_ligas").insert({proyecto_id:p.id,asesor:yo,tipo:"compartida"}).then(()=>{delete LIGA_ST[p.id];ligaStats(p)},()=>{});
   if(navigator.share){navigator.share({title:p.nombre,text:txt,url:url}).catch(()=>{});return}
   const ok=()=>alert("Liga copiada. Pégala en el WhatsApp de tu prospecto:\n\n"+url);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(ok,()=>prompt("Copia la liga:",url));else prompt("Copia la liga:",url);
