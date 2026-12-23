@@ -127,19 +127,13 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 .tb-bar{height:11px;border-radius:6px;background:#E3DDCE;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
 .tb-cap{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.3}
 .tb-cap b{color:var(--ink);font-weight:600}
-.tb-t{font-size:13px}
-.tb-t th{padding:6px 0;border-bottom:1px solid var(--line-2);font-size:10.5px;text-align:right}
-.tb-t th:first-child{text-align:left}
-.tb-t td{padding:5.5px 0;border-bottom:1px solid var(--line);vertical-align:baseline;white-space:nowrap}
-.tb-t .sm{display:none}
-.tb-t td+td{text-align:right;font-variant-numeric:tabular-nums;width:27%;font-weight:500}
-.tb-t th:last-child,.tb-t td:last-child{background:var(--bg);padding-right:9px;padding-left:6px}.tb-t th:last-child{border-radius:8px 8px 0 0}.tb-t tr:last-child td:last-child{border-radius:0 0 8px 8px}
+.tb-t{font-size:13px;border-top:1px solid var(--line-2)}
+.tb-t td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:baseline;white-space:nowrap}
+.tb-t td+td{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .tb-t tr.tot td{font-weight:600;color:var(--green)}
 .tb-t tr:last-child td{border-bottom:0}
 .tb-ft{margin-top:auto;display:flex;flex-direction:column;gap:7px}
-.tb-tr{font-size:12px;font-weight:600;line-height:1.35}
-.tb-tr.up{color:var(--ok)}.tb-tr.dn{color:var(--bad)}.tb-tr.eq{color:var(--dim);font-weight:500}
-.tb-tr small{display:block;font-size:11.5px;color:var(--dim);font-weight:400}
+.tb-rep{font-size:11.5px;color:var(--dim);line-height:1.35}
 .tb-wa{font-size:12px;font-weight:500;color:var(--green);text-decoration:none;border-top:1px solid var(--line);padding-top:9px;display:flex;justify-content:space-between;gap:8px}
 .tb-wa:hover{text-decoration:underline}
 /* detalle por semana (auditoría y horas), plegado */
@@ -147,8 +141,7 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 .det-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .det-t{border:0;background:none;text-align:left;display:flex;flex-direction:column;gap:1px;padding:0;min-width:0;flex:1}
 .det-t b{font-family:var(--serif);font-weight:500;font-size:18px;color:var(--green)}
-@media (max-width:1400px){.tb-t .lg{display:none}.tb-t .sm{display:inline}}
-@media (max-width:1120px){.tb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-t .lg{display:inline}.tb-t .sm{display:none}}
+@media (max-width:1120px){.tb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){.tb-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-strip .tile.hl{grid-column:1/-1}.tb-leg{display:none}}
 @media (max-width:640px){.tb-grid{grid-template-columns:1fr}}
 @media print{.tb-wa,.det-h .wk,.tb-ctl{display:none!important}.tb{break-inside:avoid;box-shadow:none}}
@@ -190,7 +183,6 @@ const EQUIPO=()=>(window.TRUST_EQUIPO||[]).filter(a=>a.activo!==false).map(a=>a.
    Cuenta la primera cita con cada cliente; las repetidas con el mismo cliente no suman.
    Leads recibidos = asignaciones de la fila que no van "fuera de la fila". */
 const INI="2026-11-30";            /* arranque del nuevo sistema: desde aquí cuenta el acumulado */
-const DIAS=14;                     /* "últimas 2 semanas" */
 const PISO=5;                      /* % de conversión debajo del cual se marca en rojo (piso del nivel C) */
 const ALERTA=7;                    /* días sin cita para marcarlo en rojo */
 let TAB=null,TABERR="",ORDX="conv";
@@ -213,29 +205,27 @@ async function loadTab(){
   render();
 }
 function calcTab(){
-  const hoy=new Date(),h0=iso(hoy),d2=iso(masDias(hoy,-(DIAS-1))),p2=iso(masDias(hoy,-(2*DIAS-1)));
-  const f=c=>String(c.fecha).slice(0,10);
+  const h0=iso(new Date()),f=c=>String(c.fecha).slice(0,10);
   const val=TAB.cit.filter(CITAS.valida).sort((a,b)=>CITAS.cuando(a)-CITAS.cuando(b)||String(a.created_at||"").localeCompare(String(b.created_at||"")));
   const visto={},prim=new Set();val.forEach(c=>{const k=cliente(c);if(!visto[k]){visto[k]=1;prim.add(c)}});   /* primera cita con cada cliente */
   const rec=TAB.asg.filter(x=>!x.fuera).map(x=>({a:x.asesor,d:iso(new Date(x.created_at))})).filter(x=>x.d>=INI);
   const est={};TAB.est.forEach(e=>est[e.asesor]=e);
   const nombres=[...new Set(((window.FILA&&FILA.ORDEN)||[]).concat(rec.map(x=>x.a)))];
-  const per=(a,desde,hasta)=>{   /* hasta es exclusivo; sin hasta = hasta hoy */
-    const en=d=>d>=desde&&(!hasta||d<hasta);
-    const cs=val.filter(c=>c.asesor===a&&en(f(c))),pr=cs.filter(c=>prim.has(c));
-    const lt=pr.filter(c=>c.origen!=="propio").length,pp=pr.length-lt,re=rec.filter(x=>x.a===a&&en(x.d)).length;
-    return {rec:re,lt,pp,tot:pr.length,rep:cs.length-pr.length,conv:re?lt/re*100:null};
+  const per=a=>{   /* el periodo actual: desde INI hasta hoy */
+    const cs=val.filter(c=>c.asesor===a&&f(c)>=INI),pr=cs.filter(c=>prim.has(c));
+    const lt=pr.filter(c=>c.origen!=="propio").length,re=rec.filter(x=>x.a===a).length;
+    return {rec:re,lt,pp:pr.length-lt,tot:pr.length,rep:cs.length-pr.length,conv:re?lt/re*100:null};
   };
   const R=nombres.map(a=>{
     const ult=val.filter(c=>c.asesor===a).map(f).sort().pop()||null;
-    return {a,A:per(a,INI),W:per(a,d2),P:per(a,p2,d2),ult,dias:ult?Math.max(0,Math.round((new Date(h0+"T12:00:00")-new Date(ult+"T12:00:00"))/864e5)):null,nd:!!(est[a]&&est[a].estado&&est[a].estado!=="disponible")};
+    return {a,A:per(a),ult,dias:ult?Math.max(0,Math.round((new Date(h0+"T12:00:00")-new Date(ult+"T12:00:00"))/864e5)):null,nd:!!(est[a]&&est[a].estado&&est[a].estado!=="disponible")};
   });
   [...R].sort((x,y)=>((y.A.conv==null?-1:y.A.conv)-(x.A.conv==null?-1:x.A.conv))||y.A.lt-x.A.lt||x.A.rec-y.A.rec||x.a.localeCompare(y.a,"es")).forEach((r,i)=>{r.pos=i+1});
   R.filter(r=>r.A.lt>0).sort((x,y)=>x.pos-y.pos).slice(0,2).forEach(r=>{r.top=true});
   R.forEach(r=>{r.low=r.A.rec>0&&r.A.conv<PISO});
-  const sum=k=>{const o={rec:0,lt:0,pp:0,tot:0,rep:0};R.forEach(r=>{for(const j in o)o[j]+=r[k][j]});o.conv=o.rec?o.lt/o.rec*100:null;return o};
+  const A={rec:0,lt:0,pp:0,tot:0,rep:0};R.forEach(r=>{for(const j in A)A[j]+=r.A[j]});A.conv=A.rec?A.lt/A.rec*100:null;
   const otros={};val.filter(c=>prim.has(c)&&f(c)>=INI&&!nombres.includes(c.asesor)).forEach(c=>{otros[c.asesor]=(otros[c.asesor]||0)+1});
-  return {R,A:sum("A"),W:sum("W"),d2,h0,otros};
+  return {R,A,h0,otros};
 }
 function tabHTML(){
   if(!TAB)return `<div class="empty">${TABERR?"No se pudo leer el desempeño por asesor: "+esc(TABERR):"Cargando el desempeño por asesor…"}</div>`;
@@ -243,9 +233,8 @@ function tabHTML(){
   const pc=v=>v==null?"—":Math.round(v)+"%",pl=(n,a,b)=>n+" "+(n===1?a:b);
   const cmp={conv:(x,y)=>x.pos-y.pos,tot:(x,y)=>y.A.tot-x.A.tot||x.pos-y.pos,dias:(x,y)=>(y.dias==null?1e9:y.dias)-(x.dias==null?1e9:x.dias)||x.pos-y.pos}[ORDX];
   const tile=(l,v,s,hl)=>`<div class="tile ${hl?"hl":""}"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`;
-  const q2=n=>n+" en las últimas 2 semanas";
   const card=(r,i)=>{
-    const a=r.a,A=r.A,W=r.W,e=eq.find(x=>x.nombre===a)||{},m=/#o=([vhs])&p=(\d+)/.exec(e.foto_url||""),o=m?m[1]:"s",p=m?+m[2]:50;
+    const a=r.a,A=r.A,e=eq.find(x=>x.nombre===a)||{},m=/#o=([vhs])&p=(\d+)/.exec(e.foto_url||""),o=m?m[1]:"s",p=m?+m[2]:50;
     const av=e.foto_url?`<div class="tb-av" style="background-image:url('${esc(e.foto_url.split("#")[0])}');background-position:${o==="v"?"50% "+p+"%":o==="h"?p+"% 50%":"50% 50%"}"></div>`:`<div class="tb-av">${esc(a.charAt(0))}</div>`;
     const al=r.dias==null||r.dias>=ALERTA,ult=r.dias==null?"Sin citas registradas":r.dias>=ALERTA?r.dias+" días sin cita":"Última cita: "+(r.dias===0?"hoy":r.dias===1?"ayer":"hace "+r.dias+" días");
     const niv=r.top?'<span class="pill ok">Nivel A hoy</span>':r.low?`<span class="pill bad">Bajo ${PISO}%</span>`:'<span class="pill n">Nivel B hoy</span>';
@@ -253,26 +242,25 @@ function tabHTML(){
     const vis=!n?`<div class="tb-cap">Sin leads recibidos por la fila</div>`:
       (n>120?`<div class="tb-bar"><i style="width:${Math.round(k/n*100)}%"></i></div>`:`<div class="tb-dots ${n>42?"s":""}">${'<i class="on"></i>'.repeat(k)}${"<i></i>".repeat(n-k)}</div>`)+
       `<div class="tb-cap"><b>${A.lt}</b> ${A.lt===1?"cita":"citas"} de <b>${n}</b> ${n===1?"lead recibido":"leads recibidos"}</div>`;
-    const row=(l,x,y,c)=>`<tr class="${c||""}"><td>${l}</td><td>${x}</td><td>${y}</td></tr>`;
-    const d=W.tot-r.P.tot,rp=A.rep?`<small>${pl(A.rep,"cita repetida no suma","citas repetidas no suman")}</small>`:"";
-    const tr=(!W.tot&&!r.P.tot)?`<div class="tb-tr dn">Sin citas en las últimas 4 semanas${rp}</div>`:d>0?`<div class="tb-tr up">▲ ${pl(d,"cita","citas")} más que las 2 semanas previas${rp}</div>`:d<0?`<div class="tb-tr dn">▼ ${pl(-d,"cita","citas")} menos que las 2 semanas previas${rp}</div>`:`<div class="tb-tr eq">= Igual que las 2 semanas previas${rp}</div>`;
+    const row=(l,x,c)=>`<tr class="${c||""}"><td>${l}</td><td>${x}</td></tr>`;
+    const rp=A.rep?`<div class="tb-rep">${pl(A.rep,"cita repetida con el mismo cliente no suma","citas repetidas con el mismo cliente no suman")}</div>`:"";
     const cel=soloDig(e.celular).slice(-10);
-    const msg=`Hola ${a.split(" ")[0]}, así vas en citas desde el ${fechaC(INI)}: ${pl(A.rec,"lead recibido","leads recibidos")}, ${pl(A.lt,"cita","citas")} con leads de TRUST (${pc(A.conv)}) y ${pl(A.pp,"cita propia","citas propias")}. En las últimas 2 semanas: ${pl(W.rec,"lead","leads")} y ${pl(W.tot,"cita","citas")}.`;
+    const msg=`Hola ${a.split(" ")[0]}, así vas en citas desde el ${fechaC(INI)}: ${pl(A.rec,"lead recibido","leads recibidos")}, ${pl(A.lt,"cita","citas")} con leads de TRUST (${pc(A.conv)}) y ${pl(A.pp,"cita propia","citas propias")}.`;
     const wa=cel.length===10?`<a class="tb-wa" href="https://wa.me/52${cel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" title="Abre WhatsApp con su resumen ya escrito; tú decides si lo mandas"><span>Mandarle su resumen por WhatsApp</span><span aria-hidden="true">→</span></a>`:"";
     return `<article class="tb ${r.top?"tb-a":""} ${r.low?"tb-c":""} ${DET&&FA===a?"tb-sel":""}" data-tb="${esc(a)}" tabindex="0" role="button" aria-label="Ver las citas de ${esc(a)}">
       <div class="tb-who"><span class="tb-rk">${i+1}</span>${av}<div class="tb-nm"><div class="tb-n1"><b>${esc(a)}</b>${niv}</div><span class="tb-u ${al?"al":""}">${ult}${r.nd?" <em>· No disponible</em>":""}</span></div></div>
       <div class="tb-main"><div><div class="tb-pct">${A.conv==null?"—":Math.round(A.conv)+"<small>%</small>"}</div><div class="tb-pl">conversión</div></div><div>${vis}</div></div>
-      <table class="tb-t"><thead><tr><th></th><th><span class="lg">Acumulado</span><span class="sm">Acum.</span></th><th><span class="lg">Últ. 2 sem</span><span class="sm">2 sem</span></th></tr></thead><tbody>
-        ${row("Leads recibidos",A.rec,W.rec)}${row("Citas lead TRUST",A.lt,W.lt)}${row("Citas propias",A.pp,W.pp)}${row("Total de citas",A.tot,W.tot,"tot")}${row("Conversión",pc(A.conv),pc(W.conv))}
+      <table class="tb-t"><tbody>
+        ${row("Leads recibidos",A.rec)}${row("Citas con lead TRUST",A.lt)}${row("Citas propias",A.pp)}${row("Total de citas",A.tot,"tot")}
       </tbody></table>
-      <div class="tb-ft">${tr}${wa}</div></article>`;
+      ${rp||wa?`<div class="tb-ft">${rp}${wa}</div>`:""}</article>`;
   };
   const ot=Object.keys(T.otros).map(a=>esc(a)+", "+pl(T.otros[a],"cita","citas")).join("; ");
   return `<section class="tb-strip">
     ${tile("Conversión del equipo",pc(T.A.conv),`${pl(T.A.lt,"cita","citas")} de ${pl(T.A.rec,"lead recibido","leads recibidos")}`,1)}
-    ${tile("Leads recibidos",T.A.rec,q2(T.W.rec))}${tile("Citas con lead TRUST",T.A.lt,q2(T.W.lt))}${tile("Citas propias",T.A.pp,q2(T.W.pp))}${tile("Total de citas",T.A.tot,q2(T.W.tot))}
+    ${tile("Leads recibidos",T.A.rec,"asignados por la fila")}${tile("Citas con lead TRUST",T.A.lt,"primera cita con cada lead")}${tile("Citas propias",T.A.pp,"con clientes del asesor")}${tile("Total de citas",T.A.tot,"con lead TRUST + propias")}
   </section>
-  <div class="tb-head"><div><h2>Desempeño por asesor</h2><p class="note">Acumulado desde el ${fechaC(INI)} · últimas 2 semanas: del ${fechaC(T.d2)} al ${fechaC(T.h0)} · clic en un asesor para ver sus citas</p></div>
+  <div class="tb-head"><div><h2>Desempeño por asesor</h2><p class="note">Acumulado del ${fechaC(INI)} al ${fechaC(T.h0)} · clic en un asesor para ver sus citas</p></div>
     <div class="tb-ctl"><span class="tb-leg"><span><i class="on"></i>lead con cita</span><span><i></i>lead sin cita</span></span>
     <div class="seg" role="group" aria-label="Ordenar por">${[["conv","Conversión"],["tot","Total de citas"],["dias","Días sin cita"]].map(x=>`<button data-ord="${x[0]}" aria-pressed="${ORDX===x[0]}">${x[1]}</button>`).join("")}</div></div></div>
   <section class="tb-grid">${[...T.R].sort(cmp).map(card).join("")}</section>
