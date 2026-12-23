@@ -907,7 +907,7 @@ const MS={};            // pid -> {activo,datos}; undefined = sin cargar
 let MS_TABLA=true;      // false si falta la tabla proyecto_micrositio
 const MS_OPT={};        // pid -> ya se intentó preparar imágenes en esta sesión
 const MS_KG=["p2_cover"].concat(Array.from({length:8},(_,i)=>"p2_"+(i+1))),MS_KA=["p4_hero"].concat(Array.from({length:8},(_,i)=>"p4_"+(i+1)));
-const msGet=pid=>{const m=MS[pid]||{},d=m.datos||{};return {activo:!!m.activo,datos:{ciudad:"",direccion:"",maps:"",...d,poi:(d.poi||[]).map(x=>[x[0],x[1]]),orden:[...(d.orden||[])],gal:{...(d.gal||{})},am:{...(d.am||{})},plantas:{...(d.plantas||{})},local:{...(d.local||{})},og:{...(d.og||{})},extra:(d.extra||[]).map(x=>({...x})),portada:d.portada||"portada",portadaImg:d.portadaImg?{...d.portadaImg}:null}}};
+const msGet=pid=>{const m=MS[pid]||{},d=m.datos||{};return {activo:!!m.activo,datos:{ciudad:"",direccion:"",maps:"",...d,poi:(d.poi||[]).map(x=>[x[0],x[1]]),orden:[...(d.orden||[])],gal:{...(d.gal||{})},am:{...(d.am||{})},plantas:{...(d.plantas||{})},local:{...(d.local||{})},og:{...(d.og||{})},extra:(d.extra||[]).map(x=>({...x})),portada:d.portada||"portada",portadaImg:d.portadaImg?{...d.portadaImg}:null,sinTipos:!!d.sinTipos,tiposOff:[...(d.tiposOff||[])]}}};
 const msTipos=p=>{const s=[];(p.units||[]).forEach(u=>{const t=(String(u.tipo||"").split("|")[1]||u.tipo||"").trim();if(t&&s.indexOf(t)<0)s.push(t)});return s};
 const msOrden=p=>{const o=msGet(p.id).datos.orden.filter(t=>msTipos(p).indexOf(t)>=0);msTipos(p).forEach(t=>{if(o.indexOf(t)<0)o.push(t)});return o};
 const msUrl=(p,previa)=>location.origin+"/m/"+encodeURIComponent(p.id)+(previa?"?v=0":"");
@@ -996,9 +996,9 @@ function msHTML(p){
   const pk=d.portada==="propia"&&d.portadaImg?"propia":/^x:/.test(d.portada)&&d.extra.some(x=>"x:"+x.id===d.portada)?d.portada:con(d.portada)?d.portada:"portada";
   const pUrl=pk==="propia"?d.portadaImg.url:/^x:/.test(pk)?d.extra.find(x=>"x:"+x.id===pk).url:(con(pk)?S[pk].url:"");
   const pOps=[["portada","Fondo de portada (Cotización)"]].concat(MS_KG.concat(MS_KA).filter(con).map(k=>[k,k==="p2_cover"?"Fachada (cover)":(etq(MS_KG.indexOf(k)>=0?d.gal:d.am,k)||k)]),d.extra.map((x,i)=>["x:"+x.id,x.t||"Imagen agregada "+(i+1)]),d.portadaImg?[["propia","Imagen propia de portada"]]:[]).filter(o=>o[0]!=="portada"||con("portada"));
-  const tipos=msOrden(p).map((t,i,a)=>{const pl=d.plantas[t];return `<div class="ms-tp"><span class="ms-th pl" style="${pl&&pl.url?`background-image:url('${esc(pl.url)}')`:""}">${pl&&pl.url?"":"Sin planta"}</span><b>${esc(t)}</b>
+  const tipos=msOrden(p).map((t,i,a)=>{const pl=d.plantas[t],off=d.tiposOff.indexOf(t)>=0;return `<div class="ms-tp" style="${off?"opacity:.5":""}"><span class="ms-th pl" style="${pl&&pl.url?`background-image:url('${esc(pl.url)}')`:""}">${pl&&pl.url?"":"Sin planta"}</span><b>${esc(t)}</b>
     <label class="btn ms-up">${pl&&pl.url?"Cambiar planta":"Subir planta"}<input type="file" accept="image/*" data-ms-pl="${esc(t)}" hidden></label>${pl&&pl.url?`<button class="btn" data-ms-pl-del="${esc(t)}">Quitar</button>`:""}
-    <span class="ms-ar"><button class="btn" data-ms-mv="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Subir en el orden">↑</button><button class="btn" data-ms-mv="${i}" data-d="1" ${i<a.length-1?"":"disabled"} aria-label="Bajar en el orden">↓</button></span></div>`}).join("");
+    <label class="ms-ck"><input type="checkbox" data-ms-tipo="${esc(t)}" ${off?"":"checked"}> Mostrar</label><span class="ms-ar"><button class="btn" data-ms-mv="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Subir en el orden">↑</button><button class="btn" data-ms-mv="${i}" data-d="1" ${i<a.length-1?"":"disabled"} aria-label="Bajar en el orden">↓</button></span></div>`}).join("");
   const poi=d.poi.map((x,i)=>`<div class="ms-poi"><input type="text" data-ms-poi="${i}" data-c="0" value="${esc(x[0])}" placeholder="Lugar" aria-label="Lugar"><input type="number" min="0" data-ms-poi="${i}" data-c="1" value="${esc(x[1])}" aria-label="Minutos"><span>min</span><button class="btn" data-ms-poi-del="${i}" aria-label="Quitar">×</button></div>`).join("");
   const ogk=og.k&&con(og.k)?og.k:(con("p2_cover")?"p2_cover":"portada"),zona=p.zona||p.ubicacion||"";
   const falta=[];if(!con("portada"))falta.push("fondo de portada en Cotización");if(!d.direccion)falta.push("dirección");if(!msTipos(p).length)falta.push("unidades en el inventario");
@@ -1015,7 +1015,9 @@ function msHTML(p){
    <div class="ms-b"><h4>Galería</h4><p class="ms-n">Trae los renders de la pestaña Cotización y puedes agregar los que quieras solo para el micrositio. “Quitar” los saca de aquí sin borrarlos de la cotización.</p><div class="ms-gr">${gal}</div>
      <h4 style="margin-top:16px">Amenidades</h4><div class="ms-gr">${am}</div>
      <p class="ms-n" style="margin-top:12px"><span id="ms-opt">${msOptTxt(p.id)}</span> · <button class="btn" id="ms-opt-btn">Preparar de nuevo</button></p></div>
-   <div class="ms-b"><h4>Tipologías</h4><p class="ms-n">Salen solas del inventario (el nombre después de “|” en cada unidad). Sube la planta de cada una y define el orden.</p>${tipos||'<p class="ms-n">Este proyecto no tiene unidades cargadas.</p>'}</div>
+   <div class="ms-b"><h4>Tipologías</h4><p class="ms-n">Salen solas del inventario (el nombre después de “|” en cada unidad). Sube la planta de cada una y define el orden.</p>
+     <label class="ms-ck" style="margin:0 0 10px;font-size:13.5px;color:var(--text)"><input type="checkbox" id="ms-sintipos" ${d.sinTipos?"":"checked"}> Mostrar la sección de unidades en el micrositio</label>
+     ${d.sinTipos?'<p class="ms-n">La sección está apagada: el micrositio no muestra tipologías, plantas ni precios por unidad. Arriba siguen saliendo el precio “desde” y el número de disponibles.</p>':(tipos||'<p class="ms-n">Este proyecto no tiene unidades cargadas.</p>')}</div>
    <div class="ms-b"><h4>Vista previa en WhatsApp</h4><div class="ms-g2"><label>Título<input type="text" data-ms-og="titulo" value="${esc(og.titulo||"")}" placeholder="${esc(p.nombre+(zona?" · "+zona:""))}"></label><label>Descripción<input type="text" data-ms-og="desc" value="${esc(og.desc||"")}" placeholder="Conoce el proyecto: galería, disponibilidad, ubicación y forma de pago."></label></div>
      <div class="ms-ogr"><span class="ms-og" style="${og.url?`background-image:url('${esc(og.url)}')`:""}">${og.url?"":"Sin imagen"}</span><div><label>Imagen de la tarjeta<select id="ms-og-k">${["p2_cover","portada"].concat(MS_KG.slice(1),MS_KA).filter(con).map(k=>`<option value="${k}" ${k===ogk?"selected":""}>${esc(k==="p2_cover"?"Fachada (cover)":k==="portada"?"Fondo de portada":(S[k].nombre||k))}</option>`).join("")}</select></label>
        <button class="btn" id="ms-og-btn" style="margin-top:8px">${og.url?"Generar de nuevo":"Generar imagen"}</button><p class="ms-n" id="ms-og-st" style="margin:8px 0 0">${og.url?(og.src&&S[og.k]&&og.src!==S[og.k].url?"El render cambió: genera la imagen de nuevo.":"Lista."):"Se recorta horizontal del render que elijas."}</p></div></div>
@@ -1028,6 +1030,8 @@ document.addEventListener("change",e=>{const t=e.target,pid=S.sel;if(vista!=="mi
   if(t.dataset.msPoi!=null){msSet(pid,m=>{const x=m.datos.poi[+t.dataset.msPoi];if(x)x[+t.dataset.c]=t.dataset.c==="1"?(parseInt(t.value,10)||0):t.value.trim()});return}
   if(t.dataset.msGal){msSet(pid,m=>{m.datos.gal[t.dataset.msGal]={...(m.datos.gal[t.dataset.msGal]||{}),g:t.value}});return}
   if(t.dataset.msGalt){msSet(pid,m=>{m.datos.gal[t.dataset.msGalt]={...(m.datos.gal[t.dataset.msGalt]||{}),t:t.value.trim()}});return}
+  if(t.id==="ms-sintipos"){msSet(pid,m=>{m.datos.sinTipos=!t.checked},true);return}
+  if(t.dataset.msTipo){const k=t.dataset.msTipo;msSet(pid,m=>{m.datos.tiposOff=m.datos.tiposOff.filter(x=>x!==k);if(!t.checked)m.datos.tiposOff.push(k)},true);return}
   if(t.id==="ms-portada"){msSet(pid,m=>{m.datos.portada=t.value},true);return}
   if(t.id==="ms-portada-f"&&t.files&&t.files[0]){msPortada(pid,t.files[0]);return}
   if(t.dataset.msXadd&&t.files&&t.files.length){msExtra(pid,[...t.files],t.dataset.msXadd);return}

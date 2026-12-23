@@ -68,6 +68,8 @@ async function iniciar(){
   const disp=U.filter(u=>u.estatus==="Disponible");
   let tipos=Object.keys(G).map(t=>{const a=G[t],d=a.filter(u=>u.estatus==="Disponible"),r=d[0]||a[0];
     return{t,n:d.length,desde:d.length?Math.min(...d.map(u=>+u.precio||Infinity)):null,rec:r.recamaras,ban:r.banos,int:+r.m2int||0,terr:+r.m2terr||0,park:Math.max(...a.map(u=>+u.parking||0)),torres:[...new Set(a.map(u=>u.torre).filter(Boolean))]}}).filter(x=>x.n>0);
+  /* en Admin se puede apagar toda la sección de unidades, o solo algunas tipologías */
+  if(M&&M.sinTipos)tipos=[];else if(M&&Array.isArray(M.tiposOff)&&M.tiposOff.length)tipos=tipos.filter(x=>M.tiposOff.indexOf(x.t)<0);
   const ord=X.orden||[];tipos.sort((a,b)=>{const i=ord.indexOf(a.t),j=ord.indexOf(b.t);return (i<0?99:i)-(j<0?99:j)||a.desde-b.desde});
   const desde=disp.length?Math.min(...disp.map(u=>+u.precio||Infinity)):null;
   const recs=[...new Set(disp.map(u=>String(u.recamaras||"").trim()).filter(Boolean))].sort();
