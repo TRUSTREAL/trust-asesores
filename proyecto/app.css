@@ -9,7 +9,7 @@ img{display:block;max-width:100%}
 .ey{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--t);font-weight:600}
 h2{margin:4px 0 14px;font-family:Lora,serif;font-weight:400;font-size:28px;line-height:1.15}
 section{padding:32px 20px 8px;scroll-margin-top:66px}
-.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:20px;scroll-padding-right:20px;padding:0 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .hs::-webkit-scrollbar{display:none}.hs>*{scroll-snap-align:start;flex:none}
 .full{padding-left:0;padding-right:0}.full>.in{padding:0 20px}
 .btn{display:block;text-align:center;border-radius:999px;padding:14px;font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--d);cursor:pointer;font-family:inherit;background:none;color:var(--d);width:100%}
