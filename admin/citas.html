@@ -261,7 +261,7 @@ function tabHTML(){
     const row=(l,x,c)=>`<tr class="${c||""}"><td>${l}</td><td>${x}</td></tr>`;
     const rp=A.rep?`<div class="tb-rep">${pl(A.rep,"cita repetida con el mismo cliente no suma","citas repetidas con el mismo cliente no suman")}</div>`:"";
     const cel=soloDig(e.celular).slice(-10);
-    const msg=`Hola ${a.split(" ")[0]}, así vas en citas desde el ${fechaC(INI)}: ${pl(A.rec,"lead recibido","leads recibidos")}, ${pl(A.lt,"cita","citas")} con leads de TRUST (${pc(A.conv)}) y ${pl(A.pp,"cita propia","citas propias")}.`;
+    const msg=`Hola ${a.trim().replace(/\s+[A-ZÁÉÍÓÚÑ]\.?$/,"")}, así vas en citas desde el ${fechaC(INI)}: ${pl(A.rec,"lead recibido","leads recibidos")}, ${pl(A.lt,"cita","citas")} con leads de TRUST (${pc(A.conv)}) y ${pl(A.pp,"cita propia","citas propias")}.`;
     const wa=cel.length===10?`<a class="tb-wa" href="https://wa.me/52${cel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" title="Abre WhatsApp con su resumen ya escrito; tú decides si lo mandas"><span>Mandarle su resumen por WhatsApp</span><span aria-hidden="true">→</span></a>`:"";
     return `<article class="tb ${r.top?"tb-a":""} ${r.low?"tb-c":""} ${FA===a?"tb-sel":""}" data-tb="${esc(a)}" tabindex="0" role="button" aria-expanded="${FA===a}" aria-label="Ver las citas de ${esc(a)}">
       <div class="tb-who"><span class="tb-rk">${i+1}</span>${av}<div class="tb-nm"><div class="tb-n1"><b>${esc(a)}</b>${niv}</div><span class="tb-u ${al?"al":""}">${ult}${r.nd?" <em>· No disponible</em>":""}</span></div></div>

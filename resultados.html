@@ -259,11 +259,12 @@ function agregado(R,p){
    WhatsApp no deja adjuntar un PDF desde una liga; para eso está "Imprimir / PDF". */
 const WA_MAX=2800;   /* tope de caracteres del mensaje, para que la liga no se corte: si no caben todas las recomendaciones, van las primeras */
 const waNum=t=>{const d=String(t||"").replace(/\D/g,"");return d.length===10?"52"+d:d.length===13&&d.startsWith("521")?"52"+d.slice(3):d.length>=11?d:""};
+const deTu=n=>String(n||"").trim().replace(/\s+[A-ZÁÉÍÓÚÑ]\.?$/,"");   /* nombre para saludar: sin la inicial que solo distingue a dos tocayos ("Paola M" → "Paola"; "Ana Lu" va completo) */
 const sinTags=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
 function textoWA(r,p,rk){
   const cv=(n,d)=>{const q=n/d*100;return q.toFixed(q%1?1:0)+" %"},pl=(n,a,b)=>n===1?a:b;
   const nMes=mesesPeriodo(p),lp=r.leads/nMes,lpm=lp%1?lp.toFixed(1):lp,RC=recos(r,p,rk,nMes);
-  const L=[`Hola ${r.n.split(/\s+/)[0]}, estos son tus resultados del ${p.s}, acumulados al ${fmtD(p.b)}.`,"",
+  const L=[`Hola ${deTu(r.n)}, estos son tus resultados del ${p.s}, acumulados al ${fmtD(p.b)}.`,"",
     "*MARKETING*",
     `Leads: ${r.leads} · promedio mensual (LPM): ${lpm}`,
     `Visitas: ${r.vi}${r.leadsV?` (${cv(r.vi,r.leadsV)} de conversión; estándar 5 %)`:""}${r.viP?` · +${r.viP} con cliente propio`:""}`,
@@ -287,7 +288,7 @@ function textoWA(r,p,rk){
 function botonWA(F,p,R){
   const b=$("#wa");if(!b)return;
   if(ROLE!=="admin"||!F||F.eq||F.otros){b.hidden=true;return}
-  const a=EQ.find(x=>x.nombre===F.n),num=waNum(a&&a.celular),nom=F.n.split(/\s+/)[0];
+  const a=EQ.find(x=>x.nombre===F.n),num=waNum(a&&a.celular),nom=deTu(F.n);
   b.hidden=false;b.textContent="Mandar a "+F.n+" por WhatsApp";
   if(num){b.classList.remove("off");b.removeAttribute("aria-disabled");b.href="https://wa.me/"+num+"?text="+encodeURIComponent(textoWA(F,p,lugarDe(F,R)));b.title="Abre WhatsApp con los resultados de "+nom+" ya escritos; tú decides si los mandas"}
   else{b.classList.add("off");b.setAttribute("aria-disabled","true");b.removeAttribute("href");b.title="Falta el celular de "+nom+": captúralo en Administración → Asesores"}
