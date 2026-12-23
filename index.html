@@ -197,9 +197,11 @@ h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:40px;line-height:1.0
     ventas.forEach(v=>add(v.fecha,1,"✅","Cierre registrado",une([v.unidad,v.proyecto,v.monto?$$(v.monto):null])||v.cliente||v.tipo||"","comisiones/asesores.html","ok"));
     leads.forEach(l=>add(l.asignado_en,0,"🔔","Lead asignado",une([l.nombre,l.proyecto]),"leads/asesores.html"));
     reas.forEach(r=>{const l=lById[r.lead_id];add(r.created_at,0,"⏱","Lead reasignado",(l&&l.nombre?l.nombre:"Un lead")+" pasó a "+r.a_asesor,"leads/asesores.html","mal")});
-    citas.forEach(c=>{if(c.anulada)return;const d=une([c.cliente_nombre,c.modalidad==="video"?"videollamada":c.modalidad]);
-      add(c.created_at,0,"📅","Cita registrada",d,"citas/asesores.html");
-      if(c.estatus==="realizada"&&c.realizada_en)add(c.realizada_en,0,"🤝","Cita realizada",d,"citas/asesores.html","ok")});
+    /* una cita se registra cuando ya sucedió: es un solo movimiento, a la hora en que el asesor la registró */
+    const MC=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+    citas.forEach(c=>{if(c.anulada||c.estatus!=="realizada")return;const r=c.realizada_en||c.created_at,f=String(c.fecha||"").slice(0,10);
+      const otro=f&&r&&f!==iso(new Date(r))?"visita del "+(+f.slice(8))+" "+MC[+f.slice(5,7)-1]:null;   /* si la registró otro día, lo dice */
+      add(r,0,"🤝","Cita registrada",une([c.cliente_nombre,c.modalidad==="video"?"videollamada":c.modalidad,otro]),"citas/asesores.html","ok")});
     hot.forEach(l=>add(l.created_at,0,"🔥","Nuevo hot lead",une([l.cliente,l.proyecto]),"hotleads/asesores.html"));
     uno.forEach(o=>{const n=String(o.compromisos||"").split("\n").filter(x=>x.trim()).length;if(n)add(o.semana,1,"📝","Nuevos compromisos",n+(n===1?" acuerdo":" acuerdos")+" del one-on-one","compromisos/asesores.html")});
     EV.sort((a,b)=>b.dt-a.dt);
