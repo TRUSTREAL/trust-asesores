@@ -79,12 +79,20 @@ async function iniciar(){
   const foto=as&&as.foto_url?(()=>{const m=/#o=([vhs])&p=(\d+)/.exec(as.foto_url),o=m?m[1]:"s",pp=m?+m[2]:50;return{src:as.foto_url.split("#")[0],pos:o==="v"?"50% "+pp+"%":o==="h"?pp+"% 50%":"50% 50%"}})():null;
   const hola="Hola"+(as?" "+as.nombre:"")+", vi la página de "+p.nombre+" y ";
   /* galería */
+  /* cada imagen es {src,t,pos}: las de Cotización (por llave) y las subidas en la pestaña Micrositio (extra) */
+  const XT=(M&&Array.isArray(M.extra)?M.extra:[]).filter(x=>x&&x.url);
+  const it=k=>({src:img(k),t:et(k),pos:pos(k)}),itx=x=>({src:x.url,t:x.t||"",pos:"object-position:center"});
   let ext,inte,am;
-  if(M&&M.gal){const g=k=>(M.gal[k]&&M.gal[k].g)||(k==="p2_cover"?"ext":"int");ext=KG.filter(k=>img(k)&&g(k)==="ext");inte=KG.filter(k=>img(k)&&g(k)==="int")}
-  else{ext=(E.exteriores||["p2_cover"]).filter(k=>img(k));inte=KG.filter(k=>img(k)&&ext.indexOf(k)<0&&(!E.local||E.local[k]))}
-  if(M&&M.am)am=KA.filter(k=>img(k)&&!(M.am[k]&&M.am[k].on===false));else am=(E.amenidades||KA).filter(k=>img(k));
+  if(M&&M.gal){const g=k=>(M.gal[k]&&M.gal[k].g)||(k==="p2_cover"?"ext":"int");ext=KG.filter(k=>img(k)&&g(k)==="ext").map(it);inte=KG.filter(k=>img(k)&&g(k)==="int").map(it)}
+  else{const e0=(E.exteriores||["p2_cover"]).filter(k=>img(k));ext=e0.map(it);inte=KG.filter(k=>img(k)&&e0.indexOf(k)<0&&(!E.local||E.local[k])).map(it)}
+  if(M&&M.am)am=KA.filter(k=>img(k)&&!(M.am[k]&&M.am[k].on===false)).map(it);else am=(E.amenidades||KA).filter(k=>img(k)).map(it);
+  ext=ext.concat(XT.filter(x=>x.g==="ext").map(itx));inte=inte.concat(XT.filter(x=>x.g==="int").map(itx));am=am.concat(XT.filter(x=>x.g==="am").map(itx));
   const GAL=[["Exteriores",ext],["Interiores",inte]].filter(g=>g[1].length);
-  const fig=(k,cls)=>`<figure class="${cls||""}"><img loading="lazy" src="${esc(img(k))}" alt="${esc(et(k))}" style="${pos(k)}">${et(k)?`<figcaption>${esc(et(k))}</figcaption>`:""}</figure>`;
+  /* portada: la que se eligió en Admin (un render, una imagen subida o una propia); si no, el fondo de portada de Cotización */
+  const hero=(()=>{const k=X.portada;if(k==="propia"&&M&&M.portadaImg&&M.portadaImg.url)return{src:M.portadaImg.url,pos:"object-position:center"};
+    if(/^x:/.test(k)){const x=XT.find(y=>"x:"+y.id===k);if(x)return{src:x.url,pos:"object-position:center"}}
+    const kk=img(k)?k:"portada";return{src:img(kk),pos:kk==="portada"&&!(M&&M.local&&M.local.portada)&&E.local&&E.local.portada?"object-position:20% 50%":pos(kk)}})();
+  const fig=(x,cls)=>`<figure class="${cls||""}"><img loading="lazy" src="${esc(x.src)}" alt="${esc(x.t)}" style="${x.pos}">${x.t?`<figcaption>${esc(x.t)}</figcaption>`:""}</figure>`;
   const zona=p.zona||p.ubicacion||"";
   const prod=X.producto||(/oficina/i.test(p.giro||"")||esRenta?"Oficinas":/local/i.test(p.giro||"")?"Locales":/casa/i.test(p.giro||"")?"Casas":"Departamentos");
   const pol=(p.politicas||[]).filter(x=>x&&x.nombre&&(x.eng_tipo||"pct")==="pct"&&(x.men_tipo||"pct")==="pct");
@@ -92,7 +100,7 @@ async function iniciar(){
   const fo=ob&&ob.updated_at?new Date(ob.updated_at):null;
 
   $("#pg").innerHTML=`
-  <header class="hero">${img(X.portada)?`<img class="bg" src="${esc(img(X.portada))}" alt="${esc(p.nombre)}" style="${X.portada==="portada"&&!(M&&M.local&&M.local.portada)&&E.local&&E.local.portada?"object-position:20% 50%":pos(X.portada)}">`:""}<div class="gr"></div>
+  <header class="hero">${hero.src?`<img class="bg" src="${esc(hero.src)}" alt="${esc(p.nombre)}" style="${hero.pos}">`:""}<div class="gr"></div>
     <div class="top"><img src="/proyecto/img/logo.png" alt="TRUST realtor"><span class="tags"><span class="tag">${esc(prod)}</span><span class="tag">${esRenta?"En renta":sinObra?"Entrega inmediata":"Preventa"}</span></span></div>
     <div class="bt">
       <h1>${esc(p.nombre)}</h1>

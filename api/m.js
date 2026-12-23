@@ -40,13 +40,13 @@ ${imagen ? `<meta property="og:image" content="${esc(imagen)}">\n<meta name="twi
 <meta property="og:locale" content="es_MX">
 <link rel="icon" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/proyecto/app.css?v=4">
+<link rel="stylesheet" href="/proyecto/app.css?v=5">
 </head>
 <body>
 <div class="pg" id="pg"><div class="msg">Cargando…</div></div>
 <div class="vid" id="vid" hidden role="dialog" aria-label="Video del proyecto"><button class="x" id="vx" aria-label="Cerrar video"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="fr" id="vfr"></div></div>
 <script>window.TRUST_PROYECTO=${JSON.stringify(id)};</script>
-<script src="/proyecto/app.js?v=4"></script>
+<script src="/proyecto/app.js?v=5"></script>
 </body>
 </html>
 `;

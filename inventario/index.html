@@ -195,6 +195,9 @@ select.st{padding-right:10px}
 .ms-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .ms-poi{display:grid;grid-template-columns:1fr 76px auto auto;gap:8px;align-items:center;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
 .ms-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ms-im.off{opacity:.5}.ms-q{font-size:12px;padding:5px 8px}
+.ms label.ms-add{border:1.5px dashed var(--line-2,var(--line));border-radius:10px;min-height:150px;display:grid;place-items:center;cursor:pointer;color:var(--green);font-size:13px;font-weight:600;text-align:center}
+.ms-pt{width:120px;height:170px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none}
 .ms-im{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
 .ms-th{display:grid;place-items:center;height:110px;border-radius:7px;background:var(--surface-2) center/cover no-repeat;font-size:11px;color:var(--muted)}
 .ms-th.pl{width:84px;height:84px;background-size:contain;background-color:#fff;border:1px solid var(--line);flex:none}
@@ -904,7 +907,7 @@ const MS={};            // pid -> {activo,datos}; undefined = sin cargar
 let MS_TABLA=true;      // false si falta la tabla proyecto_micrositio
 const MS_OPT={};        // pid -> ya se intentó preparar imágenes en esta sesión
 const MS_KG=["p2_cover"].concat(Array.from({length:8},(_,i)=>"p2_"+(i+1))),MS_KA=["p4_hero"].concat(Array.from({length:8},(_,i)=>"p4_"+(i+1)));
-const msGet=pid=>{const m=MS[pid]||{},d=m.datos||{};return {activo:!!m.activo,datos:{ciudad:"",direccion:"",maps:"",...d,poi:(d.poi||[]).map(x=>[x[0],x[1]]),orden:[...(d.orden||[])],gal:{...(d.gal||{})},am:{...(d.am||{})},plantas:{...(d.plantas||{})},local:{...(d.local||{})},og:{...(d.og||{})}}}};
+const msGet=pid=>{const m=MS[pid]||{},d=m.datos||{};return {activo:!!m.activo,datos:{ciudad:"",direccion:"",maps:"",...d,poi:(d.poi||[]).map(x=>[x[0],x[1]]),orden:[...(d.orden||[])],gal:{...(d.gal||{})},am:{...(d.am||{})},plantas:{...(d.plantas||{})},local:{...(d.local||{})},og:{...(d.og||{})},extra:(d.extra||[]).map(x=>({...x})),portada:d.portada||"portada",portadaImg:d.portadaImg?{...d.portadaImg}:null}}};
 const msTipos=p=>{const s=[];(p.units||[]).forEach(u=>{const t=(String(u.tipo||"").split("|")[1]||u.tipo||"").trim();if(t&&s.indexOf(t)<0)s.push(t)});return s};
 const msOrden=p=>{const o=msGet(p.id).datos.orden.filter(t=>msTipos(p).indexOf(t)>=0);msTipos(p).forEach(t=>{if(o.indexOf(t)<0)o.push(t)});return o};
 const msUrl=(p,previa)=>location.origin+"/m/"+encodeURIComponent(p.id)+(previa?"?v=0":"");
@@ -952,6 +955,22 @@ async function msOg(pid,k){
     const old=msGet(pid).datos.og.path;msSet(pid,m=>{m.datos.og={...m.datos.og,k,url:msPub(path),path,src:s.url}},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});
   }catch(e){st("No se pudo generar: "+(e.message||e))}
 }
+async function msSube(pid,f,pref,max){
+  if(!/^image\//.test(f.type))throw new Error("Sube una imagen (JPG, PNG o WebP)");
+  const blob=await rendReducir(f,max||1600,0.84),path=pid+"/micrositio/"+pref+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,6)+".jpg";
+  const {error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(error)throw error;
+  return {url:msPub(path),path};
+}
+async function msExtra(pid,files,g){
+  const st=t=>{const el=$("#ms-opt");if(el)el.textContent=t};const nuevos=[];let n=0,mal=0;
+  for(const f of files){st("Subiendo "+(++n)+" de "+files.length+"…");try{const r=await msSube(pid,f,"extra");nuevos.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),url:r.url,path:r.path,g,t:""})}catch(e){mal++}}
+  if(nuevos.length)msSet(pid,m=>{m.datos.extra=m.datos.extra.concat(nuevos)},true);
+  if(mal)alert(mal+" imagen(es) no se pudieron subir.");
+}
+async function msPortada(pid,f){
+  try{const r=await msSube(pid,f,"portada",1800),old=(msGet(pid).datos.portadaImg||{}).path;msSet(pid,m=>{m.datos.portadaImg=r;m.datos.portada="propia"},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{})}
+  catch(e){alert("No se pudo subir la portada: "+(e.message||e))}
+}
 async function msPlanta(pid,t,f){
   if(!/^image\//.test(f.type)){alert("Sube una imagen (JPG, PNG o WebP)");return}
   try{const blob=await rendReducir(f,1500,0.86),slug=t.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").slice(0,30)||"tip",path=pid+"/micrositio/planta_"+slug+"_"+Date.now()+".jpg";
@@ -967,8 +986,16 @@ function msHTML(p){
   const th=k=>`<span class="ms-th" style="background-image:url('${esc((d.local[k]&&d.local[k].src===S[k].url&&d.local[k].url)||S[k].url)}')"></span>`;
   const gdef=k=>(d.gal[k]&&d.gal[k].g)||(k==="p2_cover"?"ext":"int");
   const etq=(o,k)=>o[k]&&o[k].t!=null?o[k].t:(S[k].nombre||"");
-  const gal=MS_KG.filter(con).map(k=>`<div class="ms-im">${th(k)}<input type="text" data-ms-galt="${k}" value="${esc(etq(d.gal,k))}" placeholder="Etiqueta" aria-label="Etiqueta"><select data-ms-gal="${k}" aria-label="Dónde se muestra"><option value="ext" ${gdef(k)==="ext"?"selected":""}>Exteriores</option><option value="int" ${gdef(k)==="int"?"selected":""}>Interiores</option><option value="no" ${gdef(k)==="no"?"selected":""}>No mostrar</option></select></div>`).join("");
-  const am=MS_KA.filter(con).map(k=>`<div class="ms-im">${th(k)}<input type="text" data-ms-amt="${k}" value="${esc(etq(d.am,k))}" placeholder="Etiqueta" aria-label="Etiqueta"><label class="ms-ck"><input type="checkbox" data-ms-am="${k}" ${d.am[k]&&d.am[k].on===false?"":"checked"}> Mostrar</label></div>`).join("");
+  const oculto=k=>MS_KG.indexOf(k)>=0?gdef(k)==="no":(d.am[k]&&d.am[k].on===false);
+  const tj=(k,o,at,sel)=>`<div class="ms-im ${oculto(k)?"off":""}">${th(k)}<input type="text" ${at}="${k}" value="${esc(etq(o,k))}" placeholder="Etiqueta" aria-label="Etiqueta">${sel}<button class="btn ms-q" data-ms-tog="${k}">${oculto(k)?"Volver a mostrar":"Quitar"}</button></div>`;
+  const gsel=(at,k,v)=>`<select ${at}="${k}" aria-label="Sección"><option value="ext" ${v==="ext"?"selected":""}>Exteriores</option><option value="int" ${v==="int"?"selected":""}>Interiores</option></select>`;
+  const xj=(x,sel)=>`<div class="ms-im"><span class="ms-th" style="background-image:url('${esc(x.url)}')"></span><input type="text" data-ms-xt="${esc(x.id)}" value="${esc(x.t||"")}" placeholder="Etiqueta" aria-label="Etiqueta">${sel}<button class="btn ms-q" data-ms-xdel="${esc(x.id)}">Quitar</button></div>`;
+  const mas=g=>`<label class="ms-add">+ Agregar ${g==="am"?"amenidad":"render"}<input type="file" accept="image/*" multiple data-ms-xadd="${g}" hidden></label>`;
+  const gal=MS_KG.filter(con).map(k=>tj(k,d.gal,"data-ms-galt",oculto(k)?"":gsel("data-ms-gal",k,gdef(k)))).join("")+d.extra.filter(x=>x.g==="ext"||x.g==="int").map(x=>xj(x,gsel("data-ms-xg",x.id,x.g))).join("")+mas("int");
+  const am=MS_KA.filter(con).map(k=>tj(k,d.am,"data-ms-amt","")).join("")+d.extra.filter(x=>x.g==="am").map(x=>xj(x,"")).join("")+mas("am");
+  const pk=d.portada==="propia"&&d.portadaImg?"propia":/^x:/.test(d.portada)&&d.extra.some(x=>"x:"+x.id===d.portada)?d.portada:con(d.portada)?d.portada:"portada";
+  const pUrl=pk==="propia"?d.portadaImg.url:/^x:/.test(pk)?d.extra.find(x=>"x:"+x.id===pk).url:(con(pk)?S[pk].url:"");
+  const pOps=[["portada","Fondo de portada (Cotización)"]].concat(MS_KG.concat(MS_KA).filter(con).map(k=>[k,k==="p2_cover"?"Fachada (cover)":(etq(MS_KG.indexOf(k)>=0?d.gal:d.am,k)||k)]),d.extra.map((x,i)=>["x:"+x.id,x.t||"Imagen agregada "+(i+1)]),d.portadaImg?[["propia","Imagen propia de portada"]]:[]).filter(o=>o[0]!=="portada"||con("portada"));
   const tipos=msOrden(p).map((t,i,a)=>{const pl=d.plantas[t];return `<div class="ms-tp"><span class="ms-th pl" style="${pl&&pl.url?`background-image:url('${esc(pl.url)}')`:""}">${pl&&pl.url?"":"Sin planta"}</span><b>${esc(t)}</b>
     <label class="btn ms-up">${pl&&pl.url?"Cambiar planta":"Subir planta"}<input type="file" accept="image/*" data-ms-pl="${esc(t)}" hidden></label>${pl&&pl.url?`<button class="btn" data-ms-pl-del="${esc(t)}">Quitar</button>`:""}
     <span class="ms-ar"><button class="btn" data-ms-mv="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Subir en el orden">↑</button><button class="btn" data-ms-mv="${i}" data-d="1" ${i<a.length-1?"":"disabled"} aria-label="Bajar en el orden">↓</button></span></div>`}).join("");
@@ -980,10 +1007,13 @@ function msHTML(p){
      <span class="ms-n">${m.activo?"Los asesores ven el botón Micrositio en este proyecto y la liga funciona.":"La liga no funciona para prospectos y los asesores no ven el botón."}</span>
      <span class="ms-ac"><button class="btn" id="ms-open">Ver vista previa</button><button class="btn" id="ms-copy">Copiar liga</button><span id="ms-save" class="ms-n"></span></span>
      ${falta.length?`<p class="ms-n" style="flex-basis:100%;margin:0">Falta: ${falta.join(" · ")}.</p>`:""}</div>
+   <div class="ms-b"><h4>Portada</h4><p class="ms-n">La foto larga con la que abre el micrositio. Elige uno de los renders o sube una imagen solo para esto; vertical se ve mejor.</p>
+     <div class="ms-ogr"><span class="ms-pt" style="${pUrl?`background-image:url('${esc(pUrl)}')`:""}">${pUrl?"":"Sin portada"}</span><div><label>Imagen de portada<select id="ms-portada">${pOps.map(o=>`<option value="${esc(o[0])}" ${o[0]===pk?"selected":""}>${esc(o[1])}</option>`).join("")}</select></label>
+       <label class="btn ms-up" style="margin-top:8px">Subir otra imagen<input type="file" accept="image/*" id="ms-portada-f" hidden></label></div></div></div>
    <div class="ms-b"><h4>Ubicación</h4><div class="ms-g2"><label>Dirección<input type="text" data-ms-f="direccion" value="${esc(d.direccion)}" placeholder="Calle y número, colonia, CP, ciudad"></label><label>Liga de Google Maps<input type="text" data-ms-f="maps" value="${esc(d.maps)}" placeholder="https://maps.app.goo.gl/…"></label></div>
      <h4 style="margin-top:16px">Puntos de interés</h4>${poi||'<p class="ms-n">Sin puntos de interés.</p>'}<button class="btn" id="ms-poi-add" style="margin-top:8px">+ Agregar punto</button></div>
-   <div class="ms-b"><h4>Galería</h4><p class="ms-n">Usa los renders cargados en la pestaña Cotización. Elige dónde va cada uno y su etiqueta.</p><div class="ms-gr">${gal||'<p class="ms-n">Aún no hay renders en Cotización.</p>'}</div>
-     <h4 style="margin-top:16px">Amenidades</h4><div class="ms-gr">${am||'<p class="ms-n">Aún no hay amenidades en Cotización.</p>'}</div>
+   <div class="ms-b"><h4>Galería</h4><p class="ms-n">Trae los renders de la pestaña Cotización y puedes agregar los que quieras solo para el micrositio. “Quitar” los saca de aquí sin borrarlos de la cotización.</p><div class="ms-gr">${gal}</div>
+     <h4 style="margin-top:16px">Amenidades</h4><div class="ms-gr">${am}</div>
      <p class="ms-n" style="margin-top:12px"><span id="ms-opt">${msOptTxt(p.id)}</span> · <button class="btn" id="ms-opt-btn">Preparar de nuevo</button></p></div>
    <div class="ms-b"><h4>Tipologías</h4><p class="ms-n">Salen solas del inventario (el nombre después de “|” en cada unidad). Sube la planta de cada una y define el orden.</p>${tipos||'<p class="ms-n">Este proyecto no tiene unidades cargadas.</p>'}</div>
    <div class="ms-b"><h4>Vista previa en WhatsApp</h4><div class="ms-g2"><label>Título<input type="text" data-ms-og="titulo" value="${esc(og.titulo||"")}" placeholder="${esc(p.nombre+(zona?" · "+zona:""))}"></label><label>Descripción<input type="text" data-ms-og="desc" value="${esc(og.desc||"")}" placeholder="Conoce el proyecto: galería, disponibilidad, ubicación y forma de pago."></label></div>
@@ -998,7 +1028,11 @@ document.addEventListener("change",e=>{const t=e.target,pid=S.sel;if(vista!=="mi
   if(t.dataset.msPoi!=null){msSet(pid,m=>{const x=m.datos.poi[+t.dataset.msPoi];if(x)x[+t.dataset.c]=t.dataset.c==="1"?(parseInt(t.value,10)||0):t.value.trim()});return}
   if(t.dataset.msGal){msSet(pid,m=>{m.datos.gal[t.dataset.msGal]={...(m.datos.gal[t.dataset.msGal]||{}),g:t.value}});return}
   if(t.dataset.msGalt){msSet(pid,m=>{m.datos.gal[t.dataset.msGalt]={...(m.datos.gal[t.dataset.msGalt]||{}),t:t.value.trim()}});return}
-  if(t.dataset.msAm){msSet(pid,m=>{m.datos.am[t.dataset.msAm]={...(m.datos.am[t.dataset.msAm]||{}),on:t.checked}});return}
+  if(t.id==="ms-portada"){msSet(pid,m=>{m.datos.portada=t.value},true);return}
+  if(t.id==="ms-portada-f"&&t.files&&t.files[0]){msPortada(pid,t.files[0]);return}
+  if(t.dataset.msXadd&&t.files&&t.files.length){msExtra(pid,[...t.files],t.dataset.msXadd);return}
+  if(t.dataset.msXt){msSet(pid,m=>{const x=m.datos.extra.find(y=>y.id===t.dataset.msXt);if(x)x.t=t.value.trim()});return}
+  if(t.dataset.msXg){msSet(pid,m=>{const x=m.datos.extra.find(y=>y.id===t.dataset.msXg);if(x)x.g=t.value});return}
   if(t.dataset.msAmt){msSet(pid,m=>{m.datos.am[t.dataset.msAmt]={...(m.datos.am[t.dataset.msAmt]||{}),t:t.value.trim()}});return}
   if(t.dataset.msPl&&t.files&&t.files[0]){msPlanta(pid,t.dataset.msPl,t.files[0]);return}
   if(t.id==="ms-og-k"){msOg(pid,t.value);return}
@@ -1010,6 +1044,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");const p
   if(t.dataset.msPoiDel!=null){msSet(pid,m=>{m.datos.poi.splice(+t.dataset.msPoiDel,1)},true);return}
   if(t.dataset.msMv!=null){const o=msOrden(p),i=+t.dataset.msMv,j=i+(+t.dataset.d);if(j<0||j>=o.length)return;const x=o[i];o[i]=o[j];o[j]=x;msSet(pid,m=>{m.datos.orden=o},true);return}
   if(t.dataset.msPlDel!=null){const k=t.dataset.msPlDel,old=(msGet(pid).datos.plantas[k]||{}).path;if(!confirm("¿Quitar la planta de "+k+"?"))return;msSet(pid,m=>{delete m.datos.plantas[k]},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});return}
+  if(t.dataset.msTog){const k=t.dataset.msTog;msSet(pid,m=>{if(MS_KG.indexOf(k)>=0){const g=(m.datos.gal[k]&&m.datos.gal[k].g)||(k==="p2_cover"?"ext":"int");m.datos.gal[k]={...(m.datos.gal[k]||{}),g:g==="no"?(k==="p2_cover"?"ext":"int"):"no"}}else{const on=!(m.datos.am[k]&&m.datos.am[k].on===false);m.datos.am[k]={...(m.datos.am[k]||{}),on:!on}}},true);return}
+  if(t.dataset.msXdel){const id=t.dataset.msXdel,x=msGet(pid).datos.extra.find(y=>y.id===id);if(!x||!confirm("¿Quitar esta imagen del micrositio?"))return;msSet(pid,m=>{m.datos.extra=m.datos.extra.filter(y=>y.id!==id);if(m.datos.portada==="x:"+id)m.datos.portada="portada"},true);if(x.path)sb.storage.from(BUCKET).remove([x.path]).then(()=>{});return}
   if(t.id==="ms-opt-btn"){msOptimizar(pid,true);return}
   if(t.id==="ms-og-btn"){msOg(pid,($("#ms-og-k")||{}).value||"p2_cover");return}
 });
