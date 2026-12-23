@@ -127,10 +127,14 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 .tb-bar{height:11px;border-radius:6px;background:#E3DDCE;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--green);border-radius:6px}
 .tb-cap{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.3}
 .tb-cap b{color:var(--ink);font-weight:600}
-.tb-t{font-size:13px;border-top:1px solid var(--line-2)}
+.tb-t{font-size:13px;border-top:1px solid var(--line-2);width:calc(100% + 16px);margin:0 -8px}   /* 8 px más ancha por lado: así la franja del total respira sin mover los textos */
 .tb-t td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:baseline;white-space:nowrap}
+.tb-t td:first-child{padding-left:8px}.tb-t td:last-child{padding-right:8px}
 .tb-t td+td{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
-.tb-t tr.tot td{font-weight:600;color:var(--green);border-bottom-color:var(--line-2)}
+/* total de citas: franja en el verde bajito del portal */
+.tb-t tr.tot td{font-weight:600;color:var(--green);background:var(--ok-bg);border-bottom-color:transparent}
+.tb-t tr.tot td:first-child{border-radius:8px 0 0 8px}.tb-t tr.tot td:last-child{border-radius:0 8px 8px 0}
+.tb-t tr:has(+tr.tot) td{border-bottom-color:transparent}
 .tb-t tr.mal td+td{color:var(--bad);font-weight:600}
 .tb-t tr:last-child td{border-bottom:0}
 .tb-ft{margin-top:auto;display:flex;flex-direction:column;gap:7px}
