@@ -130,7 +130,8 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 .tb-t{font-size:13px;border-top:1px solid var(--line-2)}
 .tb-t td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:baseline;white-space:nowrap}
 .tb-t td+td{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
-.tb-t tr.tot td{font-weight:600;color:var(--green)}
+.tb-t tr.tot td{font-weight:600;color:var(--green);border-bottom-color:var(--line-2)}
+.tb-t tr.mal td+td{color:var(--bad);font-weight:600}
 .tb-t tr:last-child td{border-bottom:0}
 .tb-ft{margin-top:auto;display:flex;flex-direction:column;gap:7px}
 .tb-rep{font-size:11.5px;color:var(--dim);line-height:1.35}
@@ -159,6 +160,7 @@ tr.anu td{opacity:.55}tr.hl td{background:#FFF7E6}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/auth.js"></script>
 <script src="/citas/citas.js"></script>
+<script src="/horas/horas.js"></script>
 <script src="/fila/fila.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
@@ -191,6 +193,7 @@ const EQUIPO=()=>(window.TRUST_EQUIPO||[]).filter(a=>a.activo!==false).map(a=>a.
 const INI="2026-11-30";            /* arranque del nuevo sistema: desde aquí cuenta el acumulado */
 const PISO=5;                      /* % de conversión debajo del cual se marca en rojo (piso del nivel C) */
 const ALERTA=7;                    /* días sin cita para marcarlo en rojo */
+const MOT_PLAZO="Sin contacto en plazo";   /* motivo con el que se registra el lead que se le quita al asesor por no contactarlo a tiempo */
 let TAB=null,TABERR="",ORDX="conv";
 const soloDig=t=>String(t||"").replace(/\D/g,"");
 const fechaC=f=>{const d=new Date(String(f).slice(0,10)+"T12:00:00");return d.getDate()+" "+MES[d.getMonth()]};
@@ -205,9 +208,13 @@ async function todo(tabla,cols,desde){   /* lee una tabla completa, de 1000 en 1
 }
 async function loadTab(){
   try{
-    const [cit,asg,est]=await Promise.all([CITAS.listar({}),todo("fila_asignaciones","asesor,fuera,origen,created_at",new Date(INI+"T00:00:00").toISOString()),
-      CITAS.sb().from("fila_estado").select("asesor,estado,nivel").then(r=>r.error?[]:(r.data||[]))]);
-    TAB={cit,asg,est};TABERR="";
+    const ini=new Date(INI+"T00:00:00"),man=new Date();man.setHours(24,0,0,0);
+    const suave=q=>q.then(x=>x,()=>null);   /* si esa tabla falla, el tablero sigue y ese renglón sale con raya */
+    const [cit,asg,est,rea,tur]=await Promise.all([CITAS.listar({}),todo("fila_asignaciones","asesor,fuera,origen,created_at",ini.toISOString()),
+      CITAS.sb().from("fila_estado").select("asesor,estado,nivel").then(r=>r.error?[]:(r.data||[])),
+      suave(todo("lead_reasignaciones","de_asesor,a_asesor,motivo,created_at",ini.toISOString())),
+      suave(window.HORAS?HORAS.turnos({ini,fin:man}):Promise.resolve(null))]);
+    TAB={cit,asg,est,rea,tur,rango:{ini,fin:man}};TABERR="";
   }catch(e){TAB=null;TABERR=e.message||String(e)}
   render();
 }
@@ -223,9 +230,11 @@ function calcTab(){
     const lt=pr.filter(c=>c.origen!=="propio").length,re=rec.filter(x=>x.a===a).length;
     return {rec:re,lt,pp:pr.length-lt,tot:pr.length,rep:cs.length-pr.length,conv:re?lt/re*100:null};
   };
+  /* leads que se le quitaron por no contactarlos a tiempo (misma cuenta que Admin → Asesores) y horas en oficina, sin las que dan las citas */
+  const quit=TAB.rea?TAB.rea.filter(x=>x.de_asesor&&x.de_asesor!==x.a_asesor&&x.motivo===MOT_PLAZO&&iso(new Date(x.created_at))>=INI):null;
   const R=nombres.map(a=>{
     const ult=val.filter(c=>c.asesor===a).map(f).sort().pop()||null;
-    return {a,A:per(a),ult,dias:ult?Math.max(0,Math.round((new Date(h0+"T12:00:00")-new Date(ult+"T12:00:00"))/864e5)):null,nd:!!(est[a]&&est[a].estado&&est[a].estado!=="disponible")};
+    return {a,A:per(a),rea:quit?quit.filter(x=>x.de_asesor===a).length:null,ofi:TAB.tur&&window.HORAS?HORAS.resumen(TAB.tur.filter(t=>t.asesor===a),[],TAB.rango,Date.now()).oficinaMin:null,ult,dias:ult?Math.max(0,Math.round((new Date(h0+"T12:00:00")-new Date(ult+"T12:00:00"))/864e5)):null,nd:!!(est[a]&&est[a].estado&&est[a].estado!=="disponible")};
   });
   [...R].sort((x,y)=>((y.A.conv==null?-1:y.A.conv)-(x.A.conv==null?-1:x.A.conv))||y.A.lt-x.A.lt||x.A.rec-y.A.rec||x.a.localeCompare(y.a,"es")).forEach((r,i)=>{r.pos=i+1});
   R.filter(r=>r.A.lt>0).sort((x,y)=>x.pos-y.pos).slice(0,2).forEach(r=>{r.top=true});
@@ -259,6 +268,7 @@ function tabHTML(){
       <div class="tb-main"><div><div class="tb-pct">${A.conv==null?"—":Math.round(A.conv)+"<small>%</small>"}</div><div class="tb-pl">conversión</div></div><div>${vis}</div></div>
       <table class="tb-t"><tbody>
         ${row("Leads recibidos",A.rec)}${row("Citas con lead TRUST",A.lt)}${row("Citas propias",A.pp)}${row("Total de citas",A.tot,"tot")}
+        ${row("Leads reasignados",r.rea==null?"—":r.rea,r.rea?"mal":"")}${row("Horas en oficina",r.ofi==null?"—":r.ofi<1?"0 h":HORAS._fmt(r.ofi))}
       </tbody></table>
       ${rp||wa?`<div class="tb-ft">${rp}${wa}</div>`:""}</article>`;
   };
@@ -274,7 +284,7 @@ function tabHTML(){
     <div class="tb-ctl"><span class="tb-leg"><span><i class="on"></i>lead con cita</span><span><i></i>lead sin cita</span></span>
     <div class="seg" role="group" aria-label="Ordenar por">${[["conv","Conversión"],["tot","Total de citas"],["dias","Días sin cita"]].map(x=>`<button data-ord="${x[0]}" aria-pressed="${ORDX===x[0]}">${x[1]}</button>`).join("")}</div></div></div>
   <section class="tb-grid">${grid}</section>
-  <p class="note">La cita sale de lo que cada asesor registra en Mis citas: realizada y no anulada. Cuenta la primera cita con cada cliente; las repetidas con el mismo cliente no suman. Leads recibidos son los que asigna la fila; no entran rentas ni los que van fuera de la fila. El nivel es como quedaría si se calculara hoy: A los 2 mejores; en rojo, debajo de ${PISO}%.${ot?" Fuera de la fila: "+ot+".":""}</p>`;
+  <p class="note">La cita sale de lo que cada asesor registra en Mis citas: realizada y no anulada. Cuenta la primera cita con cada cliente; las repetidas con el mismo cliente no suman. Leads recibidos son los que asigna la fila; no entran rentas ni los que van fuera de la fila. Leads reasignados son los que se le quitaron por no contactarlos a tiempo. Horas en oficina es solo el tiempo entre entrada y salida, sin las horas que dan las citas. El nivel es como quedaría si se calculara hoy: A los 2 mejores; en rojo, debajo de ${PISO}%.${ot?" Fuera de la fila: "+ot+".":""}</p>`;
 }
 /* citas que el asesor registró en el periodo (desde INI), con lo necesario para auditar */
 function panHTML(a,T){
