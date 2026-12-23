@@ -33,22 +33,31 @@ const WA='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fil
 
 async function iniciar(){
   if(!PID){$("#pg").innerHTML='<div class="msg">Falta el proyecto en la liga.</div>';return}
-  let p,U,cz,ob,as=null;
+  let p,U,cz,ob,as=null,ms=null;
   try{
     const e=encodeURIComponent(PID);
     const R=await Promise.all([get("proyectos?select=*&id=eq."+e),get("unidades?select=estatus,tipo,torre,nivel,m2int,m2terr,parking,precio,recamaras,banos&proyecto_id=eq."+e),
       get("proyecto_cotizacion?select=colores,slots,textos&proyecto_id=eq."+e).catch(()=>[]),get("obra_avance?select=*&proyecto_id=eq."+e).catch(()=>[]),
-      ASE?get("asesores?select=nombre,nombre_completo,celular,foto_url,activo&nombre=eq."+encodeURIComponent(ASE)).catch(()=>[]):Promise.resolve([])]);
-    p=R[0][0];U=R[1]||[];cz=R[2][0]||{};ob=R[3][0]||null;as=(R[4]||[]).find(a=>a.activo!==false)||null;
+      ASE?get("asesores?select=nombre,nombre_completo,celular,foto_url,activo&nombre=eq."+encodeURIComponent(ASE)).catch(()=>[]):Promise.resolve([]),
+      get("proyecto_micrositio?select=activo,datos&proyecto_id=eq."+e).catch(()=>[])]);
+    p=R[0][0];U=R[1]||[];cz=R[2][0]||{};ob=R[3][0]||null;as=(R[4]||[]).find(a=>a.activo!==false)||null;ms=(R[5]||[])[0]||null;
   }catch(err){$("#pg").innerHTML='<div class="msg">No se pudo cargar el proyecto. Intenta de nuevo en un momento.</div>';return}
   if(!p){$("#pg").innerHTML='<div class="msg">Este proyecto no está disponible.</div>';return}
-  const X=EXTRA[p.id]||{},S=cz.slots||{},T=cz.textos||{};
+  /* Configuración del micrositio: lo capturado en Admin (tabla proyecto_micrositio) manda; EXTRA es el respaldo fijo. */
+  const E=EXTRA[p.id]||{},M=ms&&ms.datos&&typeof ms.datos==="object"?ms.datos:null,S=cz.slots||{},T=cz.textos||{};
+  const previa=q.get("v")==="0";
+  if(!previa&&((ms&&ms.activo===false)||(!ms&&!EXTRA[p.id]))){$("#pg").innerHTML='<div class="msg">Este proyecto no está disponible.</div>';return}
+  const KG=["p2_cover"].concat(Array.from({length:8},(_,i)=>"p2_"+(i+1))),KA=["p4_hero"].concat(Array.from({length:8},(_,i)=>"p4_"+(i+1)));
+  const X={ciudad:M?M.ciudad:E.ciudad,direccion:M?M.direccion:E.direccion,maps:M?M.maps:E.maps,producto:(M&&M.producto)||E.producto,
+    poi:M?(M.poi||[]).filter(x=>x&&x[0]):E.poi,orden:(M&&M.orden&&M.orden.length?M.orden:E.orden)||[],portada:(M&&M.portada)||"portada"};
   /* color del proyecto: el principal de la cotización, oscurecido hasta que el texto blanco se lea */
   const c=rgb((cz.colores||{}).principal);
   if(c){let k=1;while(lum(c.map(v=>v*k))>.13&&k>.3)k-=.05;document.documentElement.style.setProperty("--t",mezcla(c,k))}
-  const img=k=>{const s=S[k];if(!s||!s.url)return"";return X.local&&X.local[k]?"/proyecto/img/"+p.id+"/"+X.local[k]:s.url};
+  const lig=k=>{const l=M&&M.local&&M.local[k];return l&&l.url&&S[k]&&l.src===S[k].url?l.url:(E.local&&E.local[k]?"/proyecto/img/"+p.id+"/"+E.local[k]:"")};
+  const img=k=>{const s=S[k];if(!s||!s.url)return"";return lig(k)||s.url};
   const pos=k=>"object-position:center "+((S[k]&&S[k].pos!=null)?S[k].pos:50)+"%";
-  const et=k=>(X.etiquetas&&X.etiquetas[k])||(S[k]&&S[k].nombre)||"";
+  const et=k=>{const g=M&&((M.gal&&M.gal[k])||(M.am&&M.am[k]));return (g&&g.t!=null?g.t:(E.etiquetas&&E.etiquetas[k])||(S[k]&&S[k].nombre))||""};
+  const planta=t=>{const x=M&&M.plantas&&M.plantas[t];return x&&x.url?x.url:(E.plantas&&E.plantas[t]?"/proyecto/img/"+p.id+"/"+E.plantas[t]:"")};
   document.title=p.nombre+" · TRUST realtor®";
   /* registra que se abrió la liga: una vez por dispositivo y por día; con ?v=0 (vista previa interna) no cuenta */
   try{const k="trust_liga_"+p.id+"_"+ASE,h=new Date().toISOString().slice(0,10);
@@ -70,10 +79,11 @@ async function iniciar(){
   const foto=as&&as.foto_url?(()=>{const m=/#o=([vhs])&p=(\d+)/.exec(as.foto_url),o=m?m[1]:"s",pp=m?+m[2]:50;return{src:as.foto_url.split("#")[0],pos:o==="v"?"50% "+pp+"%":o==="h"?pp+"% 50%":"50% 50%"}})():null;
   const hola="Hola"+(as?" "+as.nombre:"")+", vi la página de "+p.nombre+" y ";
   /* galería */
-  const ks=Array.from({length:8},(_,i)=>"p2_"+(i+1)).concat(["p2_cover"]).filter(k=>img(k));
-  const ext=(X.exteriores||["p2_cover"]).filter(k=>img(k)),inte=ks.filter(k=>ext.indexOf(k)<0&&(!X.local||X.local[k]));
+  let ext,inte,am;
+  if(M&&M.gal){const g=k=>(M.gal[k]&&M.gal[k].g)||(k==="p2_cover"?"ext":"int");ext=KG.filter(k=>img(k)&&g(k)==="ext");inte=KG.filter(k=>img(k)&&g(k)==="int")}
+  else{ext=(E.exteriores||["p2_cover"]).filter(k=>img(k));inte=KG.filter(k=>img(k)&&ext.indexOf(k)<0&&(!E.local||E.local[k]))}
+  if(M&&M.am)am=KA.filter(k=>img(k)&&!(M.am[k]&&M.am[k].on===false));else am=(E.amenidades||KA).filter(k=>img(k));
   const GAL=[["Exteriores",ext],["Interiores",inte]].filter(g=>g[1].length);
-  const am=(X.amenidades||["p4_hero","p4_1","p4_2","p4_3"]).filter(k=>img(k));
   const fig=(k,cls)=>`<figure class="${cls||""}"><img loading="lazy" src="${esc(img(k))}" alt="${esc(et(k))}" style="${pos(k)}">${et(k)?`<figcaption>${esc(et(k))}</figcaption>`:""}</figure>`;
   const zona=p.zona||p.ubicacion||"";
   const prod=X.producto||(/oficina/i.test(p.giro||"")||esRenta?"Oficinas":/local/i.test(p.giro||"")?"Locales":/casa/i.test(p.giro||"")?"Casas":"Departamentos");
@@ -82,7 +92,7 @@ async function iniciar(){
   const fo=ob&&ob.updated_at?new Date(ob.updated_at):null;
 
   $("#pg").innerHTML=`
-  <header class="hero">${img("portada")?`<img class="bg" src="${esc(img("portada"))}" alt="${esc(p.nombre)}" style="${X.local?"object-position:20% 50%":pos("portada")}">`:""}<div class="gr"></div>
+  <header class="hero">${img(X.portada)?`<img class="bg" src="${esc(img(X.portada))}" alt="${esc(p.nombre)}" style="${X.portada==="portada"&&!(M&&M.local&&M.local.portada)&&E.local&&E.local.portada?"object-position:20% 50%":pos(X.portada)}">`:""}<div class="gr"></div>
     <div class="top"><img src="/proyecto/img/logo.png" alt="TRUST realtor"><span class="tags"><span class="tag">${esc(prod)}</span><span class="tag">${esRenta?"En renta":sinObra?"Entrega inmediata":"Preventa"}</span></span></div>
     <div class="bt">
       <h1>${esc(p.nombre)}</h1>
@@ -99,7 +109,7 @@ async function iniciar(){
     ${GAL.map((g,i)=>`<div class="hs gal" data-galp="${i}" ${i?"hidden":""}>${g[1].map(k=>fig(k)).join("")}</div>`).join("")}
     <div class="in note desl" style="padding-top:10px">Desliza para ver más <svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h23M19 1l5 5-5 5"/></svg></div></section>`:""}
   ${tipos.length?`<section id="deptos" class="full" style="padding-top:30px"><div class="in"><div class="ey">${esRenta?"Oficinas":"Departamentos"}</div><h2>${disp.length} ${esRenta?"oficinas":"departamentos"} disponibles.</h2></div>
-    <div class="hs">${tipos.map(t=>{const pl=X.plantas&&X.plantas[t.t];return `<article class="dep">${pl?`<img loading="lazy" src="/proyecto/img/${esc(p.id)}/${esc(pl)}" alt="Planta ${esc(t.t)}">`:""}
+    <div class="hs">${tipos.map(t=>{const pl=planta(t.t);return `<article class="dep">${pl?`<img loading="lazy" src="${esc(pl)}" alt="Planta ${esc(t.t)}">`:""}
       <div class="b"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>${esc(t.t)}</h3><span class="pill">${t.n===1?"Única":t.n+" disponibles"}</span></div>
       ${esRenta?"":`<div style="font-size:13px;font-weight:500">${esc(t.rec)} ${String(t.rec)==="1"?"recámara":"recámaras"} · ${esc(t.ban)} ${+t.ban===1?"baño":"baños"}</div>`}
       <div class="note" style="font-size:12.5px">${m2(t.int)} m² interiores${t.terr?" + "+m2(t.terr)+" m² de terraza":""}${t.park>1?" · "+t.park+" cajones":""}</div>
@@ -107,7 +117,7 @@ async function iniciar(){
       <div class="pr">Desde<b>${mxn(t.desde)}</b></div></div></article>`}).join("")}</div>
     <p class="in note" style="margin:12px 0 0">El nivel, la vista y el precio de cada unidad te los confirma ${as?"tu asesor":"TRUST"}.</p></section>`:""}
   ${am.length?`<section id="amenidades" class="am"><div class="ey">Amenidades</div><h2 style="margin-bottom:16px">${esc(T.p4_titulo||"Más allá de tu puerta.")}</h2>
-    ${fig(am[0],"h")}${am.length>2?`<div class="g2">${fig(am[1])}${fig(am[2])}</div>`:am[1]?fig(am[1],"w"):""}${am[3]?fig(am[3],"w"):""}</section>`:""}
+    ${fig(am[0],"h")}${(()=>{const r=am.slice(1);let h="";for(let i=0;i<r.length;i+=2)h+=r[i+1]?`<div class="g2">${fig(r[i])}${fig(r[i+1])}</div>`:fig(r[i],"w");return h})()}</section>`:""}
   ${X.direccion?`<section id="ubicacion"><div class="ey">Ubicación</div><h2 style="margin-bottom:6px">${esc(zona||"Ubicación")}.</h2><p class="note" style="margin:0 0 14px;font-size:13.5px">${esc(X.direccion)}</p>
     <iframe class="map" loading="lazy" title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(X.direccion)}&z=16&t=h&output=embed"></iframe>
     <div style="margin-top:12px">${(X.poi||[]).map(x=>`<div class="poi"><span>${esc(x[0])}</span><b>${x[1]} min</b></div>`).join("")}</div>

@@ -185,7 +185,24 @@ select.st{padding-right:10px}
 
 
 /* vista precios | política */
-.vseg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-top:18px}
+.ms{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.ms-b{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ms-b h4{margin:0 0 8px;font-family:Lora,serif;font-weight:500;color:var(--green);font-size:16px}
+.ms-n{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.ms label.ms-sw{flex-direction:row;font-size:14px;color:var(--text)}
+.ms-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.ms-top .ms-n{margin:0}.ms-sw{display:flex;align-items:center;gap:8px;cursor:pointer}.ms-ac{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ms label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}.ms input[type=text],.ms input[type=number],.ms select{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-width:0;width:100%}
+.ms-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ms-poi{display:grid;grid-template-columns:1fr 76px auto auto;gap:8px;align-items:center;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
+.ms-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ms-im{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.ms-th{display:grid;place-items:center;height:110px;border-radius:7px;background:var(--surface-2) center/cover no-repeat;font-size:11px;color:var(--muted)}
+.ms-th.pl{width:84px;height:84px;background-size:contain;background-color:#fff;border:1px solid var(--line);flex:none}
+.ms label.ms-ck{flex-direction:row;align-items:center;gap:6px}
+.ms-tp{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.ms-tp b{min-width:90px}.ms-ar{margin-left:auto;display:flex;gap:4px}
+.ms label.ms-up{flex-direction:row;color:inherit;font-size:13px;cursor:pointer}
+.ms-ogr{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 10px;align-items:flex-start}.ms-og{width:260px;max-width:100%;aspect-ratio:1200/630;border-radius:10px;border:1px solid var(--line);background:var(--surface-2) center/cover no-repeat;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.vseg{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-top:18px}
 .vseg button{border:0;background:transparent;border-radius:999px;padding:7px 18px;color:var(--muted);font-weight:500;font-size:13px}
 .vseg button[aria-pressed="true"]{background:var(--green);color:#fff}
 .pol{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px 28px;max-width:820px;line-height:1.6}
@@ -698,9 +715,9 @@ function renderMain(){
     </table>${rows.length?"":`<div class="empty">Ninguna unidad coincide con los filtros.</div>`}</div>`
   :`<div class="empty" style="margin-top:18px;border:1px dashed var(--line-2);border-radius:0"><b>Sin unidades cargadas</b>${READONLY?"Aún no hay inventario capturado para este proyecto.":"Agrega las unidades desde la lista de precios o el Excel del desarrollador."}</div>`;
   if(renta&&vista==="politica")vista="precios";
-  if(READONLY&&(vista==="ventas"||vista==="cotizacion"))vista="precios";
+  if(READONLY&&(vista==="ventas"||vista==="cotizacion"||vista==="micrositio"))vista="precios";
   if(vista==="obra"&&sinObra(p))vista="precios";
-  const seg=`<div class="vseg" role="tablist" aria-label="Vista"><button data-vista="precios" aria-pressed="${vista==="precios"}">Precios</button><button data-vista="edificio" aria-pressed="${vista==="edificio"}">Edificio</button>${renta?"":`<button data-vista="politica" aria-pressed="${vista==="politica"}">Política de venta</button>`}<button data-vista="docs" aria-pressed="${vista==="docs"}">Documentos${(docs[p.id]||[]).length?` · ${(docs[p.id]||[]).length}`:""}</button><button data-vista="renders" aria-pressed="${vista==="renders"}">Renders${(rend[p.id]||[]).length?` · ${(rend[p.id]||[]).length}`:""}</button><button data-vista="video" aria-pressed="${vista==="video"}">Video${(Array.isArray(p.videos)&&p.videos.length)?` · ${p.videos.length}`:""}</button>${sinObra(p)?"":`<button data-vista="obra" aria-pressed="${vista==="obra"}">Obra${OBRA_READY[String(p.id)]&&OBRA[String(p.id)]?` · ${obraTot(OBRA[String(p.id)])}%`:""}</button>`}${READONLY?"":`<button data-vista="ventas" aria-pressed="${vista==="ventas"}">${renta?"Rentas":"Ventas"}${c.Vendido?` · ${c.Vendido}`:""}</button><button data-vista="cotizacion" aria-pressed="${vista==="cotizacion"}">Cotización${czReady(p)?"":" · ⚠"}</button>`}</div>`;
+  const seg=`<div class="vseg" role="tablist" aria-label="Vista"><button data-vista="precios" aria-pressed="${vista==="precios"}">Precios</button><button data-vista="edificio" aria-pressed="${vista==="edificio"}">Edificio</button>${renta?"":`<button data-vista="politica" aria-pressed="${vista==="politica"}">Política de venta</button>`}<button data-vista="docs" aria-pressed="${vista==="docs"}">Documentos${(docs[p.id]||[]).length?` · ${(docs[p.id]||[]).length}`:""}</button><button data-vista="renders" aria-pressed="${vista==="renders"}">Renders${(rend[p.id]||[]).length?` · ${(rend[p.id]||[]).length}`:""}</button><button data-vista="video" aria-pressed="${vista==="video"}">Video${(Array.isArray(p.videos)&&p.videos.length)?` · ${p.videos.length}`:""}</button>${sinObra(p)?"":`<button data-vista="obra" aria-pressed="${vista==="obra"}">Obra${OBRA_READY[String(p.id)]&&OBRA[String(p.id)]?` · ${obraTot(OBRA[String(p.id)])}%`:""}</button>`}${READONLY?"":`<button data-vista="ventas" aria-pressed="${vista==="ventas"}">${renta?"Rentas":"Ventas"}${c.Vendido?` · ${c.Vendido}`:""}</button><button data-vista="cotizacion" aria-pressed="${vista==="cotizacion"}">Cotización${czReady(p)?"":" · ⚠"}</button><button data-vista="micrositio" aria-pressed="${vista==="micrositio"}">Micrositio${msActivo(p.id)?" · ✓":""}</button>`}</div>`;
   const pols=Array.isArray(p.politicas)?p.politicas:[];
   const minP=Math.min(...p.units.filter(u=>u.estatus==="Disponible").map(u=>u.precio).concat([Infinity]));
   const pol=(pols.length?`<div class="pols">${pols.map(x=>polCard(x,isFinite(minP)?minP:null)).join("")}</div>`:`<div class="pol empty"><b>Sin políticas de venta</b>${READONLY?"Pronto estarán disponibles para este proyecto.":"Usa \"Editar políticas\" para capturarlas."}</div>`)+(p.politica?`<div class="polnote">${polHTML(p.politica)}</div>`:"");
@@ -708,13 +725,14 @@ function renderMain(){
     <div class="phead">
       <div class="left">${pickerHTML()}
         <div class="meta">${meta||`<span>Sin datos generales</span>`}</div></div>
-      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}${PAGINA_PROSPECTO.indexOf(p.id)>=0?`<button class="btn" id="btn-liga" style="background:rgba(23,63,53,.12);border-color:rgba(23,63,53,.32);color:var(--green);font-weight:600" title="Copia la liga del micrositio del proyecto, con tu nombre y tu WhatsApp, para pegarla en el WhatsApp de tu prospecto">⧉ Micrositio</button><span id="liga-stats" style="font-size:12px;color:var(--muted);align-self:center"></span>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
+      <div class="actions">${READONLY?`<button class="btn ${VENTAS?"primary":""}" id="btn-ventas" aria-pressed="${VENTAS}" title="${VENTAS?"Salir del modo ventas":"Oculta estatus y unidades no disponibles para mostrar a clientes"}">${VENTAS?"✓ Modo ventas":"Modo ventas"}</button>`:""}${msActivo(p.id)?`<button class="btn" id="btn-liga" style="background:rgba(23,63,53,.12);border-color:rgba(23,63,53,.32);color:var(--green);font-weight:600" title="Copia la liga del micrositio del proyecto, con tu nombre y tu WhatsApp, para pegarla en el WhatsApp de tu prospecto">⧉ Micrositio</button><span id="liga-stats" style="font-size:12px;color:var(--muted);align-self:center"></span>`:""}<button class="btn" id="btn-pdf" ${rows.length?"":"disabled"} title="Lista de precios de las unidades que se muestran en la tabla">⤓ Lista de precios (PDF)</button>${renta?"":`<button class="btn" id="btn-pol-pdf" ${(pols.length||p.politica)?"":"disabled"} title="Políticas de pago del proyecto, listas para compartir con el cliente">⤓ Políticas de pago (PDF)</button>`}${READONLY?"":`<button class="btn" id="btn-edit-project">Editar proyecto</button>${renta?"":`<button class="btn" id="btn-edit-pol">Editar políticas</button>`}<button class="btn" id="btn-import">⇪ Importar</button><button class="btn primary" id="btn-add-unit">+ Unidad</button>`}</div>
     </div>
     ${seg}
-    ${vista==="precios"?(VENTAS?"":tiles)+table+(p.notas?`<div class="notes"><span class="eyebrow">Notas</span><p>${esc(p.notas)}</p></div>`:""):vista==="politica"?pol:vista==="ventas"?ventasHTML(p):vista==="cotizacion"?czHTML(p):vista==="renders"?rendHTML(p):vista==="video"?videoHTML(p):vista==="obra"?obraHTML(p):vista==="edificio"?edificioHTML(p):docsHTML(p)}`;
+    ${vista==="precios"?(VENTAS?"":tiles)+table+(p.notas?`<div class="notes"><span class="eyebrow">Notas</span><p>${esc(p.notas)}</p></div>`:""):vista==="politica"?pol:vista==="ventas"?ventasHTML(p):vista==="cotizacion"?czHTML(p):vista==="micrositio"?msHTML(p):vista==="renders"?rendHTML(p):vista==="video"?videoHTML(p):vista==="obra"?obraHTML(p):vista==="edificio"?edificioHTML(p):docsHTML(p)}`;
   ligaStats(p);
   if((vista==="renders"||vista==="edificio")&&sb&&!rend[p.id])loadRend(p.id).then(()=>{if(vista==="renders"||vista==="edificio")renderMain()});
   if(vista==="obra"&&!OBRA_READY[String(p.id)])loadObraP(p.id).then(()=>{if(vista==="obra")renderMain()});
+  if(vista==="micrositio"&&sb&&MS[p.id]===undefined)loadMs(p.id).then(()=>{if(vista==="micrositio"){renderMain();if(MS_TABLA&&msGet(p.id).activo&&!MS_OPT[p.id]){MS_OPT[p.id]=1;msOptimizar(p.id)}}});
   if(vista==="cotizacion"&&sb&&!CZ[p.id])loadCz(p.id).then(()=>{if(vista==="cotizacion")renderMain()});
   if(vista==="docs"&&sb&&!docs[p.id])loadDocs(p.id).then(()=>{if(vista==="docs")renderMain()});
 }
@@ -854,7 +872,10 @@ function edPDF(p){
   return {html:h+leg,nDisp,fl};
 }
 /* Página pública del proyecto para prospectos (/proyecto/). Solo los proyectos que ya la tienen lista. */
-var PAGINA_PROSPECTO=["lazaro"];
+/* Micrositios activos (tabla proyecto_micrositio). Si la tabla aún no existe, solo Lázaro, con su liga fija. */
+var MS_ACT=null;
+function msActivo(id){return MS_ACT?!!MS_ACT[id]:id==="lazaro"}
+if(sb)sb.from("proyecto_micrositio").select("proyecto_id,activo").then(r=>{if(r.error)return;MS_ACT={};(r.data||[]).forEach(x=>{MS_ACT[x.proyecto_id]=x.activo});try{if(S.sel)renderMain()}catch(e){}},()=>{});
 /* Conteo de ligas: compartidas (botón) y abiertas (página). El asesor ve las suyas; admin ve todas. Si la tabla no existe, no muestra nada. */
 var LIGA_ST={};
 function ligaStats(p){
@@ -872,12 +893,127 @@ function ligaStats(p){
 function compartirLiga(p){
   if(!p)return;
   const yo=(window.AUTH&&window.AUTH.nombre)||"";
-  const url=location.origin+"/"+encodeURIComponent(p.id)+"/"+(yo?"?a="+encodeURIComponent(yo):"");
+  const url=location.origin+(MS_ACT?"/m/"+encodeURIComponent(p.id):"/"+encodeURIComponent(p.id)+"/")+(yo?"?a="+encodeURIComponent(yo):"");
   if(sb)sb.from("proyecto_ligas").insert({proyecto_id:p.id,asesor:yo,tipo:"compartida"}).then(()=>{delete LIGA_ST[p.id];ligaStats(p)},()=>{});
   const ok=()=>{const b=document.getElementById("btn-liga");if(!b)return;b.textContent="✓ Liga copiada";setTimeout(()=>{const x=document.getElementById("btn-liga");if(x)x.textContent="⧉ Micrositio"},2000)};
   const man=()=>prompt("Copia la liga:",url);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(ok,man);else man();
 }
+/* ================= MICROSITIO · captura en Admin ================= */
+const MS={};            // pid -> {activo,datos}; undefined = sin cargar
+let MS_TABLA=true;      // false si falta la tabla proyecto_micrositio
+const MS_OPT={};        // pid -> ya se intentó preparar imágenes en esta sesión
+const MS_KG=["p2_cover"].concat(Array.from({length:8},(_,i)=>"p2_"+(i+1))),MS_KA=["p4_hero"].concat(Array.from({length:8},(_,i)=>"p4_"+(i+1)));
+const msGet=pid=>{const m=MS[pid]||{},d=m.datos||{};return {activo:!!m.activo,datos:{ciudad:"",direccion:"",maps:"",...d,poi:(d.poi||[]).map(x=>[x[0],x[1]]),orden:[...(d.orden||[])],gal:{...(d.gal||{})},am:{...(d.am||{})},plantas:{...(d.plantas||{})},local:{...(d.local||{})},og:{...(d.og||{})}}}};
+const msTipos=p=>{const s=[];(p.units||[]).forEach(u=>{const t=(String(u.tipo||"").split("|")[1]||u.tipo||"").trim();if(t&&s.indexOf(t)<0)s.push(t)});return s};
+const msOrden=p=>{const o=msGet(p.id).datos.orden.filter(t=>msTipos(p).indexOf(t)>=0);msTipos(p).forEach(t=>{if(o.indexOf(t)<0)o.push(t)});return o};
+const msUrl=(p,previa)=>location.origin+"/m/"+encodeURIComponent(p.id)+(previa?"?v=0":"");
+async function loadMs(pid){
+  if(!sb){MS[pid]={};return}
+  const r=await sb.from("proyecto_micrositio").select("*").eq("proyecto_id",pid).maybeSingle();
+  if(r.error){MS_TABLA=false;MS[pid]={};return}
+  MS_TABLA=true;MS[pid]=r.data?{activo:r.data.activo,datos:r.data.datos||{}}:{};
+  if(!CZ[pid])await loadCz(pid);
+}
+let msTimer=null;
+function saveMs(pid){
+  const m=msGet(pid);let el=$("#ms-save");if(el)el.textContent="Guardando…";
+  clearTimeout(msTimer);
+  msTimer=setTimeout(()=>{sb.from("proyecto_micrositio").upsert({proyecto_id:pid,activo:m.activo,datos:m.datos,updated_at:new Date().toISOString()},{onConflict:"proyecto_id"}).then(({error})=>{
+    el=$("#ms-save");if(error){if(el)el.textContent="Error al guardar";alert("No se pudo guardar el micrositio: "+error.message);return}
+    if(el)el.textContent="Guardado · "+new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
+    if(MS_ACT)MS_ACT[pid]=m.activo})},500);
+}
+function msSet(pid,fn,pintar){MS[pid]=msGet(pid);fn(MS[pid]);saveMs(pid);if(pintar)renderMain()}
+const msPub=path=>sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+async function msBlob(url){const r=await fetch(url,{mode:"cors",cache:"no-store"});if(!r.ok)throw new Error("No se pudo leer la imagen");return r.blob()}
+/* Copias ligeras de los renders de Cotización para que el micrositio cargue rápido en celular */
+async function msOptimizar(pid,forzar){
+  if(!sb)return;const c=czGet(pid),loc=msGet(pid).datos.local;
+  const ks=["portada"].concat(MS_KG,MS_KA).filter(k=>c.slots[k]&&c.slots[k].url&&(forzar||!(loc[k]&&loc[k].src===c.slots[k].url)));
+  let n=0,mal=0;const st=t=>{const el=$("#ms-opt");if(el)el.textContent=t};
+  for(const k of ks){st("Preparando imágenes ligeras… "+(++n)+" de "+ks.length);
+    try{const blob=await rendReducir(await msBlob(c.slots[k].url),k==="portada"?1500:1200,0.82),path=pid+"/micrositio/"+k+"_"+Date.now()+".jpg";
+      const {error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(error)throw error;
+      const old=loc[k]&&loc[k].path;loc[k]={url:msPub(path),path,src:c.slots[k].url};if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});
+    }catch(e){mal++}}
+  if(ks.length)msSet(pid,m=>{m.datos.local=loc});
+  st(msOptTxt(pid)+(mal?" · "+mal+" no se pudieron preparar":""));
+}
+const msOptTxt=pid=>{const c=czGet(pid),loc=msGet(pid).datos.local,ks=["portada"].concat(MS_KG,MS_KA).filter(k=>c.slots[k]&&c.slots[k].url),ok=ks.filter(k=>loc[k]&&loc[k].src===c.slots[k].url).length;return "Imágenes ligeras listas: "+ok+" de "+ks.length};
+/* Imagen horizontal (1200×630) para la tarjeta de WhatsApp */
+async function msOg(pid,k){
+  const c=czGet(pid),s=c.slots[k];if(!s||!s.url||!sb)return;const st=t=>{const el=$("#ms-og-st");if(el)el.textContent=t};st("Generando imagen…");
+  try{const b=await msBlob(s.url),u=URL.createObjectURL(b),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Formato no soportado"));i.src=u});
+    const cv=document.createElement("canvas");cv.width=1200;cv.height=630;const cx=cv.getContext("2d"),sc=Math.max(1200/im.width,630/im.height),w=im.width*sc,h=im.height*sc,py=(s.pos!=null?s.pos:50)/100;
+    cx.imageSmoothingQuality="high";cx.drawImage(im,(1200-w)/2,(630-h)*py,w,h);URL.revokeObjectURL(u);
+    const blob=await new Promise((ok,no)=>cv.toBlob(x=>x?ok(x):no(new Error("No se pudo procesar")),"image/jpeg",0.86)),path=pid+"/micrositio/og_"+Date.now()+".jpg";
+    const {error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(error)throw error;
+    const old=msGet(pid).datos.og.path;msSet(pid,m=>{m.datos.og={...m.datos.og,k,url:msPub(path),path,src:s.url}},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});
+  }catch(e){st("No se pudo generar: "+(e.message||e))}
+}
+async function msPlanta(pid,t,f){
+  if(!/^image\//.test(f.type)){alert("Sube una imagen (JPG, PNG o WebP)");return}
+  try{const blob=await rendReducir(f,1500,0.86),slug=t.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").slice(0,30)||"tip",path=pid+"/micrositio/planta_"+slug+"_"+Date.now()+".jpg";
+    const {error}=await sb.storage.from(BUCKET).upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(error)throw error;
+    const old=(msGet(pid).datos.plantas[t]||{}).path;msSet(pid,m=>{m.datos.plantas[t]={url:msPub(path),path}},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});
+  }catch(e){alert("No se pudo subir la planta: "+(e.message||e))}
+}
+function msHTML(p){
+  if(!sb)return '<div class="empty">Disponible cuando el panel está conectado a Supabase.</div>';
+  if(MS[p.id]===undefined)return '<div class="empty">Cargando…</div>';
+  if(!MS_TABLA)return '<div class="ms"><div class="ms-b"><h4>Falta un paso en Supabase</h4><p class="ms-n">Para capturar micrositios hay que crear la tabla <b>proyecto_micrositio</b>. Corre el archivo <b>sql/proyecto_micrositio.sql</b> en el editor SQL de Supabase y recarga esta página.</p></div></div>';
+  const m=msGet(p.id),d=m.datos,c=czGet(p.id),S=c.slots,con=k=>S[k]&&S[k].url,og=d.og||{};
+  const th=k=>`<span class="ms-th" style="background-image:url('${esc((d.local[k]&&d.local[k].src===S[k].url&&d.local[k].url)||S[k].url)}')"></span>`;
+  const gdef=k=>(d.gal[k]&&d.gal[k].g)||(k==="p2_cover"?"ext":"int");
+  const etq=(o,k)=>o[k]&&o[k].t!=null?o[k].t:(S[k].nombre||"");
+  const gal=MS_KG.filter(con).map(k=>`<div class="ms-im">${th(k)}<input type="text" data-ms-galt="${k}" value="${esc(etq(d.gal,k))}" placeholder="Etiqueta" aria-label="Etiqueta"><select data-ms-gal="${k}" aria-label="Dónde se muestra"><option value="ext" ${gdef(k)==="ext"?"selected":""}>Exteriores</option><option value="int" ${gdef(k)==="int"?"selected":""}>Interiores</option><option value="no" ${gdef(k)==="no"?"selected":""}>No mostrar</option></select></div>`).join("");
+  const am=MS_KA.filter(con).map(k=>`<div class="ms-im">${th(k)}<input type="text" data-ms-amt="${k}" value="${esc(etq(d.am,k))}" placeholder="Etiqueta" aria-label="Etiqueta"><label class="ms-ck"><input type="checkbox" data-ms-am="${k}" ${d.am[k]&&d.am[k].on===false?"":"checked"}> Mostrar</label></div>`).join("");
+  const tipos=msOrden(p).map((t,i,a)=>{const pl=d.plantas[t];return `<div class="ms-tp"><span class="ms-th pl" style="${pl&&pl.url?`background-image:url('${esc(pl.url)}')`:""}">${pl&&pl.url?"":"Sin planta"}</span><b>${esc(t)}</b>
+    <label class="btn ms-up">${pl&&pl.url?"Cambiar planta":"Subir planta"}<input type="file" accept="image/*" data-ms-pl="${esc(t)}" hidden></label>${pl&&pl.url?`<button class="btn" data-ms-pl-del="${esc(t)}">Quitar</button>`:""}
+    <span class="ms-ar"><button class="btn" data-ms-mv="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Subir en el orden">↑</button><button class="btn" data-ms-mv="${i}" data-d="1" ${i<a.length-1?"":"disabled"} aria-label="Bajar en el orden">↓</button></span></div>`}).join("");
+  const poi=d.poi.map((x,i)=>`<div class="ms-poi"><input type="text" data-ms-poi="${i}" data-c="0" value="${esc(x[0])}" placeholder="Lugar" aria-label="Lugar"><input type="number" min="0" data-ms-poi="${i}" data-c="1" value="${esc(x[1])}" aria-label="Minutos"><span>min</span><button class="btn" data-ms-poi-del="${i}" aria-label="Quitar">×</button></div>`).join("");
+  const ogk=og.k&&con(og.k)?og.k:(con("p2_cover")?"p2_cover":"portada"),zona=p.zona||p.ubicacion||"";
+  const falta=[];if(!con("portada"))falta.push("fondo de portada en Cotización");if(!d.direccion)falta.push("dirección");if(!msTipos(p).length)falta.push("unidades en el inventario");
+  return `<div class="ms">
+   <div class="ms-b ms-top"><label class="ms-sw"><input type="checkbox" id="ms-activo" ${m.activo?"checked":""}> <b>${m.activo?"Micrositio activo":"Micrositio apagado"}</b></label>
+     <span class="ms-n">${m.activo?"Los asesores ven el botón Micrositio en este proyecto y la liga funciona.":"La liga no funciona para prospectos y los asesores no ven el botón."}</span>
+     <span class="ms-ac"><button class="btn" id="ms-open">Ver vista previa</button><button class="btn" id="ms-copy">Copiar liga</button><span id="ms-save" class="ms-n"></span></span>
+     ${falta.length?`<p class="ms-n" style="flex-basis:100%;margin:0">Falta: ${falta.join(" · ")}.</p>`:""}</div>
+   <div class="ms-b"><h4>Ubicación</h4><div class="ms-g2"><label>Dirección<input type="text" data-ms-f="direccion" value="${esc(d.direccion)}" placeholder="Calle y número, colonia, CP, ciudad"></label><label>Liga de Google Maps<input type="text" data-ms-f="maps" value="${esc(d.maps)}" placeholder="https://maps.app.goo.gl/…"></label></div>
+     <h4 style="margin-top:16px">Puntos de interés</h4>${poi||'<p class="ms-n">Sin puntos de interés.</p>'}<button class="btn" id="ms-poi-add" style="margin-top:8px">+ Agregar punto</button></div>
+   <div class="ms-b"><h4>Galería</h4><p class="ms-n">Usa los renders cargados en la pestaña Cotización. Elige dónde va cada uno y su etiqueta.</p><div class="ms-gr">${gal||'<p class="ms-n">Aún no hay renders en Cotización.</p>'}</div>
+     <h4 style="margin-top:16px">Amenidades</h4><div class="ms-gr">${am||'<p class="ms-n">Aún no hay amenidades en Cotización.</p>'}</div>
+     <p class="ms-n" style="margin-top:12px"><span id="ms-opt">${msOptTxt(p.id)}</span> · <button class="btn" id="ms-opt-btn">Preparar de nuevo</button></p></div>
+   <div class="ms-b"><h4>Tipologías</h4><p class="ms-n">Salen solas del inventario (el nombre después de “|” en cada unidad). Sube la planta de cada una y define el orden.</p>${tipos||'<p class="ms-n">Este proyecto no tiene unidades cargadas.</p>'}</div>
+   <div class="ms-b"><h4>Vista previa en WhatsApp</h4><div class="ms-g2"><label>Título<input type="text" data-ms-og="titulo" value="${esc(og.titulo||"")}" placeholder="${esc(p.nombre+(zona?" · "+zona:""))}"></label><label>Descripción<input type="text" data-ms-og="desc" value="${esc(og.desc||"")}" placeholder="Conoce el proyecto: galería, disponibilidad, ubicación y forma de pago."></label></div>
+     <div class="ms-ogr"><span class="ms-og" style="${og.url?`background-image:url('${esc(og.url)}')`:""}">${og.url?"":"Sin imagen"}</span><div><label>Imagen de la tarjeta<select id="ms-og-k">${["p2_cover","portada"].concat(MS_KG.slice(1),MS_KA).filter(con).map(k=>`<option value="${k}" ${k===ogk?"selected":""}>${esc(k==="p2_cover"?"Fachada (cover)":k==="portada"?"Fondo de portada":(S[k].nombre||k))}</option>`).join("")}</select></label>
+       <button class="btn" id="ms-og-btn" style="margin-top:8px">${og.url?"Generar de nuevo":"Generar imagen"}</button><p class="ms-n" id="ms-og-st" style="margin:8px 0 0">${og.url?(og.src&&S[og.k]&&og.src!==S[og.k].url?"El render cambió: genera la imagen de nuevo.":"Lista."):"Se recorta horizontal del render que elijas."}</p></div></div>
+     <p class="ms-n">WhatsApp guarda la tarjeta por liga: un cambio puede tardar en verse en ligas ya compartidas.</p></div></div>`;
+}
+document.addEventListener("change",e=>{const t=e.target,pid=S.sel;if(vista!=="micrositio"||!pid||!t.closest(".ms"))return;const p=S.projects.find(x=>x.id===pid);
+  if(t.id==="ms-activo"){msSet(pid,m=>{m.activo=t.checked},true);if(t.checked){msOptimizar(pid);if(!msGet(pid).datos.og.url){const c=czGet(pid);msOg(pid,c.slots.p2_cover&&c.slots.p2_cover.url?"p2_cover":"portada")}}return}
+  if(t.dataset.msF){msSet(pid,m=>{m.datos[t.dataset.msF]=t.value.trim()});return}
+  if(t.dataset.msOg){msSet(pid,m=>{m.datos.og={...m.datos.og,[t.dataset.msOg]:t.value.trim()}});return}
+  if(t.dataset.msPoi!=null){msSet(pid,m=>{const x=m.datos.poi[+t.dataset.msPoi];if(x)x[+t.dataset.c]=t.dataset.c==="1"?(parseInt(t.value,10)||0):t.value.trim()});return}
+  if(t.dataset.msGal){msSet(pid,m=>{m.datos.gal[t.dataset.msGal]={...(m.datos.gal[t.dataset.msGal]||{}),g:t.value}});return}
+  if(t.dataset.msGalt){msSet(pid,m=>{m.datos.gal[t.dataset.msGalt]={...(m.datos.gal[t.dataset.msGalt]||{}),t:t.value.trim()}});return}
+  if(t.dataset.msAm){msSet(pid,m=>{m.datos.am[t.dataset.msAm]={...(m.datos.am[t.dataset.msAm]||{}),on:t.checked}});return}
+  if(t.dataset.msAmt){msSet(pid,m=>{m.datos.am[t.dataset.msAmt]={...(m.datos.am[t.dataset.msAmt]||{}),t:t.value.trim()}});return}
+  if(t.dataset.msPl&&t.files&&t.files[0]){msPlanta(pid,t.dataset.msPl,t.files[0]);return}
+  if(t.id==="ms-og-k"){msOg(pid,t.value);return}
+});
+document.addEventListener("click",e=>{const t=e.target.closest("button");const pid=S.sel;if(!t||vista!=="micrositio"||!pid||!t.closest(".ms"))return;const p=S.projects.find(x=>x.id===pid);if(!p)return;
+  if(t.id==="ms-open"){window.open(msUrl(p,true),"_blank","noopener");return}
+  if(t.id==="ms-copy"){const u=msUrl(p),ok=()=>{t.textContent="✓ Copiada";setTimeout(()=>{t.textContent="Copiar liga"},2000)};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,()=>prompt("Copia la liga:",u));else prompt("Copia la liga:",u);return}
+  if(t.id==="ms-poi-add"){msSet(pid,m=>{m.datos.poi.push(["",0])},true);return}
+  if(t.dataset.msPoiDel!=null){msSet(pid,m=>{m.datos.poi.splice(+t.dataset.msPoiDel,1)},true);return}
+  if(t.dataset.msMv!=null){const o=msOrden(p),i=+t.dataset.msMv,j=i+(+t.dataset.d);if(j<0||j>=o.length)return;const x=o[i];o[i]=o[j];o[j]=x;msSet(pid,m=>{m.datos.orden=o},true);return}
+  if(t.dataset.msPlDel!=null){const k=t.dataset.msPlDel,old=(msGet(pid).datos.plantas[k]||{}).path;if(!confirm("¿Quitar la planta de "+k+"?"))return;msSet(pid,m=>{delete m.datos.plantas[k]},true);if(old)sb.storage.from(BUCKET).remove([old]).then(()=>{});return}
+  if(t.id==="ms-opt-btn"){msOptimizar(pid,true);return}
+  if(t.id==="ms-og-btn"){msOg(pid,($("#ms-og-k")||{}).value||"p2_cover");return}
+});
+
 function listaPDF(p){
   if(!p)return;
   const renta=isRenta(p);
