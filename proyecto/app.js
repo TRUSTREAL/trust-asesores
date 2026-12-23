@@ -103,7 +103,7 @@ async function iniciar(){
   <header class="hero">${hero.src?`<img class="bg" src="${esc(hero.src)}" alt="${esc(p.nombre)}" style="${hero.pos}">`:""}<div class="gr"></div>
     <div class="top"><img src="/proyecto/img/logo.png" alt="TRUST realtor"><span class="tags"><span class="tag">${esc(prod)}</span><span class="tag">${esRenta?"En renta":sinObra?"Entrega inmediata":"Preventa"}</span></span></div>
     <div class="bt">
-      <h1>${esc(p.nombre)}</h1>
+      <h1 class="${p.nombre.length>16?"s":p.nombre.length>8?"m":""}">${esc(p.nombre)}</h1>
       ${vid?`<button class="play" data-video><i style="color:#fff">${PLAY}</i>Ver video</button>`:""}
       <div class="stats">${desde?`<div><b>$${(desde/1e6).toFixed(2)} M</b>desde</div>`:""}${recs.length&&!esRenta?`<div><b>${esc(recs.length>1?recs[0]+" y "+recs[recs.length-1]:recs[0])}</b>${recs.length===1&&recs[0]==="1"?"recámara":"recámaras"}</div>`:""}<div><b>${disp.length}</b>disponibles</div></div>
     </div></header>
