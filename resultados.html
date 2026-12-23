@@ -17,6 +17,8 @@ body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);co
 .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-2);font-weight:600;margin-bottom:6px}
 .btn{font:inherit;font-size:13px;font-weight:500;border-radius:999px;padding:9px 16px;border:1px solid var(--line-2);background:#fff;color:var(--text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{border-color:var(--green);color:var(--green)}
+.btn.p{background:var(--green);border-color:var(--green);color:#fff}.btn.p:hover{background:var(--green-2);color:#fff}
+.btn.off{background:#fff;border-color:var(--line-2);color:var(--faint);cursor:not-allowed}.btn.off:hover{background:#fff;border-color:var(--line-2);color:var(--faint)}
 .seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .seg button{font:inherit;font-size:15px;font-weight:500;padding:12px 24px;border-radius:14px;border:1px solid var(--line-2);background:#fff;color:var(--text);cursor:pointer;min-width:170px;text-align:left;line-height:1.25}
 .seg button small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
@@ -150,7 +152,7 @@ td .crown{color:var(--gold-2);font-size:12px;margin-left:4px}
 <div class="wrap">
   <div class="top">
     <div><div class="eyebrow">Administración</div><h1>Resultados del equipo</h1><div class="sub">Marketing y ventas por asesor, listo para la junta semanal.</div></div>
-    <div class="noprint" style="display:flex;gap:8px"><button class="btn" id="imp" type="button">Imprimir / PDF</button><a class="btn" href="index.html">← Administración</a></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="btn p" id="wa" target="_blank" rel="noopener" hidden></a><button class="btn" id="imp" type="button">Imprimir / PDF</button><a class="btn" href="index.html">← Administración</a></div>
   </div>
   <div class="seg noprint" id="seg" role="group" aria-label="Periodo"></div>
   <div class="rango" id="rango"></div>
@@ -252,6 +254,44 @@ function agregado(R,p){
   LISTINGS.forEach(l=>{if(l.estatus==="activo")E.opAct++;if(l.estatus!=="borrador"&&inR(l.enviado_en||l.created_at))E.opAlta++});
   return E;
 }
+/* ---------- mandarle al asesor sus resultados por WhatsApp (solo administración) ----------
+   Va como texto: los números de la ficha, su lugar en el equipo, las recomendaciones y la liga a su ficha completa en el portal.
+   WhatsApp no deja adjuntar un PDF desde una liga; para eso está "Imprimir / PDF". */
+const WA_MAX=2800;   /* tope de caracteres del mensaje, para que la liga no se corte: si no caben todas las recomendaciones, van las primeras */
+const waNum=t=>{const d=String(t||"").replace(/\D/g,"");return d.length===10?"52"+d:d.length===13&&d.startsWith("521")?"52"+d.slice(3):d.length>=11?d:""};
+const sinTags=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+function textoWA(r,p,rk){
+  const cv=(n,d)=>{const q=n/d*100;return q.toFixed(q%1?1:0)+" %"},pl=(n,a,b)=>n===1?a:b;
+  const nMes=mesesPeriodo(p),lp=r.leads/nMes,lpm=lp%1?lp.toFixed(1):lp,RC=recos(r,p,rk,nMes);
+  const L=[`Hola ${r.n.split(/\s+/)[0]}, estos son tus resultados del ${p.s}, acumulados al ${fmtD(p.b)}.`,"",
+    "*MARKETING*",
+    `Leads: ${r.leads} · promedio mensual (LPM): ${lpm}`,
+    `Visitas: ${r.vi}${r.leadsV?` (${cv(r.vi,r.leadsV)} de conversión; estándar 5 %)`:""}${r.viP?` · +${r.viP} con cliente propio`:""}`,
+    `Cierres de lead: ${r.v}${r.leads?` (${cv(r.v,r.leads)} de conversión; estándar 1 %)`:""}`,
+    `Leads reasignados: ${r.reas}`,"",
+    "*VENTAS*",
+    `Cierres: ${r.cier}`,
+    `Opciones: ${r.opAlta} ${pl(r.opAlta,"dada","dadas")} de alta en el periodo · ${r.opAct} ${pl(r.opAct,"activa","activas")} hoy`,
+    `Ventas: ${$m(r.monto)}`,
+    `Ingresos generados: ${$m(r.ing)}`,
+    `Comisiones: ${$m(r.com)} (${$m(r.com/nMes)} promedio mensual)`];
+  if(rk)L.push("",`Ranking del equipo: ${rk.lugar}º de ${rk.de} por ingresos del periodo${rk.empate?" (empate)":""}.`);
+  const fin=["",`Tu ficha completa está en el portal: ${location.origin}/resultados.html`];
+  if(RC.length){
+    const col={r:"🔴",a:"🟡",v:"🟢"},rec=["","*RECOMENDACIONES*"];let n=0;
+    for(const x of RC){const t=`${col[x.c]} *${x.h}.* ${sinTags(x.d)}`;if([...L,...rec,t,...fin].join("\n").length>WA_MAX)break;rec.push(t);n++}
+    if(n){L.push(...rec);if(n<RC.length)L.push(`(Hay ${RC.length-n} ${pl(RC.length-n,"recomendación","recomendaciones")} más en tu ficha.)`)}
+  }
+  return [...L,...fin].join("\n");
+}
+function botonWA(F,p,R){
+  const b=$("#wa");if(!b)return;
+  if(ROLE!=="admin"||!F||F.eq||F.otros){b.hidden=true;return}
+  const a=EQ.find(x=>x.nombre===F.n),num=waNum(a&&a.celular),nom=F.n.split(/\s+/)[0];
+  b.hidden=false;b.textContent="Mandar a "+F.n+" por WhatsApp";
+  if(num){b.classList.remove("off");b.removeAttribute("aria-disabled");b.href="https://wa.me/"+num+"?text="+encodeURIComponent(textoWA(F,p,lugarDe(F,R)));b.title="Abre WhatsApp con los resultados de "+nom+" ya escritos; tú decides si los mandas"}
+  else{b.classList.add("off");b.setAttribute("aria-disabled","true");b.removeAttribute("href");b.title="Falta el celular de "+nom+": captúralo en Administración → Asesores"}
+}
 function pintar(){
   botones();const p=P[CUR];
   $("#rango").textContent=p.s+" · del "+fmtD(p.a)+" al "+fmtD(p.b);
@@ -261,12 +301,13 @@ function pintar(){
   if(ROLE==="asesor"){
     if(!ME){$("#out").innerHTML='<div class="msg">Inicia sesión en el portal para ver tus resultados.</div>';return}
     const F=R.find(r=>r.n===ME);
-    $("#out").innerHTML=F?ficha(F,p,lugarDe(F,R)):'<div class="msg">Sin datos.</div>';return;
+    $("#out").innerHTML=F?ficha(F,p,lugarDe(F,R)):'<div class="msg">Sin datos.</div>';botonWA(null);return;
   }
   if(SEL!=="__eq"&&!lista.find(r=>r.n===SEL))SEL=lista.length?lista[0].n:"__eq";
   const chips=lista.map(r=>`<button type="button" class="chip${r.n===SEL?" on":""}" data-a="${esc(r.n)}"><span class="mini"${avStyle(r.n)}>${fotoDe(r.n)?"":r.otros?"EX":esc(r.n[0])}</span>${esc(r.n)}<i>${r.leads+r.cier?r.leads+" · "+r.cier:"—"}</i></button>`).join("")+`<button type="button" class="chip eq${SEL==="__eq"?" on":""}" data-a="__eq">Equipo</button>`;
   const F=SEL==="__eq"?E:lista.find(r=>r.n===SEL);
   $("#out").innerHTML=`<div class="chips noprint" aria-label="Asesor">${chips}</div><div class="ctip noprint">Leads · cierres del periodo en cada nombre</div>`+(F?ficha(F,p,lugarDe(F,R)):'<div class="msg">Sin datos.</div>');
+  botonWA(F,p,R);
 }
 /* Meses del periodo para el LPM: cada mes completo cuenta; el mes en curso cuenta a partir del día 15. Mínimo 1 (primer mes del Q). */
 function mesesPeriodo(p){
@@ -408,6 +449,7 @@ function ficha(r,p,rk){
 document.addEventListener("click",e=>{
   const c=e.target.closest("[data-a]");if(c){SEL=c.dataset.a;try{localStorage.setItem("resAse",SEL)}catch(x){}pintar();return}
   if(e.target.id==="imp")window.print();
+  if(e.target.id==="wa"&&e.target.classList.contains("off")){e.preventDefault();alert(e.target.title)}
 });
 /* Una sola hoja: mide la ficha con el acomodo de impresión y la escala para que quepa en carta vertical (área útil ≈ 7.7 × 10.2 in). */
 function prepPrint(){
