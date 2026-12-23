@@ -255,7 +255,7 @@ function agregado(R,p){
   return E;
 }
 /* ---------- mandarle al asesor sus resultados por WhatsApp (solo administración) ----------
-   Va como texto: los números de la ficha, su lugar en el equipo, las recomendaciones y la liga a su ficha completa en el portal.
+   Va como texto: el saludo, la liga a su ficha completa en el portal (Mis resultados, con su PIN), los números de la ficha, su lugar en el equipo y las recomendaciones.
    WhatsApp no deja adjuntar un PDF desde una liga; para eso está "Imprimir / PDF". */
 const WA_MAX=2800;   /* tope de caracteres del mensaje, para que la liga no se corte: si no caben todas las recomendaciones, van las primeras */
 const waNum=t=>{const d=String(t||"").replace(/\D/g,"");return d.length===10?"52"+d:d.length===13&&d.startsWith("521")?"52"+d.slice(3):d.length>=11?d:""};
@@ -265,6 +265,7 @@ function textoWA(r,p,rk){
   const cv=(n,d)=>{const q=n/d*100;return q.toFixed(q%1?1:0)+" %"},pl=(n,a,b)=>n===1?a:b;
   const nMes=mesesPeriodo(p),lp=r.leads/nMes,lpm=lp%1?lp.toFixed(1):lp,RC=recos(r,p,rk,nMes);
   const L=[`Hola ${deTu(r.n)}, estos son tus resultados del ${p.s}, acumulados al ${fmtD(p.b)}.`,"",
+    `Tu ficha completa está en Mis resultados: ${location.origin}/resultados.html`,"",
     "*MARKETING*",
     `Leads: ${r.leads} · promedio mensual (LPM): ${lpm}`,
     `Visitas: ${r.vi}${r.leadsV?` (${cv(r.vi,r.leadsV)} de conversión; estándar 5 %)`:""}${r.viP?` · +${r.viP} con cliente propio`:""}`,
@@ -277,7 +278,7 @@ function textoWA(r,p,rk){
     `Ingresos generados: ${$m(r.ing)}`,
     `Comisiones: ${$m(r.com)} (${$m(r.com/nMes)} promedio mensual)`];
   if(rk)L.push("",`Ranking del equipo: ${rk.lugar}º de ${rk.de} por ingresos del periodo${rk.empate?" (empate)":""}.`);
-  const fin=["",`Tu ficha completa está en el portal: ${location.origin}/resultados.html`];
+  const fin=[];   /* la liga a su ficha va arriba, después del saludo */
   if(RC.length){
     const col={r:"🔴",a:"🟡",v:"🟢"},rec=["","*RECOMENDACIONES*"];let n=0;
     for(const x of RC){const t=`${col[x.c]} *${x.h}.* ${sinTags(x.d)}`;if([...L,...rec,t,...fin].join("\n").length>WA_MAX)break;rec.push(t);n++}
