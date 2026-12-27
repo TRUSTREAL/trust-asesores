@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Canales | TRUST</title>
+<link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--green:#173F35;--green-2:#1F5446;--gold:#2A5247;--gold-2:#173F35;--sage:#E8EFEA;--bg:#FAF8F2;--surface:#fff;--surface-2:#F1EDE3;--line:#E3DDD0;--line-2:#CFC6B4;--text:#1E241F;--muted:#6F726B;--faint:#97999B;--red:#A8342A;--ok:#2F7A4F;--shadow:0 1px 2px rgba(23,63,53,.06),0 8px 24px rgba(23,63,53,.06)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;min-height:100vh}
+.wrap{max-width:1680px;margin:0 auto;padding:28px 16px 60px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:3px solid var(--green);margin-bottom:20px}
+.top h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:28px;color:var(--green);line-height:1.15}
+.top .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold-2);font-weight:600;margin-bottom:6px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:999px;padding:9px 16px;border:1px solid var(--line-2);background:#fff;color:var(--text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.seg button{font:inherit;font-size:15px;font-weight:500;padding:12px 24px;border-radius:14px;border:1px solid var(--line-2);background:#fff;color:var(--text);cursor:pointer;min-width:170px;text-align:left;line-height:1.25}
+.seg button small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.seg button:hover{border-color:var(--green)}
+.seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.seg button[aria-pressed=true] small{color:rgba(255,255,255,.75)}
+.rango{font-size:12px;color:var(--muted);margin:10px 0 18px}
+.msg{padding:30px;text-align:center;color:var(--muted)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.pill.ok{background:#E3F0E8;color:var(--ok)}.pill.lo{background:#F6E3E0;color:var(--red)}.pill.na{background:#ECEAE4;color:var(--faint)}
+/* tarjeta por canal: mismo lenguaje que la ficha del asesor */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:16px;align-items:start}
+.op{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.op.tot{margin-bottom:18px}
+.oph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px 0}
+.oph .pos{flex:none;width:34px;height:34px;border-radius:50%;background:var(--sage);color:var(--green);display:flex;align-items:center;justify-content:center;font-family:Lora,Georgia,serif;font-size:16px}
+.oph h2{flex:1;min-width:120px;font-family:Lora,Georgia,serif;font-weight:500;font-size:22px;color:var(--green);line-height:1.15}
+.oph .sh{font-size:12px;color:var(--muted);text-align:right}
+.op.tot .oph{background:var(--green);padding:18px 24px}
+.op.tot .oph h2{color:#fff;font-size:26px}.op.tot .oph small{display:block;font-family:Poppins;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;font-weight:400}
+.op.tot .oph .sh{color:rgba(255,255,255,.85)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 20px 18px}
+.op.tot .tiles{padding:18px 24px 20px}
+.tile{border:1px solid #CFDCD4;border-radius:14px;padding:12px 14px;min-width:0;background:var(--sage);font:inherit;text-align:left;color:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;width:100%}
+.tile:hover{border-color:var(--green)}
+.tile .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#4F5A54;font-weight:600;display:block}
+.tile b{display:block;font-family:Lora,Georgia,serif;font-weight:500;font-size:36px;line-height:1.1;color:var(--green);margin-top:4px}
+.tile .s{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#4F5A54;margin-top:6px;min-height:22px}
+.tile .pill.ok,.tile .pill.lo,.tile .pill.na{background:#fff}
+.op.poca .tile b{color:#5E6B64}
+.aviso{font-size:11.5px;color:var(--faint);padding:0 20px 12px;margin-top:-8px}
+/* desglose por proyecto */
+.mas{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:12.5px;font-weight:500;color:var(--green);background:var(--surface-2);border:0;border-top:1px solid var(--line);padding:10px 20px;cursor:pointer}
+.mas:hover{background:#EAE5D8}
+.mas i{font-style:normal;transition:transform .15s}
+.mas[aria-expanded=true] i{transform:rotate(180deg)}
+.des{border-top:1px solid var(--line);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:right;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:20px}
+th:last-child,td:last-child{padding-right:20px}
+tr:last-child td{border-bottom:0}
+td.p{font-weight:500;color:var(--green)}
+td.sinp{color:var(--red);font-weight:500}
+td .n{font:inherit;font-weight:600;color:var(--text);background:none;border:0;cursor:pointer;padding:0}
+td .n:hover{text-decoration:underline;color:var(--green)}
+td small{color:var(--muted);margin-left:6px}
+td small.ok{color:var(--ok);font-weight:600}td small.lo{color:var(--red);font-weight:600}
+/* lista de leads */
+.modal{position:fixed;inset:0;background:rgba(23,63,53,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:22px}
+.mbox h3{font-family:Lora,serif;font-weight:500;font-size:22px;color:var(--green)}
+.mbox .mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px}
+.mbox .ms{font-size:12px;color:var(--muted);margin-bottom:12px}
+.mbox th,.mbox td{text-align:left;padding:8px 10px}
+.mbox th:first-child,.mbox td:first-child{padding-left:10px}
+.mbox td{white-space:normal}
+.est{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;background:#ECEAE4;color:var(--muted);white-space:nowrap}
+.est.v{background:var(--green);color:#fff}.est.a{background:#D5E3DB;color:var(--green)}.est.c{background:#E3F0E8;color:var(--ok)}.est.x{background:#F6E3E0;color:var(--red)}
+@media screen and (max-width:640px){.grid{grid-template-columns:1fr}.seg button{min-width:0;flex:1;padding:10px 14px}.tile b{font-size:28px}.tile{padding:10px}.tiles{gap:8px;padding:12px 14px 14px}.oph{padding:14px 14px 0}.op.tot .oph{padding:16px}.op.tot .tiles{padding:14px}}
+@media print{.noprint,.btn,.mas{display:none!important}body{background:#fff}.wrap{padding:0}.op{box-shadow:none;break-inside:avoid}.op.tot .oph,.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/auth.js"></script>
+<script src="/actualizar.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><div class="eyebrow">Administración</div><h1>Canales</h1><div class="sub">De cada canal: cuántos leads llegan, cuántos llegan a cita y cuántos se venden.</div></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="imp" type="button">Imprimir / PDF</button><a class="btn" href="index.html">← Administración</a></div>
+  </div>
+  <div class="seg noprint" id="seg" role="group" aria-label="Periodo"></div>
+  <div class="rango" id="rango"></div>
+  <div id="out"><div class="msg">Cargando canales…</div></div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="mbox"><div class="mh"><h3 id="m-t"></h3><button class="btn" type="button" id="m-x">Cerrar</button></div><div class="ms" id="m-s"></div><div id="m-b"></div></div></div>
+<script>
+const SB="https://xshhjvdmkuqesdlvczbb.supabase.co",KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P";
+let sb=null;try{sb=window.supabase.createClient(SB,KEY)}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmtD=s=>{const[y,m,d]=String(s).slice(0,10).split("-");return +d+" "+MESES[+m-1].slice(0,3).toLowerCase()+" "+y};
+
+/* ---------- Reglas del módulo (fáciles de cambiar) ----------
+   Se mide por cohorte: los leads que LLEGARON en el periodo y hasta dónde han avanzado hoy, aunque la cita o la venta hayan caído después.
+   Cita  = el lead llegó a cita (o más allá: visita, apartado o venta), igual que en Resultados.
+   Venta = el lead está marcado como Venta en la base de leads ("cierre de lead"). */
+const ESTANDAR_CITA=0.10,ESTANDAR_VENTA=0.01;   // mismos estándares de conversión que la ficha del asesor
+const MIN_LEADS=20;                              // con menos leads que esto el % sale en gris: la muestra no alcanza para concluir
+const CANALES=["Meta Ads","Inmuebles24","EasyBroker","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];   // los mismos de Lead Management
+const ABIERTOS=["Meta Ads"];                     // canales que abren con su desglose por proyecto a la vista
+const esCita=l=>!!(l.cita||l.visita||l.apartado||l.venta);
+const esVenta=l=>!!l.venta;
+
+/* canal del lead, normalizado a la lista: lo que venga escrito distinto ("Inmuebles 24", "Easy Broker", "WA", "Facebook"…) cae en su canal; lo que no se reconoce va a "Otro" */
+const llave=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9&]/g,"");
+const ALIAS={metaads:"Meta Ads",meta:"Meta Ads",facebookads:"Meta Ads",fbads:"Meta Ads",inmuebles24:"Inmuebles24",i24:"Inmuebles24",easybroker:"EasyBroker",eb:"EasyBroker",lona:"Lona",telefono:"Teléfono",llamada:"Teléfono",whatsapp:"WhatsApp",wa:"WhatsApp",rrss:"RRSS",redessociales:"RRSS",instagram:"RRSS",facebook:"RRSS",tiktok:"RRSS","f&f":"F&F",ff:"F&F",friendsandfamily:"F&F","friends&family":"F&F",referido:"F&F",marketplace:"MarketPlace",otro:"Otro",otros:"Otro"};
+const canalDe=l=>ALIAS[llave(l.canal)]||"Otro";
+const proyDe=l=>String(l.proyecto||"").trim()||"Sin proyecto";
+
+function periodos(){
+  const h=new Date(),y=h.getFullYear(),m=h.getMonth(),qm=Math.floor(m/3)*3;
+  const h12=new Date(y,m-11,1);
+  return {
+    q:{k:"q",t:"Q acumulado",s:"T"+(qm/3+1)+" · "+MESES[qm].slice(0,3)+"–"+MESES[qm+2].slice(0,3)+" "+y,a:iso(new Date(y,qm,1)),b:iso(h)},
+    anio:{k:"anio",t:"Año "+y,s:"Enero a hoy",a:y+"-01-01",b:iso(h)},
+    m12:{k:"m12",t:"Últimos 12 meses",s:MESES[h12.getMonth()].slice(0,3)+" "+h12.getFullYear()+" a hoy",a:iso(h12),b:iso(h)}
+  };
+}
+const P=periodos();
+let CUR="q";try{const g=localStorage.getItem("canPer");if(g&&P[g])CUR=g}catch(e){}
+let LEADS=[],OPEN=new Set(ABIERTOS),DATA=null;
+
+async function fetchAll(tabla,order){
+  let all=[],from=0;
+  for(;;){
+    let q=sb.from(tabla).select("*").range(from,from+999);if(order)q=q.order(order,{ascending:false});
+    const {data,error}=await q;if(error)throw error;
+    all=all.concat(data||[]);if(!data||data.length<1000)break;from+=1000;
+  }
+  return all;
+}
+async function cargar(){
+  try{LEADS=await fetchAll("leads","fecha");pintar()}
+  catch(e){$("#out").innerHTML='<div class="msg">No se pudieron cargar los datos: '+esc(e.message||e)+'</div>'}
+}
+function botones(){
+  $("#seg").innerHTML=Object.values(P).map(p=>`<button type="button" data-p="${p.k}" aria-pressed="${p.k===CUR}">${esc(p.t)}<small>${esc(p.s)}</small></button>`).join("");
+}
+const nuevo=n=>({n,leads:[],L:0,C:0,V:0});
+const suma=(r,l)=>{r.leads.push(l);r.L++;if(esCita(l))r.C++;if(esVenta(l))r.V++};
+function calc(p){
+  const inR=f=>{f=String(f||"").slice(0,10);return f>=p.a&&f<=p.b};
+  const T=nuevo("Todos los canales"),M={};
+  CANALES.forEach(c=>{M[c]=nuevo(c);M[c].proy={}});
+  LEADS.filter(l=>inR(l.fecha)).forEach(l=>{
+    const r=M[canalDe(l)],k=proyDe(l);
+    suma(T,l);suma(r,l);suma(r.proy[k]||(r.proy[k]=nuevo(k)),l);
+  });
+  /* orden: primero los canales con muestra suficiente, de mejor a peor conversión a cita; después los de muestra chica; al final los que no trajeron leads */
+  const cv=r=>r.L?r.C/r.L:0,grupo=r=>r.L>=MIN_LEADS?0:r.L?1:2;
+  const R=Object.values(M).sort((a,b)=>grupo(a)-grupo(b)||cv(b)-cv(a)||b.V-a.V||b.L-a.L||CANALES.indexOf(a.n)-CANALES.indexOf(b.n));
+  R.forEach(r=>{r.P=Object.values(r.proy).sort((a,b)=>(a.n==="Sin proyecto")-(b.n==="Sin proyecto")||b.L-a.L||a.n.localeCompare(b.n))});
+  return {T,R};
+}
+const cvTxt=(n,d)=>{if(!d)return "—";const q=n/d*100;return (q>0&&q<10?q.toFixed(1).replace(/\.0$/,""):Math.round(q))+"%"};
+const clase=(n,d,e)=>d<MIN_LEADS?"na":n/d>=e?"ok":"lo";
+function tiles(r,id){
+  const t=(l,n,sub,que)=>`<button type="button" class="tile" data-c="${id}" data-q="${que}" title="Ver los leads"><span class="l">${l}</span><b>${n}</b><span class="s">${sub}</span></button>`;
+  const conv=(n,e,es)=>r.L?`<span class="pill ${clase(n,r.L,e)}">${cvTxt(n,r.L)}</span>estándar ${es}`:"&nbsp;";
+  return `<div class="tiles">${t("Leads",r.L,r.share!=null?`${r.share} del total`:"en el periodo","L")}${t("Citas",r.C,conv(r.C,ESTANDAR_CITA,"10 %"),"C")}${t("Ventas",r.V,conv(r.V,ESTANDAR_VENTA,"1 %"),"V")}</div>`;
+}
+function desglose(r,i){
+  const num=(x,j,q)=>x[q]?`<button type="button" class="n" data-c="${i}" data-pr="${j}" data-q="${q}">${x[q]}</button>`:"0";
+  const sm=(n,d,e)=>d?`<small class="${d<MIN_LEADS?"":n/d>=e?"ok":"lo"}">${cvTxt(n,d)}</small>`:"";
+  return `<table><thead><tr><th>Proyecto</th><th>Leads</th><th>Citas</th><th>Ventas</th></tr></thead><tbody>${r.P.map((x,j)=>`<tr><td class="${x.n==="Sin proyecto"?"sinp":"p"}">${esc(x.n)}</td><td>${num(x,j,"L")}</td><td>${num(x,j,"C")}${sm(x.C,x.L,ESTANDAR_CITA)}</td><td>${num(x,j,"V")}${sm(x.V,x.L,ESTANDAR_VENTA)}</td></tr>`).join("")}</tbody></table>`;
+}
+function pintar(){
+  botones();const p=P[CUR];
+  $("#rango").textContent="Leads que llegaron del "+fmtD(p.a)+" al "+fmtD(p.b)+", y hasta dónde han avanzado hoy.";
+  const D=DATA=calc(p),T=D.T;
+  if(!T.L){$("#out").innerHTML='<div class="msg">No hay leads registrados en este periodo.</div>';return}
+  D.R.forEach(r=>r.share=cvTxt(r.L,T.L));
+  let pos=0;
+  const cards=D.R.map((r,i)=>{
+    const poca=r.L<MIN_LEADS,ab=OPEN.has(r.n);
+    return `<article class="op${poca?" poca":""}">
+      <header class="oph"><span class="pos" aria-hidden="true">${poca?"·":++pos}</span><h2>${esc(r.n)}</h2></header>
+      ${tiles(r,i)}
+      ${r.L&&poca?`<div class="aviso">Menos de ${MIN_LEADS} leads: muy pocos para sacar conclusiones de la conversión.</div>`:""}
+      ${r.L?`<button type="button" class="mas noprint" data-x="${i}" aria-expanded="${ab}">Por proyecto · ${r.P.length}<i aria-hidden="true">⌄</i></button><div class="des"${ab?"":" hidden"}>${desglose(r,i)}</div>`:""}
+    </article>`}).join("");
+  $("#out").innerHTML=`<article class="op tot"><header class="oph"><h2><small>${esc(p.t)}</small>Todos los canales</h2><span class="sh">${D.R.filter(r=>r.L).length} canales con leads</span></header>${tiles(Object.assign({},T,{share:null}),"t")}</article><div class="grid">${cards}</div>`;
+}
+/* ---------- lista de leads detrás de cada número ---------- */
+const QUE={L:["Leads",()=>true],C:["Leads que llegaron a cita",esCita],V:["Leads vendidos",esVenta]};
+function estatus(l){
+  if(l.venta)return ["Venta","v"];if(l.apartado)return ["Apartado","a"];if(l.visita)return ["Visita","c"];if(l.cita)return ["Cita","c"];
+  if(l.hot)return ["Hot",""];if(l.perdido)return ["Perdido","x"];if(l.futuro)return ["Futuro",""];if(l.seguimiento)return ["Seguimiento",""];
+  return ["NC",""];
+}
+function abrir(c,pr,q){
+  const r=c==="t"?DATA.T:DATA.R[+c];if(!r)return;
+  const x=pr!=null&&pr!==""?r.P[+pr]:r,[tit,f]=QUE[q]||QUE.L;
+  const ls=x.leads.filter(f).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  $("#m-t").textContent=r.n+(x!==r?" · "+x.n:"");
+  $("#m-s").textContent=tit+": "+ls.length+" · "+P[CUR].t;
+  $("#m-b").innerHTML=ls.length?`<table><thead><tr><th>Llegó</th><th>Lead</th><th>Proyecto</th><th>Asesor</th><th>Estatus</th></tr></thead><tbody>${ls.map(l=>{const e=estatus(l);return `<tr><td style="white-space:nowrap">${esc(fmtD(l.fecha))}</td><td style="font-weight:500;color:var(--green)">${esc(l.nombre||"—")}</td><td>${esc(proyDe(l))}</td><td>${esc(l.asesor||"—")}</td><td><span class="est ${e[1]}">${e[0]}</span></td></tr>`}).join("")}</tbody></table>`:'<div class="msg">Sin leads.</div>';
+  $("#modal").classList.add("on");$("#m-x").focus();
+}
+const cerrar=()=>$("#modal").classList.remove("on");
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-p]");if(b){CUR=b.dataset.p;try{localStorage.setItem("canPer",CUR)}catch(x){}pintar();return}
+  const m=e.target.closest("[data-x]");if(m){const r=DATA.R[+m.dataset.x],d=m.nextElementSibling,ab=d.hidden;d.hidden=!ab;m.setAttribute("aria-expanded",ab);ab?OPEN.add(r.n):OPEN.delete(r.n);return}
+  const n=e.target.closest("[data-q]");if(n){abrir(n.dataset.c,n.dataset.pr,n.dataset.q);return}
+  if(e.target.id==="m-x"||e.target.id==="modal"){cerrar();return}
+  if(e.target.id==="imp")window.print();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar()});
+botones();cargar();
+</script>
+</body>
+</html>
