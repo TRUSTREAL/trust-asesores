@@ -35,6 +35,7 @@ body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);co
 .oph .pos{flex:none;width:34px;height:34px;border-radius:50%;background:var(--sage);color:var(--green);display:flex;align-items:center;justify-content:center;font-family:Lora,Georgia,serif;font-size:16px}
 .oph h2{flex:1;min-width:120px;font-family:Lora,Georgia,serif;font-weight:500;font-size:22px;color:var(--green);line-height:1.15}
 .oph .sh{font-size:12px;color:var(--muted);text-align:right}
+.oph h2 .peso{display:block;font-family:Poppins,sans-serif;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:1px}
 .op.tot .oph{background:var(--green);padding:18px 24px}
 .op.tot .oph h2{color:#fff;font-size:26px}.op.tot .oph small{display:block;font-family:Poppins;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;font-weight:400}
 .op.tot .oph .sh{color:rgba(255,255,255,.85)}
@@ -172,12 +173,12 @@ const clase=(n,d,e)=>d<MIN_LEADS?"na":n/d>=e?"ok":"lo";
 function tiles(r,id){
   const t=(l,n,sub,que)=>`<button type="button" class="tile" data-c="${id}" data-q="${que}" title="Ver los leads"><span class="l">${l}</span><b>${n}</b><span class="s">${sub}</span></button>`;
   const conv=(n,e,es)=>r.L?`<span class="pill ${clase(n,r.L,e)}">${cvTxt(n,r.L)}</span>estándar ${es}`:"&nbsp;";
-  return `<div class="tiles">${t("Leads",r.L,r.share!=null?`${r.share} del total`:"en el periodo","L")}${t("Citas",r.C,conv(r.C,ESTANDAR_CITA,"10 %"),"C")}${t("Ventas",r.V,conv(r.V,ESTANDAR_VENTA,"1 %"),"V")}</div>`;
+  return `<div class="tiles">${t("Leads",r.L,"en el periodo","L")}${t("Citas",r.C,conv(r.C,ESTANDAR_CITA,"10 %"),"C")}${t("Ventas",r.V,conv(r.V,ESTANDAR_VENTA,"1 %"),"V")}</div>`;
 }
 function desglose(r,i){
   const num=(x,j,q)=>x[q]?`<button type="button" class="n" data-c="${i}" data-pr="${j}" data-q="${q}">${x[q]}</button>`:"0";
   const sm=(n,d,e)=>d?`<small class="${d<MIN_LEADS?"":n/d>=e?"ok":"lo"}">${cvTxt(n,d)}</small>`:"";
-  return `<table><thead><tr><th>Proyecto</th><th>Leads</th><th>Citas</th><th>Ventas</th></tr></thead><tbody>${r.P.map((x,j)=>`<tr><td class="${x.n==="Sin proyecto"?"sinp":"p"}">${esc(x.n)}</td><td>${num(x,j,"L")}</td><td>${num(x,j,"C")}${sm(x.C,x.L,ESTANDAR_CITA)}</td><td>${num(x,j,"V")}${sm(x.V,x.L,ESTANDAR_VENTA)}</td></tr>`).join("")}</tbody></table>`;
+  return `<table><thead><tr><th>Proyecto</th><th>Leads</th><th>Citas</th><th>Ventas</th></tr></thead><tbody>${r.P.map((x,j)=>`<tr><td class="${x.n==="Sin proyecto"?"sinp":"p"}">${esc(x.n)}</td><td>${num(x,j,"L")}<small>${cvTxt(x.L,r.L)}</small></td><td>${num(x,j,"C")}${sm(x.C,x.L,ESTANDAR_CITA)}</td><td>${num(x,j,"V")}${sm(x.V,x.L,ESTANDAR_VENTA)}</td></tr>`).join("")}</tbody></table>`;
 }
 function pintar(){
   botones();const p=P[CUR];
@@ -189,7 +190,7 @@ function pintar(){
   const cards=D.R.map((r,i)=>{
     const poca=r.L<MIN_LEADS,ab=OPEN.has(r.n);
     return `<article class="op${poca?" poca":""}">
-      <header class="oph"><span class="pos" aria-hidden="true">${poca?"·":++pos}</span><h2>${esc(r.n)}</h2></header>
+      <header class="oph"><span class="pos" aria-hidden="true">${poca?"·":++pos}</span><h2>${r.L?`<small class="peso" title="Peso del canal: su parte del total de leads del periodo">${r.share} de los leads</small>`:""}${esc(r.n)}</h2></header>
       ${tiles(r,i)}
       ${r.L&&poca?`<div class="aviso">Menos de ${MIN_LEADS} leads: muy pocos para sacar conclusiones de la conversión.</div>`:""}
       ${r.L?`<button type="button" class="mas noprint" data-x="${i}" aria-expanded="${ab}">Por proyecto · ${r.P.length}<i aria-hidden="true">⌄</i></button><div class="des"${ab?"":" hidden"}>${desglose(r,i)}</div>`:""}
