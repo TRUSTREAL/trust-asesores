@@ -89,7 +89,7 @@ td small.ok{color:var(--ok);font-weight:600}td small.lo{color:var(--red);font-we
 <body>
 <div class="wrap">
   <div class="top">
-    <div><div class="eyebrow">Administración</div><h1>Canales</h1><div class="sub">De cada canal: cuántos leads llegan, cuántos llegan a cita y cuántos se venden.</div></div>
+    <div><div class="eyebrow">Administración</div><h1>Canales</h1><div class="sub">De cada canal: cuántos leads llegan, cuántos tienen cita realizada y cuántos se venden.</div></div>
     <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="imp" type="button">Imprimir / PDF</button><a class="btn" href="index.html">← Administración</a></div>
   </div>
   <div class="seg noprint" id="seg" role="group" aria-label="Periodo"></div>
@@ -108,13 +108,15 @@ const fmtD=s=>{const[y,m,d]=String(s).slice(0,10).split("-");return +d+" "+MESES
 
 /* ---------- Reglas del módulo (fáciles de cambiar) ----------
    Se mide por cohorte: los leads que LLEGARON en el periodo y hasta dónde han avanzado hoy, aunque la cita o la venta hayan caído después.
-   Cita  = el lead llegó a cita (o más allá: visita, apartado o venta), igual que en Resultados.
+   Cita  = cita que SÍ ocurrió: el lead tiene una cita realizada y no anulada en el módulo de Citas, o está en Visita, Apartado o Venta.
+           Una cita solo agendada (estatus "Cita" en Mis Leads) no cuenta.
    Venta = el lead está marcado como Venta en la base de leads ("cierre de lead"). */
-const ESTANDAR_CITA=0.10,ESTANDAR_VENTA=0.01;   // mismos estándares de conversión que la ficha del asesor
+const ESTANDAR_CITA=0.05,ESTANDAR_VENTA=0.01;   // cita realizada 5 % (el estándar de visita de la ficha del asesor) · venta 1 %
 const MIN_LEADS=20;                              // con menos leads que esto el % sale en gris: la muestra no alcanza para concluir
 const CANALES=["Meta Ads","Inmuebles24","EasyBroker","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];   // los mismos de Lead Management
 const ABIERTOS=["Meta Ads"];                     // canales que abren con su desglose por proyecto a la vista
-const esCita=l=>!!(l.cita||l.visita||l.apartado||l.venta);
+let CON_CITA=new Set();                         // leads con cita realizada y no anulada en el módulo de Citas
+const esCita=l=>!!(l.visita||l.apartado||l.venta||CON_CITA.has(String(l.id)));
 const esVenta=l=>!!l.venta;
 
 /* canal del lead, normalizado a la lista: lo que venga escrito distinto ("Inmuebles 24", "Easy Broker", "WA", "Facebook"…) cae en su canal; lo que no se reconoce va a "Otro" */
@@ -146,7 +148,11 @@ async function fetchAll(tabla,order){
   return all;
 }
 async function cargar(){
-  try{LEADS=await fetchAll("leads","fecha");pintar()}
+  try{
+    LEADS=await fetchAll("leads","fecha");
+    try{CON_CITA=new Set((await fetchAll("citas")).filter(c=>c.estatus==="realizada"&&!c.anulada&&c.lead_id!=null).map(c=>String(c.lead_id)))}catch(e){CON_CITA=new Set()}
+    pintar();
+  }
   catch(e){$("#out").innerHTML='<div class="msg">No se pudieron cargar los datos: '+esc(e.message||e)+'</div>'}
 }
 function botones(){
@@ -172,7 +178,7 @@ const clase=(n,d,e)=>d<MIN_LEADS?"na":n/d>=e?"ok":"lo";
 function tiles(r,id){
   const t=(l,n,sub,que)=>`<button type="button" class="tile" data-c="${id}" data-q="${que}" title="Ver los leads"><span class="l">${l}</span><b>${n}</b><span class="s">${sub}</span></button>`;
   const conv=(n,e,es)=>r.L?`<span class="pill ${clase(n,r.L,e)}">${cvTxt(n,r.L)}</span>estándar ${es}`:"&nbsp;";
-  return `<div class="tiles">${t("Leads",r.L,"en el periodo","L")}${t("Citas",r.C,conv(r.C,ESTANDAR_CITA,"10 %"),"C")}${t("Ventas",r.V,conv(r.V,ESTANDAR_VENTA,"1 %"),"V")}</div>`;
+  return `<div class="tiles">${t("Leads",r.L,"en el periodo","L")}${t("Citas",r.C,conv(r.C,ESTANDAR_CITA,"5 %"),"C")}${t("Ventas",r.V,conv(r.V,ESTANDAR_VENTA,"1 %"),"V")}</div>`;
 }
 function desglose(r,i){
   const num=(x,j,q)=>x[q]?`<button type="button" class="n" data-c="${i}" data-pr="${j}" data-q="${q}">${x[q]}</button>`:"0";
@@ -196,7 +202,7 @@ function pintar(){
   $("#out").innerHTML=`<article class="op tot"><header class="oph"><h2><small>${esc(p.t)}</small>Todos los canales</h2><span class="sh">${D.R.filter(r=>r.L).length} canales con leads</span></header>${tiles(Object.assign({},T,{share:null}),"t")}</article><div class="grid">${cards}</div>`;
 }
 /* ---------- lista de leads detrás de cada número ---------- */
-const QUE={L:["Leads",()=>true],C:["Leads que llegaron a cita",esCita],V:["Leads vendidos",esVenta]};
+const QUE={L:["Leads",()=>true],C:["Leads con cita realizada",esCita],V:["Leads vendidos",esVenta]};
 function estatus(l){
   if(l.venta)return ["Venta","v"];if(l.apartado)return ["Apartado","a"];if(l.visita)return ["Visita","c"];if(l.cita)return ["Cita","c"];
   if(l.hot)return ["Hot",""];if(l.perdido)return ["Perdido","x"];if(l.futuro)return ["Futuro",""];if(l.seguimiento)return ["Seguimiento",""];
