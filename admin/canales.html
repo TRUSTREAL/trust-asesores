@@ -32,7 +32,7 @@ body{font-family:Poppins,"Segoe UI",system-ui,sans-serif;background:var(--bg);co
 .op{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 .op.tot{margin-bottom:18px}
 .oph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px 0}
-.oph .pos{flex:none;width:34px;height:34px;border-radius:50%;background:var(--sage);color:var(--green);display:flex;align-items:center;justify-content:center;font-family:Lora,Georgia,serif;font-size:16px}
+.oph .pos{flex:none;min-width:64px;height:44px;padding:0 12px;border-radius:12px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Lora,Georgia,serif;font-size:21px;font-weight:500}
 .oph h2{flex:1;min-width:120px;font-family:Lora,Georgia,serif;font-weight:500;font-size:22px;color:var(--green);line-height:1.15}
 .oph .sh{font-size:12px;color:var(--muted);text-align:right}
 .oph h2 .peso{display:block;font-family:Poppins,sans-serif;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:1px}
@@ -162,9 +162,8 @@ function calc(p){
     const r=M[canalDe(l)],k=proyDe(l);
     suma(T,l);suma(r,l);suma(r.proy[k]||(r.proy[k]=nuevo(k)),l);
   });
-  /* orden: primero los canales con muestra suficiente, de mejor a peor conversión a cita; después los de muestra chica; al final los que no trajeron leads */
-  const cv=r=>r.L?r.C/r.L:0,grupo=r=>r.L>=MIN_LEADS?0:r.L?1:2;
-  const R=Object.values(M).sort((a,b)=>grupo(a)-grupo(b)||cv(b)-cv(a)||b.V-a.V||b.L-a.L||CANALES.indexOf(a.n)-CANALES.indexOf(b.n));
+  /* orden: por peso, del canal que más leads trae al que menos */
+  const R=Object.values(M).sort((a,b)=>b.L-a.L||b.C-a.C||b.V-a.V||CANALES.indexOf(a.n)-CANALES.indexOf(b.n));
   R.forEach(r=>{r.P=Object.values(r.proy).sort((a,b)=>(a.n==="Sin proyecto")-(b.n==="Sin proyecto")||b.L-a.L||a.n.localeCompare(b.n))});
   return {T,R};
 }
@@ -186,11 +185,10 @@ function pintar(){
   const D=DATA=calc(p),T=D.T;
   if(!T.L){$("#out").innerHTML='<div class="msg">No hay leads registrados en este periodo.</div>';return}
   D.R.forEach(r=>r.share=cvTxt(r.L,T.L));
-  let pos=0;
   const cards=D.R.map((r,i)=>{
     const poca=r.L<MIN_LEADS,ab=OPEN.has(r.n);
     return `<article class="op${poca?" poca":""}">
-      <header class="oph"><span class="pos" aria-hidden="true">${poca?"·":++pos}</span><h2>${r.L?`<small class="peso" title="Peso del canal: su parte del total de leads del periodo">${r.share} de los leads</small>`:""}${esc(r.n)}</h2></header>
+      <header class="oph"><span class="pos" title="Peso del canal: su parte del total de leads del periodo">${r.share}</span><h2><small class="peso">de los leads</small>${esc(r.n)}</h2></header>
       ${tiles(r,i)}
       ${r.L&&poca?`<div class="aviso">Menos de ${MIN_LEADS} leads: muy pocos para sacar conclusiones de la conversión.</div>`:""}
       ${r.L?`<button type="button" class="mas noprint" data-x="${i}" aria-expanded="${ab}">Por proyecto · ${r.P.length}<i aria-hidden="true">⌄</i></button><div class="des"${ab?"":" hidden"}>${desglose(r,i)}</div>`:""}
