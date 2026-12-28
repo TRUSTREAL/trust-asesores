@@ -791,7 +791,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 const SUPABASE_URL = "https://xshhjvdmkuqesdlvczbb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P";
 
-const CANALES   = ["Meta Ads","Inmuebles24","EasyBroker","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];
+const CANALES   = ["Meta Ads","Inmuebles24","EasyBroker","Pincali","Propiedades.com","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];
 const CANALES_FIJOS = CANALES.filter(c=>c!=="Otro");
 const MARKETPLACES = ["Propiedades.com","Pincali","Casas y Terrenos","Vivaanuncios","Lamudi","FB"];
 function canalTxt(l){ return l.canal==="MarketPlace" && l.marketplace ? `MarketPlace · ${l.marketplace}` : (l.canal||""); }
@@ -1820,7 +1820,7 @@ setInterval(refresh, 60000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refresh(); });
 /* ===== Init ===== */
 chips("canal",CANALES); chips("proyecto",PROYECTOS); chips("asesor",ASESORES); chips("tipo",TIPOS); pick("tipo","Directo");
-document.getElementById("canalMktSel").innerHTML += MARKETPLACES.map(m=>`<option>${esc(m)}</option>`).join("");
+document.getElementById("canalMktSel").innerHTML += MARKETPLACES.filter(m=>!CANALES.includes(m)).map(m=>`<option>${esc(m)}</option>`).join("");
 document.getElementById("tCanalF").innerHTML += CANALES.map(a=>`<option>${esc(a)}</option>`).join("");
 document.getElementById("aseSel").innerHTML += ASESORES.filter(a=>a!=="Otro").map(a=>`<option>${a}</option>`).join("");
 document.getElementById("fecha").value=todayISO();

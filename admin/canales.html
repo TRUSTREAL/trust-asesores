@@ -148,7 +148,7 @@ const fmtD=s=>{const[y,m,d]=String(s).slice(0,10).split("-");return +d+" "+MESES
    Venta = el lead está marcado como Venta en la base de leads ("cierre de lead"). */
 const ESTANDAR_CITA=0.05,ESTANDAR_VENTA=0.01;   // cita realizada 5 % (el estándar de visita de la ficha del asesor) · venta 1 %
 const MIN_LEADS=20;                              // con menos leads que esto el % sale en gris: la muestra no alcanza para concluir
-const CANALES=["Meta Ads","Inmuebles24","EasyBroker","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];   // los mismos de Lead Management
+const CANALES=["Meta Ads","Inmuebles24","EasyBroker","Pincali","Propiedades.com","Lona","Teléfono","WhatsApp","RRSS","F&F","MarketPlace","Otro"];   // los mismos de Lead Management
 const ABIERTOS=["Meta Ads"];                     // canales que abren con su desglose por proyecto a la vista
 let CON_CITA=new Set();                         // leads con cita realizada y no anulada en el módulo de Citas
 const esCita=l=>!!(l.visita||l.apartado||l.venta||CON_CITA.has(String(l.id)));
@@ -163,8 +163,10 @@ const DIF_CALIDAD=10;                            // puntos de diferencia contra 
 
 /* canal del lead, normalizado a la lista: lo que venga escrito distinto ("Inmuebles 24", "Easy Broker", "WA", "Facebook"…) cae en su canal; lo que no se reconoce va a "Otro" */
 const llave=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9&]/g,"");
-const ALIAS={metaads:"Meta Ads",meta:"Meta Ads",facebookads:"Meta Ads",fbads:"Meta Ads",inmuebles24:"Inmuebles24",i24:"Inmuebles24",easybroker:"EasyBroker",eb:"EasyBroker",lona:"Lona",telefono:"Teléfono",llamada:"Teléfono",whatsapp:"WhatsApp",wa:"WhatsApp",rrss:"RRSS",redessociales:"RRSS",instagram:"RRSS",facebook:"RRSS",tiktok:"RRSS","f&f":"F&F",ff:"F&F",friendsandfamily:"F&F","friends&family":"F&F",referido:"F&F",marketplace:"MarketPlace",otro:"Otro",otros:"Otro"};
-const canalDe=l=>ALIAS[llave(l.canal)]||"Otro";
+const ALIAS={metaads:"Meta Ads",meta:"Meta Ads",facebookads:"Meta Ads",fbads:"Meta Ads",inmuebles24:"Inmuebles24",i24:"Inmuebles24",easybroker:"EasyBroker",eb:"EasyBroker",pincali:"Pincali",pincalli:"Pincali",propiedadescom:"Propiedades.com",propiedades:"Propiedades.com",lona:"Lona",telefono:"Teléfono",llamada:"Teléfono",whatsapp:"WhatsApp",wa:"WhatsApp",rrss:"RRSS",redessociales:"RRSS",instagram:"RRSS",facebook:"RRSS",tiktok:"RRSS","f&f":"F&F",ff:"F&F",friendsandfamily:"F&F","friends&family":"F&F",referido:"F&F",marketplace:"MarketPlace",otro:"Otro",otros:"Otro"};
+/* Pincali y Propiedades.com se miden como canal propio. Antes se registraban como MarketPlace + "¿qué marketplace?": esos leads también cuentan en su canal. */
+const PROPIOS=["Pincali","Propiedades.com"];
+const canalDe=l=>{const c=ALIAS[llave(l.canal)]||"Otro";if(c==="MarketPlace"){const m=ALIAS[llave(l.marketplace)];if(PROPIOS.includes(m))return m}return c};
 const proyDe=l=>String(l.proyecto||"").trim()||"Sin proyecto";
 
 function periodos(){
