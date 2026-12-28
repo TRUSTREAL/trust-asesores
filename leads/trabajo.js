@@ -2,6 +2,7 @@
    - Se monta sobre Mis leads (leads/asesores.html) y usa sus datos y sus reglas: leads, patch(), toggleFlag(), RELOJ, CITAS, SCORE.
    - Se activa solo si ya se corrió sql/leads_seguimiento.sql (próximo paso, cita agendada y bitácora de seguimiento).
      Mientras no, la página se queda con la vista anterior, sin ningún cambio.
+   - Con SOLO_ADMIN=true es una vista previa: solo la ven los administradores; el resto del equipo sigue con la vista anterior.
    - No borra ni cambia datos existentes de leads: solo agrega próximo paso, cita agendada y renglones de seguimiento.
    - Encendido, Mis leads lee todos los leads y notas; apagado, igual que siempre (los 1,000 más recientes).
    - En "Ver como" o con código maestro nada cuenta como actividad del asesor (igual que el reloj y el score). */
@@ -10,6 +11,7 @@
 if(window.TRABAJO)return;
 
 /* ====== parámetros: cambia aquí ====== */
+var SOLO_ADMIN=true;       /* true: vista previa, solo la ven los administradores (con su usuario, en "Ver como" o con código maestro). false: todo el equipo */
 var LIM=5;                 /* tarjetas por grupo en Hoy antes del botón "Ver los N" */
 var LIM_CARTERA=60;        /* renglones de Cartera antes de "Ver más" */
 var QP_HORAS=12;           /* horas que se conserva un "¿Qué pasó?" sin contestar */
@@ -783,9 +785,15 @@ function leerTodo(){
     leads=r[0].data;if(typeof afterLoad==="function")afterLoad();render();
   }).catch(function(){});
 }
+/* ¿a esta sesión le toca la pantalla nueva? En vista previa, solo a administradores. */
+function permitido(){
+  if(!SOLO_ADMIN)return true;
+  var A=window.AUTH;return !!(A&&(A.puedeVerComo||A.viendoComo))||sinPing();
+}
 async function probar(){
   ON=false;
   try{
+    if(!permitido())return;
     if(typeof sb==="undefined"||!sb)return;
     var a=await sb.from("leads").select("proximo_en,proximo_nota,cita_en,cita_lugar,atendido_en").limit(1);if(a.error)return;
     var b=await sb.from("lead_seguimientos").select("id").limit(1);if(b.error)return;
@@ -964,5 +972,5 @@ probar().then(function(){
   finEspera();
 });
 document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){if(ON)barra()},50)});
-window.TRABAJO={activo:function(){return ON},flagsPara:flagsPara,reactivar:reactivar,cadencia:cadencia,grupos:grupos,toca:toca,estado:function(){return {vista:vista,abierto:abierto,hoja:hoja,ctx:ctx.slice(),filtro:filtro}},ir:irVista,abrir:abrir};
+window.TRABAJO={activo:function(){return ON},soloAdmin:SOLO_ADMIN,flagsPara:flagsPara,reactivar:reactivar,cadencia:cadencia,grupos:grupos,toca:toca,estado:function(){return {vista:vista,abierto:abierto,hoja:hoja,ctx:ctx.slice(),filtro:filtro}},ir:irVista,abrir:abrir};
 })();
