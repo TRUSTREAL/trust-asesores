@@ -95,6 +95,17 @@ td small.ok{color:var(--ok);font-weight:600}td small.lo{color:var(--red);font-we
 .est{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;background:#ECEAE4;color:var(--muted);white-space:nowrap}
 .est.v{background:var(--green);color:#fff}.est.a{background:#FBD3A4;color:#8A4200}.est.c{background:#E3F0E8;color:var(--ok)}.est.x{background:#F6E3E0;color:var(--red)}
 @media screen and (max-width:640px){.grid{grid-template-columns:1fr}.seg button{min-width:0;flex:1;padding:10px 14px}.tile b{font-size:28px}.tile{padding:10px}.tiles{gap:8px;padding:12px 14px 14px}.oph{padding:14px 14px 0}.op.tot .oph{padding:16px}.op.tot .tiles{padding:14px}}
+/* lienzo del PDF: fuera de pantalla, ancho fijo, tarjetas a dos columnas */
+.pdfl{position:fixed;left:-12000px;top:0;width:1080px;background:#fff;padding:0}
+.pdfl .op{box-shadow:none}
+.pdfl .op.tot{margin:0}
+.pdfl .grid{grid-template-columns:repeat(2,534px);gap:12px}
+.pdfl .mas{display:none}
+.pdfl .des[hidden]{display:none}
+.pdfh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:6px 2px 16px;border-bottom:3px solid var(--green);background:#fff}
+.pdfh h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:30px;color:var(--green);line-height:1.15}
+.pdfh .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.pdfh .gen{font-size:12px;color:var(--muted);white-space:nowrap}
 @media print{.noprint,.btn,.mas{display:none!important}body{background:#fff}.wrap{padding:0}.op{box-shadow:none;break-inside:avoid}.op.tot .oph,.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -105,7 +116,7 @@ td small.ok{color:var(--ok);font-weight:600}td small.lo{color:var(--red);font-we
 <div class="wrap">
   <div class="top">
     <div><div class="eyebrow">Administración</div><h1>Canales</h1><div class="sub">De cada canal: cuántos leads llegan, cuántos tienen cita realizada y cuántos se venden.</div></div>
-    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="imp" type="button">Imprimir / PDF</button><a class="btn" href="index.html">← Administración</a></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="imp" type="button">Descargar PDF</button><a class="btn" href="index.html">← Administración</a></div>
   </div>
   <div class="seg noprint" id="seg" role="group" aria-label="Periodo"></div>
   <div class="chips noprint" id="meses" role="group" aria-label="Mes" hidden></div>
@@ -260,8 +271,49 @@ document.addEventListener("click",e=>{
   const m=e.target.closest("[data-x]");if(m){const r=DATA.R[+m.dataset.x],d=m.nextElementSibling,ab=d.hidden;d.hidden=!ab;m.setAttribute("aria-expanded",ab);ab?OPEN.add(r.n):OPEN.delete(r.n);return}
   const n=e.target.closest("[data-q]");if(n){abrir(n.dataset.c,n.dataset.pr,n.dataset.q);return}
   if(e.target.id==="m-x"||e.target.id==="modal"){cerrar();return}
-  if(e.target.id==="imp")window.print();
+  if(e.target.id==="imp")bajarPDF();
 });
+/* ---------- Descargar PDF ----------
+   El PDF se arma aquí mismo como archivo tamaño carta y se descarga (igual que en Opinión de valor), sin pasar por la impresión del navegador:
+   se dibuja la vista tal como está (periodo elegido y desgloses abiertos) en un lienzo de ancho fijo, para que salga igual desde computadora o celular. */
+const js=src=>new Promise(r=>{const e=document.createElement("script");e.src=src;e.onload=()=>r(true);e.onerror=()=>r(false);document.head.appendChild(e)});
+async function libs(){
+  if(!window.html2canvas)await js("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  if(!window.jspdf)await js("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  return !!(window.html2canvas&&window.jspdf);
+}
+let GENERANDO=false;
+async function bajarPDF(){
+  if(GENERANDO||!DATA||!DATA.T.L)return;
+  const btn=$("#imp"),txt=btn.textContent;GENERANDO=true;btn.textContent="Generando PDF…";btn.disabled=true;
+  let lienzo=null;
+  try{
+    if(!(await libs())){window.print();return}
+    const p=P[CUR],per=p.tit||p.t,hoy=new Date();
+    lienzo=document.createElement("div");lienzo.className="pdfl";
+    lienzo.innerHTML=`<div class="pdfh"><div><div class="eyebrow">TRUST · Administración</div><h1>Canales</h1><div class="sub">${esc(per)} · leads que llegaron del ${esc(fmtD(p.a))} al ${esc(fmtD(p.b))}, y hasta dónde han avanzado hoy.</div></div><div class="gen">Generado el ${esc(fmtD(iso(hoy)))}</div></div>`+$("#out").innerHTML;
+    document.body.appendChild(lienzo);
+    try{await document.fonts.ready}catch(e){}
+    const foto=el=>html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false,windowWidth:1200});
+    const doc=new jspdf.jsPDF({unit:"pt",format:"letter",orientation:"portrait"});
+    const PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),M=28,G=12,W=PW-2*M,CW=(W-G)/2;
+    let y=M;
+    const pon=(c,x,w,h)=>doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",x,y,w,h,undefined,"FAST");
+    const alto=(c,w)=>Math.min(c.height*w/c.width,PH-2*M);           // una tarjeta más alta que la hoja se encoge para caber
+    const salto=h=>{if(y+h>PH-M+.5){doc.addPage();y=M}};
+    for(const el of [lienzo.querySelector(".pdfh"),lienzo.querySelector(".op.tot")]){
+      const c=await foto(el),h=alto(c,W);salto(h);pon(c,M,W,h);y+=h+G;
+    }
+    const cards=[...lienzo.querySelectorAll(".grid>.op")];
+    for(let i=0;i<cards.length;i+=2){
+      const fila=[];for(const el of cards.slice(i,i+2)){const c=await foto(el),h=alto(c,CW);fila.push([c,h,h<c.height*CW/c.width?c.width*h/c.height:CW])}
+      const hf=Math.max(...fila.map(f=>f[1]));salto(hf);
+      fila.forEach((f,j)=>pon(f[0],M+j*(CW+G),f[2],f[1]));y+=hf+G;
+    }
+    doc.save("Canales TRUST - "+per.replace(/[^A-Za-z0-9áéíóúñÁÉÍÓÚÑ ]/g,"").trim()+".pdf");
+  }catch(e){window.print()}
+  finally{if(lienzo)lienzo.remove();GENERANDO=false;btn.textContent=txt;btn.disabled=false}
+}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar()});
 botones();cargar();
 </script>
