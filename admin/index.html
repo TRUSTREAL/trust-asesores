@@ -152,18 +152,16 @@ h1{font-family:Lora,Georgia,serif;font-weight:500;font-size:40px;line-height:1.0
   hola();setTimeout(hola,400);setTimeout(hola,1500);})();
 </script>
 <script>
-// Aviso de listings pendientes (por verificar / ficha por hacer) y nuevos desde la última visita
+// Aviso de listings: solo los que el asesor ya terminó y envió a TRUST (estatus "nuevo": por dar de alta).
+// Un listing que el asesor empezó y todavía no envía ("borrador", en captura) no avisa aquí.
 (async()=>{
   const URL="https://xshhjvdmkuqesdlvczbb.supabase.co",KEY="sb_publishable_5erZfpELyuncW1nrReTaZw_BQj0bc-P";
-  const badge=document.getElementById("b-list"),sub=document.getElementById("b-list-sub"),card=document.getElementById("card-listings");
-  let seen="";try{seen=localStorage.getItem("adm_listings_seen")||""}catch(e){}
-  card.addEventListener("click",()=>{try{localStorage.setItem("adm_listings_seen",new Date().toISOString())}catch(e){}});
+  const badge=document.getElementById("b-list"),sub=document.getElementById("b-list-sub");
   try{
-    const r=await fetch(URL+"/rest/v1/listings?select=estatus,created_at,easybroker_url",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
+    const r=await fetch(URL+"/rest/v1/listings?select=estatus",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});
     const L=await r.json();if(!Array.isArray(L))return;
-    const nv=L.filter(l=>["nuevo","verificacion","ficha"].includes(l.estatus)).length,nuevos=seen?L.filter(l=>l.created_at>seen).length:0;
-    const pend=nv;const parts=[];if(nv)parts.push(nv+(nv===1?" listing nuevo por dar de alta":" listings nuevos por dar de alta"));if(nuevos)parts.push(nuevos+" capturado"+(nuevos===1?"":"s")+" desde tu última visita");
-    if(pend||nuevos){badge.textContent=pend||nuevos;badge.hidden=false;badge.title=parts.join(" · ");sub.textContent=parts.join(" · ");sub.hidden=false}
+    const nv=L.filter(l=>["nuevo","verificacion","ficha"].includes(l.estatus)).length;   /* "verificacion" y "ficha" son los nombres anteriores de "nuevo" */
+    if(nv){const t=nv+(nv===1?" listing nuevo por dar de alta":" listings nuevos por dar de alta");badge.textContent=nv;badge.hidden=false;badge.title=t;sub.textContent=t;sub.hidden=false}
   }catch(e){}
 })();
 </script>
