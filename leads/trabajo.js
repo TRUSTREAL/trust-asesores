@@ -1,4 +1,4 @@
-/* trabajo.js · Mis leads como espacio de trabajo: Hoy · Cartera · Ficha del lead · ¿Qué pasó?
+/* trabajo.js · Mis leads como espacio de trabajo: Hoy · CRM (tablero por etapas) · Ficha del lead · ¿Qué pasó?
    - Se monta sobre Mis leads (leads/asesores.html) y usa sus datos y sus reglas: leads, patch(), toggleFlag(), RELOJ, CITAS, SCORE.
    - Se activa solo si ya se corrió sql/leads_seguimiento.sql (próximo paso, cita agendada y bitácora de seguimiento).
      Mientras no, la página se queda con la vista anterior, sin ningún cambio.
@@ -13,7 +13,8 @@ if(window.TRABAJO)return;
 /* ====== parámetros: cambia aquí ====== */
 var SOLO_ADMIN=true;       /* true: vista previa, solo la ven los administradores (con su usuario, en "Ver como" o con código maestro). false: todo el equipo */
 var LIM=5;                 /* tarjetas por grupo en Hoy antes del botón "Ver los N" */
-var LIM_CARTERA=60;        /* renglones de Cartera antes de "Ver más" */
+var LIM_CARTERA=60;        /* renglones de las listas de CRM (búsqueda, perdidos, más adelante) antes de "Ver más" */
+var CAP_COL=8;             /* tarjetas por etapa en el tablero de CRM antes de "Ver los N" */
 var QP_HORAS=12;           /* horas que se conserva un "¿Qué pasó?" sin contestar */
 var MOTIVOS=["No contesta","Fuera de presupuesto","Busca otra zona","Ya compró","Solo curioseaba"];
 var ETAPAS=[["nc","Sin respuesta"],["seguimiento","En conversación"],["cita","Cita agendada"],["visita","Visitó"],["hot","Hot"],["apartado","Apartado"],["venta","Venta"]];
@@ -28,7 +29,7 @@ var DS=["dom","lun","mar","mié","jue","vie","sáb"],DL=["Domingo","Lunes","Mart
 var MS=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],ML=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 
 var ON=false,vista="hoy",filtro="activos",buscar="",abierto=null,ctx=[],ctxNombre="hoy",hoja=null;
-var HIST={},HECHOS={},verMas={},limCartera=LIM_CARTERA,REGN=null,tHechos=0,tReg=0,_go=null,_render=null,pushOk=false;
+var HIST={},HECHOS={},verMas={},verCol={},limCartera=LIM_CARTERA,REGN=null,tHechos=0,tReg=0,_go=null,_render=null,pushOk=false;
 var PC=window.matchMedia?window.matchMedia("(min-width:1000px)"):{matches:false};
 var $=function(id){return document.getElementById(id)};
 
@@ -233,7 +234,7 @@ function hoyHTML(){
   return h;
 }
 
-/* ---------- Cartera ---------- */
+/* ---------- CRM: listas (búsqueda, Más adelante, Perdidos, Para cerrar) ---------- */
 function fechaOrden(l){return citaPend(l)?diaTs(l.cita_en):prox(l)}
 function filasCartera(){
   var M=mios(),q=buscar.trim().toLowerCase(),qd=q.replace(/\D/g,""),rows;
@@ -241,9 +242,107 @@ function filasCartera(){
   else if(filtro==="activos")rows=M.filter(activo);
   else if(filtro==="cerrar")rows=M.filter(function(l){return activo(l)&&cadAgotada(l)});
   else rows=M.filter(function(l){return est(l)===filtro});
-  var cre=function(l){return String(l.asignado_en||l.created_at||l.fecha||"")};
-  rows.sort(function(a,b){var x=fechaOrden(a),y=fechaOrden(b);if(x&&y)return x.localeCompare(y)||cre(b).localeCompare(cre(a));if(x)return -1;if(y)return 1;return cre(b).localeCompare(cre(a))});
+  rows.sort(ordenPaso);
   return rows;
+}
+/* primero lo que tiene fecha (lo más viejo arriba) y después lo que no, del más reciente al más antiguo */
+function ordenPaso(a,b){
+  var cre=function(l){return String(l.asignado_en||l.created_at||l.fecha||"")},x=fechaOrden(a),y=fechaOrden(b);
+  if(x&&y)return x.localeCompare(y)||cre(b).localeCompare(cre(a));if(x)return -1;if(y)return 1;return cre(b).localeCompare(cre(a));
+}
+/* ---------- CRM: tablero por etapas ---------- */
+function colLeads(k){return mios().filter(function(l){return est(l)===k}).sort(ordenPaso)}
+function iniciales(l){
+  var n=String(l.nombre||"").trim();if(!n||n==="Sin nombre")return "";
+  var p=n.split(/\s+/).filter(function(x){return /[0-9A-Za-zÀ-ÿ]/.test(x.charAt(0))});
+  return ((p[0]||"").charAt(0)+(p[1]||"").charAt(0)).toUpperCase();
+}
+/* monto corto para las tarjetas: $5.2 M */
+function dineroC(n){
+  n=Number(n)||0;if(n<1e6)return money(n);
+  var m=n/1e6,t=m>=100?m.toFixed(0):m.toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+  return "$"+t+" M";
+}
+function sinFecha(l){return !prox(l)&&!citaPend(l)}
+function chipK(l,k){
+  if(k==="venta")return "";
+  if(citaPend(l)){var d=diaTs(l.cita_en);return '<span class="wk-due'+(d<hoy()?" r":d===hoy()?" h":"")+'">'+rel(d)+" · "+hora(l.cita_en)+'</span>'}
+  var p=prox(l);if(!p)return '<span class="wk-due s">sin fecha</span>';
+  return '<span class="wk-due'+(p<hoy()?" r":p===hoy()?" h":"")+'">'+rel(p)+'</span>';
+}
+function extraK(l,k){
+  if(k==="nc"){var n=Math.min(intentos(l),totalCad());return '<span class="wk-kx'+(n>=totalCad()?" r":"")+'">'+n+" de "+totalCad()+'</span>'}
+  if((k==="hot"||k==="apartado"||k==="venta")&&Number(l.monto)>0)return '<span class="wk-kx m" title="'+money(l.monto)+'">'+dineroC(l.monto)+'</span>';
+  return "";
+}
+function tarjetaK(l,k){
+  var sn=!l.nombre||l.nombre==="Sin nombre",tit=sn&&l.telefono?l.telefono:nombreDe(l);
+  return '<button type="button" class="wk-kc" data-wk="abrir" data-id="'+l.id+'" data-l="col:'+k+'"><span class="wk-ini" aria-hidden="true">'+(esc(iniciales(l))||ic("phone",15))+'</span>'+
+    '<span class="wk-kt"><span class="wk-kn">'+(l.prioritario?flama(14):"")+'<span>'+esc(tit)+'</span>'+(tipoDe(l)==="Broker"?'<i class="wk-tag">broker</i>':"")+'</span><span class="wk-ks">'+esc(l.proyecto||"Sin proyecto")+'</span></span>'+
+    '<span class="wk-kf">'+chipK(l,k)+extraK(l,k)+'</span></button>';
+}
+function columnaK(e,i){
+  var k=e[0],L=colLeads(k),n=L.length,suma=0,tope=verCol[k]?n:CAP_COL,din=k==="hot"||k==="apartado"||k==="venta";
+  if(din)L.forEach(function(l){suma+=Number(l.monto)||0});
+  var qd=k==="venta"?"Vendido":"Venta esperada",sf=din?0:L.filter(sinFecha).length;
+  var pie=suma?'<small title="'+qd+'">'+money(suma)+'</small>':sf?'<small>'+sf+' sin fecha</small>':'<small aria-hidden="true">&nbsp;</small>';
+  return '<section class="wk-kcol e'+(i+1)+'" data-col="'+k+'" aria-label="'+e[1]+": "+n+(n===1?" lead":" leads")+(suma?". "+qd+" "+money(suma):sf?". "+sf+" sin fecha":"")+'">'+
+    '<header class="wk-kh"><h3>'+e[1]+'</h3><b>'+n+'</b>'+pie+'</header>'+
+    '<div class="wk-kl">'+(n?L.slice(0,tope).map(function(l){return tarjetaK(l,k)}).join(""):'<div class="wk-kvac">Sin leads</div>')+
+    (n>tope?'<button type="button" class="wk-mas" data-wk="mascol" data-v="'+k+'">Ver los '+n+'</button>':"")+'</div></section>';
+}
+function otrosHTML(c,q){
+  var t=function(k,i,tit,sub){return '<button type="button" class="wk-k2b'+(filtro===k&&!q?" on":"")+'" aria-pressed="'+(filtro===k&&!q)+'" data-wk="filtro" data-v="'+k+'">'+ic(i,20)+'<span>'+tit+'<small>'+sub+'</small></span><b>'+(c[k]||0)+'</b></button>'};
+  return '<div class="wk-k2">'+t("futuro","clock","Más adelante","En pausa hasta su fecha")+t("perdido","x","Perdidos","Se pueden reactivar")+'</div>';
+}
+function tableroHTML(M,c,agot){
+  var act=c.activos,h="";
+  h+='<section class="wk-crm" aria-label="Etapas"><div class="wk-gh"><div><h2>Etapas</h2></div><span class="wk-gn">'+act+(act===1?" lead activo":" leads activos")+'</span></div>'+
+    '<nav class="wk-knav" id="wk-knav" aria-label="Ir a una etapa">'+ETAPAS.map(function(e,i){return '<button type="button" class="wk-kp'+(i===colAct?" on":"")+'" data-wk="ircol" data-v="'+e[0]+'">'+e[1]+'<b>'+(c[e[0]]||0)+'</b></button>'}).join("")+'</nav>'+
+    '<div class="wk-kb" id="wk-kb">'+ETAPAS.map(columnaK).join("")+'</div></section>';
+  h+=otrosHTML(c,"");
+  if(agot)h+='<section class="wk-cerrar"><span><strong>'+agot+(agot===1?" lead ya agotó":" leads ya agotaron")+' sus '+totalCad()+' intentos</strong> sin respuesta. Ciérralos para que tu lista sea la real.</span><button type="button" class="wk-btn r" data-wk="filtro" data-v="cerrar">Revisar y cerrar</button></section>';
+  h+='<p class="wk-pie"><button type="button" class="wk-lnk" data-wk="vista" data-v="anterior">Etapas y números (vista anterior)</button></p>';
+  return h;
+}
+/* el tablero se desliza de lado: marca en qué etapa va y permite brincar a otra */
+var colAct=0,rafK=0,MOV=window.matchMedia?window.matchMedia("(max-width:699px)"):{matches:false};
+/* en qué etapa va el tablero: 0 = la primera; 2.5 = a medio camino entre la tercera y la cuarta */
+function posK(kb,cols){
+  var n=cols.length,max=kb.scrollWidth-kb.clientWidth,x=kb.scrollLeft;
+  if(n<2||max<=1)return 0;
+  var paso=cols[1].offsetLeft-cols[0].offsetLeft,ult=(n-2)*paso;
+  if(x>=ult||max<=ult)return Math.min(n-1,(n-2)+(max>ult?Math.min(1,(x-ult)/(max-ult)):1));   /* la última no alcanza a pegarse a la orilla izquierda */
+  return x/paso;
+}
+function altoK(){
+  var kb=$("wk-kb");if(!kb)return;
+  if(!MOV.matches){if(kb.style.height)kb.style.height="";return}
+  var cols=kb.querySelectorAll(".wk-kcol");if(!cols.length)return;
+  var pos=posK(kb,cols),i=Math.floor(pos),t=pos-i,j=Math.min(cols.length-1,i+1);
+  kb.style.height=Math.round(cols[i].offsetHeight+(cols[j].offsetHeight-cols[i].offsetHeight)*t+12)+"px";
+}
+function alDeslizar(){
+  if(rafK)return;
+  rafK=requestAnimationFrame(function(){
+    rafK=0;var kb=$("wk-kb");if(!kb)return;
+    var cols=kb.querySelectorAll(".wk-kcol");if(!cols.length)return;
+    altoK();marcarCol(Math.round(posK(kb,cols)));
+  });
+}
+function marcarCol(m){
+  colAct=m;var nav=$("wk-knav");if(!nav)return;
+  var ps=nav.querySelectorAll(".wk-kp");
+  for(var i=0;i<ps.length;i++){var on=i===m;ps[i].classList.toggle("on",on);if(on)ps[i].setAttribute("aria-current","true");else ps[i].removeAttribute("aria-current")}
+  var p=ps[m];if(!p)return;
+  var izq=p.offsetLeft-12,der=p.offsetLeft+p.offsetWidth+12-nav.clientWidth;
+  if(nav.scrollLeft>izq)nav.scrollLeft=Math.max(0,izq);else if(nav.scrollLeft<der)nav.scrollLeft=der;
+}
+function irCol(k){
+  var kb=$("wk-kb"),c=kb&&kb.querySelector('.wk-kcol[data-col="'+k+'"]');if(!c)return;
+  var pad=parseFloat(getComputedStyle(kb).paddingLeft)||0,suave=!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  try{kb.scrollTo({left:c.offsetLeft-pad,behavior:suave?"smooth":"auto"})}catch(e){kb.scrollLeft=c.offsetLeft-pad}
+  for(var i=0;i<ETAPAS.length;i++)if(ETAPAS[i][0]===k)marcarCol(i);
 }
 function venceHTML(l){
   var e=est(l);
@@ -261,12 +360,11 @@ function carteraHTML(){
   var M=mios(),c={activos:0},q=buscar.trim(),h="";
   M.forEach(function(l){var e=est(l);c[e]=(c[e]||0)+1;if(activo(l))c.activos++});
   var agot=M.filter(function(l){return activo(l)&&cadAgotada(l)}).length;
-  var chip=function(k,t){return '<button type="button" class="wk-et'+(filtro===k&&!q?" on":"")+'" aria-pressed="'+(filtro===k&&!q)+'" data-wk="filtro" data-v="'+k+'">'+t+'<b>'+(c[k]||0)+'</b></button>'};
-  h+='<section class="wk-g"><div class="wk-gh"><div><h2>Etapas</h2></div><span class="wk-gn">'+c.activos+' activos</span></div><div class="wk-ets" role="group" aria-label="Filtrar por etapa">'+chip("activos","Todos")+ETAPAS.map(function(e){return chip(e[0],e[1])}).join("")+'</div>'+
-    '<div class="wk-otros"><button type="button" class="wk-lnk'+(filtro==="futuro"&&!q?" on":"")+'" data-wk="filtro" data-v="futuro">Más adelante · '+(c.futuro||0)+'</button><button type="button" class="wk-lnk'+(filtro==="perdido"&&!q?" on":"")+'" data-wk="filtro" data-v="perdido">Perdidos · '+(c.perdido||0)+'</button></div></section>';
-  if(agot&&!q&&filtro!=="cerrar")h+='<section class="wk-cerrar"><span><strong>'+agot+(agot===1?" lead ya agotó":" leads ya agotaron")+' sus '+totalCad()+' intentos</strong> sin respuesta. Ciérralos para que tu lista sea la real.</span><button type="button" class="wk-btn r" data-wk="filtro" data-v="cerrar">Revisar y cerrar</button></section>';
-  var rows=filasCartera(),tit=q?"Resultados":filtro==="activos"?"Todos":filtro==="cerrar"?"Para cerrar":NOMBRE[filtro]||"Leads";
-  h+='<section class="wk-g"><div class="wk-gh"><div><h2>'+tit+'</h2><span class="wk-chip">'+rows.length+'</span></div><span class="wk-gn">'+(q?"En todos tus leads":"Ordenados por próximo paso")+'</span></div>';
+  if(!q&&filtro==="activos")return tableroHTML(M,c,agot);   /* la vista principal de CRM: el tablero por etapas */
+  /* listas: resultados de búsqueda, Más adelante, Perdidos y Para cerrar */
+  h+='<div class="wk-lh"><button type="button" class="wk-btn" data-wk="filtro" data-v="activos">'+ic("left",17)+'Etapas</button></div>'+otrosHTML(c,q);
+  var rows=filasCartera(),tit=q?"Resultados":filtro==="cerrar"?"Para cerrar":filtro==="perdido"?"Perdidos":NOMBRE[filtro]||"Leads";
+  h+='<section class="wk-g"><div class="wk-gh"><div><h2>'+tit+'</h2><span class="wk-chip">'+rows.length+'</span></div><span class="wk-gn">'+(q?"En todos tus leads":filtro==="perdido"?"Los más recientes primero":filtro==="futuro"?"Por fecha para retomar":filtro==="cerrar"?"Sin respuesta tras "+totalCad()+" intentos":"Ordenados por próximo paso")+'</span></div>';
   if(!rows.length)h+='<div class="wk-vacio"><span>'+(q?"Nada con ese nombre o teléfono.":"No hay leads aquí.")+'</span></div>';
   else h+='<div class="wk-filas">'+rows.slice(0,limCartera).map(filaHTML).join("")+'</div>'+(rows.length>limCartera?'<button type="button" class="wk-mas" data-wk="mascartera">Ver más ('+(rows.length-limCartera)+')</button>':"");
   h+='</section><p class="wk-pie"><button type="button" class="wk-lnk" data-wk="vista" data-v="anterior">Etapas y números (vista anterior)</button></p>';
@@ -320,7 +418,7 @@ function rapidos(id){
 }
 function fichaHTML(l){
   var e=est(l),i=ctx.map(String).indexOf(String(l.id)),hay=i>=0&&ctx.length>1,sig=i>=0&&i<ctx.length-1,ant=i>0,p=prox(l),h="";
-  var volver=ctxNombre==="cartera"?"Cartera":"Hoy";
+  var volver=enCRM()?"CRM":"Hoy";
   h+='<nav class="wk-fnav" aria-label="Lista"><button type="button" class="wk-btn wk-solo-cel" data-wk="cerrarficha">'+ic("left",17)+volver+'</button><span class="wk-pos">'+(hay?(i+1)+" de "+ctx.length:"")+'</span><span class="wk-fnav-b">'+
     (hay?'<button type="button" class="wk-btn wk-solo-pc" data-wk="anterior"'+(ant?"":" disabled")+'>'+ic("left",17)+'Anterior</button><button type="button" class="wk-btn" data-wk="siguiente"'+(sig?"":" disabled")+'>Siguiente'+ic("right",17)+'</button>':"")+'</span></nav>';
   h+='<header class="wk-fh"><div class="wk-fh-t"><h1>'+esc(nombreDe(l))+(tipoDe(l)==="Broker"?'<i class="wk-tag">broker</i>':"")+'</h1><span class="wk-fh-b"><button type="button" class="wk-ib'+(l.prioritario?" on":"")+'" data-wk="flama" data-id="'+l.id+'" aria-pressed="'+!!l.prioritario+'" aria-label="'+(l.prioritario?"Quitar marca de importante":"Marcar como importante")+'">'+ic("flame",19)+'</button><button type="button" class="wk-ib" data-wk="editar" data-id="'+l.id+'" aria-label="Editar datos del lead">'+ic("edit",18)+'</button></span></div>'+
@@ -444,7 +542,11 @@ function pintarHoja(){
   bloqueo();
   if(flot&&!estaba){el.scrollTop=0;try{el.focus({preventScroll:true})}catch(e){}}   /* al abrirse, el foco entra a la ventana */
 }
-function bloqueo(){document.body.classList.toggle("wk-lock",!!(hoja&&$("wk-hoja").classList.contains("on"))||(!PC.matches&&abierto!=null&&vista!=="anterior"))}
+function bloqueo(){
+  document.body.classList.toggle("wk-lock",!!(hoja&&$("wk-hoja").classList.contains("on"))||(!PC.matches&&abierto!=null&&vista!=="anterior"));
+  var panel=ON&&PC.matches&&vista==="cartera"&&abierto!=null,fv=$("wk-fvelo");   /* en computadora, la ficha de CRM es un panel lateral */
+  if(fv)fv.classList.toggle("on",panel);
+}
 
 /* ---------- guardar ---------- */
 var ocupado=false;
@@ -575,10 +677,12 @@ async function flamaClic(id){
 }
 
 /* ---------- navegación ---------- */
+function enCRM(){var c=String(ctxNombre||"");return c==="cartera"||c.indexOf("col:")===0}
 function listaIds(n){
   var g;
   if(n==="sin"){g=grupos();return g.sin.map(function(l){return l.id})}
   if(n==="cartera")return filasCartera().map(function(l){return l.id});
+  if(String(n).indexOf("col:")===0)return colLeads(String(n).slice(4)).map(function(l){return l.id});   /* una etapa del tablero */
   g=grupos();return idsHoy(g);
 }
 function abrir(id,lista){
@@ -605,14 +709,15 @@ function visible(){
     var g=grupos(),en=function(a){return a.some(function(l){return String(l.id)===String(abierto)})},k=en(g.atras)?"atras":en(g.hoy)?"hoy":en(g.sin)?"sin":null;
     if(k&&!verMas[k]){verMas[k]=true;pintarLista();b=document.querySelector(sel)}
   }
-  var c=b&&b.closest(".wk-card,.wk-fila");
-  if(c&&c.scrollIntoView)try{c.scrollIntoView({block:"nearest"})}catch(e){}
+  if(!b&&vista==="cartera"&&String(ctxNombre).indexOf("col:")===0){var kc=String(ctxNombre).slice(4);if(!verCol[kc]){verCol[kc]=true;pintarLista();b=document.querySelector(sel)}}
+  var c=b&&(b.closest(".wk-card,.wk-fila")||b);
+  if(c&&c.scrollIntoView)try{c.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}
 }
 function cerrarFicha(){abierto=null;if(hoja&&!(hoja.tipo==="qp"&&hoja.canal))hoja=null;pintar();pintarHoja()}
 function marcar(){
-  var act=document.querySelectorAll("#wk-lista .wk-card.sel,#wk-lista .wk-fila.sel");for(var i=0;i<act.length;i++)act[i].classList.remove("sel");
+  var act=document.querySelectorAll("#wk-lista .wk-card.sel,#wk-lista .wk-fila.sel,#wk-lista .wk-kc.sel");for(var i=0;i<act.length;i++)act[i].classList.remove("sel");
   if(abierto==null)return;var b=document.querySelector('#wk-lista [data-wk="abrir"][data-id="'+abierto+'"]');
-  if(b){var c=b.closest(".wk-card,.wk-fila");if(c)c.classList.add("sel")}
+  if(b){var c=b.closest(".wk-card,.wk-fila")||b;c.classList.add("sel")}
 }
 
 /* ---------- pintar ---------- */
@@ -625,7 +730,13 @@ function tabs(){
 }
 function pintarLista(){
   var el=$("wk-lista");if(!el||!ON||!yo()||vista==="anterior")return;
-  el.innerHTML=vista==="cartera"?carteraHTML():hoyHTML();
+  var html=vista==="cartera"?carteraHTML():hoyHTML();
+  if(el._wk!==html){   /* si nada cambió no se toca la pantalla: no se pierde el lugar ni lo que se está tocando */
+    var kb=$("wk-kb"),sx=kb?kb.scrollLeft:0;
+    el.innerHTML=html;el._wk=html;
+    kb=$("wk-kb");
+    if(kb){if(sx)kb.scrollLeft=sx;kb.addEventListener("scroll",alDeslizar,{passive:true});marcarCol(colAct);altoK()}
+  }
   var sc=$("wk-score");if(sc){if(window.SCORE&&vista==="hoy")SCORE.pintar(sc,yo());else sc.hidden=true}
   var pu=$("wk-push");if(pu)pu.style.display=vista==="hoy"?"":"none";
   tabs();marcar();
@@ -656,7 +767,7 @@ function pintar(){
   if(Date.now()-tReg>300000)cargarReg();
   pintarLista();
   if(abierto!=null&&!lead(abierto))abierto=null;
-  if(PC.matches&&abierto==null){var ids=listaIds(vista==="cartera"?"cartera":"hoy");if(!ids.length&&vista==="hoy")ids=listaIds("sin");if(ids.length){ctx=ids;ctxNombre=vista==="cartera"?"cartera":(listaIds("hoy").length?"hoy":"sin");abierto=ids[0];cargarHist(abierto);marcar()}}
+  if(PC.matches&&abierto==null&&vista==="hoy"){var ids=listaIds("hoy");if(!ids.length)ids=listaIds("sin");if(ids.length){ctx=ids;ctxNombre=listaIds("hoy").length?"hoy":"sin";abierto=ids[0];cargarHist(abierto);marcar()}}
   pintarFicha();
 }
 function barra(){
@@ -709,8 +820,10 @@ function alClic(ev){
     case "cerrarhoja":cerrarHoja();break;
     case "mas":verMas[v]=true;pintarLista();break;
     case "mascartera":limCartera+=LIM_CARTERA;pintarLista();break;
+    case "mascol":verCol[v]=true;pintarLista();break;
+    case "ircol":irCol(v);break;
     case "ordenar":var s=listaIds("sin");if(s.length)abrir(s[0],"sin");break;
-    case "filtro":filtro=v;buscar="";var q=$("wk-q");if(q)q.value="";limCartera=LIM_CARTERA;if(PC.matches)abierto=null;pintar();break;
+    case "filtro":filtro=(filtro===v&&v!=="activos"&&!buscar.trim())?"activos":v;buscar="";var q=$("wk-q");if(q)q.value="";limCartera=LIM_CARTERA;if(PC.matches)abierto=null;pintar();window.scrollTo(0,0);break;
     case "cerrarlead":unaVez(function(){return cerrarLead(id)});break;
     case "cerrarficha":cerrarFicha();break;
     case "siguiente":mover(1);break;
@@ -742,7 +855,7 @@ function alTecla(ev){
   if(ev.key==="Enter"&&t&&t.id==="wk-nota"){ev.preventDefault();if(abierto!=null)unaVez(function(){return agregarNota(abierto)});return}
   if(ev.key==="Enter"&&hoja&&t&&t.getAttribute&&t.getAttribute("data-h")&&t.type==="text"){ev.preventDefault();unaVez(guardarHoja);return}   /* Enter en la nota de la ventana = Guardar */
   if(ev.key!=="Escape"||document.querySelector(".modal.on,.ctm-scrim"))return;
-  if(hoja)cerrarHoja();else if(abierto!=null&&!PC.matches)cerrarFicha();
+  if(hoja)cerrarHoja();else if(abierto!=null&&(!PC.matches||vista==="cartera"))cerrarFicha();
 }
 
 /* ---------- montaje ---------- */
@@ -751,7 +864,7 @@ function montar(){
   var w=document.querySelector(".wrap");if(!w)return;
   var s=document.createElement("section");s.className="view";s.id="wk";
   s.innerHTML='<div class="wk-in"><div class="wk-bar"><h1 class="wk-h1">Mis leads</h1>'+
-    '<nav class="wk-tabs" aria-label="Vistas"><button type="button" class="wk-tab" data-wk="vista" data-v="hoy">Hoy<span id="wk-nh">0</span></button><button type="button" class="wk-tab" data-wk="vista" data-v="cartera">Cartera<span id="wk-nc">0</span></button></nav>'+
+    '<nav class="wk-tabs" aria-label="Vistas"><button type="button" class="wk-tab" data-wk="vista" data-v="hoy">Hoy<span id="wk-nh">0</span></button><button type="button" class="wk-tab" data-wk="vista" data-v="cartera">CRM<span id="wk-nc">0</span></button></nav>'+
     '<label class="wk-busca"><span class="wk-vh">Buscar nombre o teléfono</span>'+ic("search",18)+'<input type="search" id="wk-q" placeholder="Buscar nombre o teléfono" autocomplete="off"></label>'+
     '<button type="button" class="wk-btn wk-add" data-wk="nuevo">'+ic("plus",17)+'Lead propio</button></div>'+
     '<div class="wk-cuerpo"><div class="wk-col"><div id="wk-push" hidden></div><div id="wk-lista"></div><div id="wk-score" hidden></div></div><div class="wk-ficha" id="wk-ficha"></div></div></div>';
@@ -762,11 +875,15 @@ function montar(){
   var v=document.createElement("div");v.id="wk-velo";v.className="wk-velo scrim";document.body.appendChild(v);
   var h=document.createElement("div");h.id="wk-hoja";h.className="wk-hoja";h.setAttribute("role","dialog");h.setAttribute("aria-modal","true");h.setAttribute("tabindex","-1");h.setAttribute("aria-label","Registrar seguimiento");document.body.appendChild(h);
   v.addEventListener("click",function(){cerrarHoja()});
+  var fv=document.createElement("div");fv.id="wk-fvelo";fv.className="wk-fvelo scrim";document.body.appendChild(fv);
+  fv.addEventListener("click",function(){cerrarFicha()});
   document.addEventListener("click",alClic);
   document.addEventListener("input",alEscribir);
   document.addEventListener("change",alEscribir);
   document.addEventListener("keydown",alTecla);
   if(PC.addEventListener)PC.addEventListener("change",function(){if(ON){pintar();pintarHoja()}});
+  if(MOV.addEventListener)MOV.addEventListener("change",function(){if(ON)pintarLista()});
+  window.addEventListener("resize",function(){if(ON&&vista==="cartera")altoK()});
 }
 function pendienteQP(){
   try{
@@ -816,7 +933,7 @@ function css(){
   "#wk button:focus-visible,#wk a:focus-visible,.wk-hoja button:focus-visible,#wk input:focus-visible,.wk-hoja input:focus-visible{outline:2px solid var(--v);outline-offset:2px}"+
   "#wk svg,.wk-hoja svg{flex:none;display:block}"+
   ".wk-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}"+
-  ".wk-in{max-width:1480px;margin:0 auto;padding:16px 16px 40px}"+
+  ".wk-in{--pad:16px;max-width:1480px;margin:0 auto;padding:16px var(--pad) 40px}"+
   /* barra */
   ".wk-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 12px;align-items:center;margin-bottom:18px}.wk-h1{grid-column:1;grid-row:1}.wk-add{grid-column:2;grid-row:1}"+
   "#wk .wk-h1{font-size:28px;line-height:1.15}"+
@@ -870,10 +987,38 @@ function css(){
   ".wk-vacio{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:18px;color:var(--v2);font-size:14px}"+
   ".wk-pie{text-align:center;font-size:12.5px;color:var(--dim);margin:0}"+
   /* cartera */
-  ".wk-ets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}"+
-  "#wk .wk-et{min-height:44px;border-radius:12px;border:1px solid var(--sl);background:#fff;color:var(--tx);padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;text-align:left}"+
-  "#wk .wk-et b{font-family:Lora,Georgia,serif;font-size:16px;font-weight:500;color:var(--dim)}#wk .wk-et.on{background:var(--v);border-color:var(--v);color:#fff}#wk .wk-et.on b{color:#CFE3D8}"+
-  ".wk-otros{display:flex;justify-content:space-between;gap:10px}"+
+  /* CRM: tablero por etapas */
+  ".wk-crm{display:flex;flex-direction:column;gap:12px;min-width:0}"+
+  ".wk-knav{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--pad));padding:2px var(--pad)}.wk-knav::-webkit-scrollbar{display:none}"+
+  "#wk .wk-kp{flex:none;min-height:44px;border-radius:999px;border:1px solid var(--sl);background:#fff;color:var(--dim);padding:0 14px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}"+
+  "#wk .wk-kp b{font-weight:600;color:var(--v)}#wk .wk-kp.on{background:var(--v);border-color:var(--v);color:#fff}#wk .wk-kp.on b{color:#CFE3D8}"+
+  ".wk-kb{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:min(82vw,320px);gap:10px;align-items:start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--pad));padding:0 var(--pad) 12px;scroll-padding-left:var(--pad);scrollbar-width:thin;scrollbar-color:var(--sl) transparent}"+
+  ".wk-kcol{--kt:#DCE7E0;--kx:#173F35;scroll-snap-align:start;min-width:0;display:flex;flex-direction:column;gap:8px}"+
+  ".wk-kcol.e2{--kt:#C2D6CB}.wk-kcol.e3{--kt:#A3C2B3}.wk-kcol.e4{--kt:#8DB5A2;--kx:#0F2C24}.wk-kcol.e5{--kt:#3E7C66;--kx:#fff}.wk-kcol.e6{--kt:#2A6652;--kx:#fff}.wk-kcol.e7{--kt:#173F35;--kx:#fff}"+
+  /* encabezado de etapa: una flecha que empata con la siguiente (el embudo) */
+  ".wk-kh{height:108px;margin-right:-22px;padding:10px 30px 10px 30px;background:var(--kt);color:var(--kx);display:flex;flex-direction:column;justify-content:center;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%,18px 50%)}"+
+  ".wk-kcol.e1 .wk-kh{padding-left:18px;border-radius:16px 0 0 16px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%)}"+
+  ".wk-kcol.e7 .wk-kh{margin-right:0;padding-right:16px;border-radius:0 16px 16px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,18px 50%)}"+
+  "#wk .wk-kh h3{margin:0;font-family:Poppins,system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;line-height:1.3;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+  ".wk-kh b{font-family:Lora,Georgia,serif;font-size:40px;font-weight:500;line-height:1.05}.wk-kh small{font-size:11.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+  ".wk-kl{display:flex;flex-direction:column;gap:8px;background:#E9EFEB;border-radius:16px;padding:8px}"+
+  "#wk .wk-kc{width:100%;min-width:0;min-height:64px;border:1px solid var(--ln);background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(23,63,53,.06);padding:10px;display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px 9px;align-items:center;text-align:left;transition:box-shadow .14s,transform .14s,border-color .14s}"+
+  "#wk .wk-kc:hover{border-color:var(--sl);box-shadow:0 2px 4px rgba(23,63,53,.08),0 12px 24px rgba(23,63,53,.12);transform:translateY(-1px)}#wk .wk-kc.sel{border-color:var(--v);box-shadow:0 0 0 1px var(--v)}"+
+  "#wk-qp:empty{display:none}.wk-ini{width:32px;height:32px;border-radius:50%;background:var(--kt);color:var(--kx);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;letter-spacing:.03em}"+
+  ".wk-kt{min-width:0;display:flex;flex-direction:column}.wk-kn{display:flex;align-items:center;gap:5px;min-width:0;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--tx)}.wk-kn>span:not(.wk-fl){min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}.wk-kn .wk-fl{align-self:flex-start;margin-top:2px}"+
+  ".wk-ks{font-size:12px;line-height:1.35;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+  ".wk-kf{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 6px;min-width:0}.wk-kf:empty{display:none}.wk-kf .wk-due{font-size:11.5px;padding:2px 9px}.wk-due.s{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px var(--sl);font-weight:500}"+
+  ".wk-kx{font-size:11.5px;font-weight:500;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto}.wk-kx.r{color:var(--r);font-weight:600}.wk-kx.m{color:var(--v);font-weight:600}"+
+  ".wk-kvac{border:1px dashed var(--sl);border-radius:12px;padding:18px 8px;text-align:center;font-size:12.5px;color:var(--dim)}"+
+  "#wk .wk-kl .wk-mas{background:rgba(255,255,255,.6)}"+
+  ".wk-k2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}"+
+  "#wk .wk-k2b{min-height:64px;min-width:0;border:1px solid var(--ln);background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 14px;display:flex;align-items:center;gap:10px;text-align:left;color:var(--dim)}"+
+  ".wk-k2b>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3;font-size:13.5px;font-weight:600;color:var(--tx)}.wk-k2b small{font-size:12px;font-weight:400;color:var(--dim)}"+
+  ".wk-k2b b{font-family:Lora,Georgia,serif;font-size:24px;font-weight:500;color:var(--v)}#wk .wk-k2b.on{border-color:var(--v);box-shadow:0 0 0 1px var(--v)}"+
+  ".wk-lh{display:flex}"+
+  ".wk-fvelo{display:none;position:fixed;inset:0;z-index:39;background:rgba(15,42,35,.32)}.wk-fvelo.on{display:block}"+
+  "@media (max-width:699px){.wk-kb{overflow-y:hidden}.wk-k2b small{display:none}#wk .wk-k2b{padding:8px 12px}}"+
+  "@media (prefers-reduced-motion:reduce){#wk .wk-kc{transition:none}#wk .wk-kc:hover{transform:none}}"+
   ".wk-cerrar{background:var(--rb);border:1px solid #E9C9C4;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.4}.wk-cerrar .wk-btn{align-self:flex-start}"+
   ".wk-filas{background:#fff;border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column}"+
   ".wk-fila{display:flex;align-items:center;border-bottom:1px solid var(--ln)}.wk-fila:last-child{border-bottom:0}"+
@@ -928,11 +1073,12 @@ function css(){
   "#wk-score .scr{margin-bottom:0;border-left-width:1px;border-color:var(--ln);border-radius:16px}"+
   "body.wk-on .auth-ver-bar{width:max-content}"+   /* en celular la barra de "Ver como" se partía en seis renglones y tapaba los botones */
   "body.wk-vc .wk-hoja{padding-bottom:calc(76px + env(safe-area-inset-bottom))}body.wk-vc .wk-fin{padding-bottom:calc(96px + env(safe-area-inset-bottom))}body.wk-vc .wk-in{padding-bottom:100px}"+
-  "@media (max-width:359px){#wk .wk-sep .wk-btn{padding:0 8px;font-size:12.5px;gap:5px}#wk .wk-rb.g{padding:0 8px;font-size:13.5px}.wk-in{padding-left:12px;padding-right:12px}.wk-fin{padding-left:12px;padding-right:12px}}"+
+  "@media (max-width:359px){#wk .wk-sep .wk-btn{padding:0 8px;font-size:12.5px;gap:5px}#wk .wk-rb.g{padding:0 8px;font-size:13.5px}.wk-in{--pad:12px}.wk-fin{padding-left:12px;padding-right:12px}}"+
   "@media (min-width:700px){"+
     ".wk-hoja{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:520px;max-width:calc(100vw - 32px);border-radius:20px;max-height:calc(100vh - 48px);padding:18px 22px 20px}.wk-hoja .wk-asa{display:none}"+
     "body.wk-vc .wk-hoja{top:calc(50% - 34px);max-height:calc(100vh - 150px);padding-bottom:20px}"+
-    ".wk-in{padding:20px 28px 44px}"+
+    ".wk-in{--pad:28px;padding-top:20px;padding-bottom:44px}"+
+    ".wk-kb{grid-auto-columns:248px;scroll-snap-type:x proximity}.wk-k2{max-width:640px}.wk-k2b small{font-size:12.5px}"+
   "}"+
   "@media (min-width:1000px){"+
     ".wk-bar{display:flex;flex-wrap:wrap;gap:12px 16px}#wk .wk-h1{display:none}.wk-tabs{width:300px;flex:none}.wk-busca,#wk[data-vista=hoy] .wk-busca{display:flex;flex:1 1 240px;max-width:360px}#wk .wk-busca input{height:44px;border-radius:999px}.wk-add{margin-left:auto}"+
@@ -944,7 +1090,18 @@ function css(){
     ".wk-hist{background:#fff;border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh);padding:18px 22px}"+
     ".wk-ops{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.wk-op.w{grid-column:auto}.wk-hoja-in .wk-acc{flex-direction:row-reverse;justify-content:flex-start;gap:8px}.wk-hoja-in .wk-acc .wk-btn{width:auto;padding:0 24px}.wk-hoja-in .wk-cus{max-width:420px}"+
   "}"+
-  "@media (min-width:1280px){.wk-cols{flex-direction:row;align-items:flex-start}.wk-hist{order:1;flex:1.15}.wk-lado{order:2;flex:1}}"+
+  /* CRM en computadora: el tablero ocupa todo el ancho y la ficha sale como panel a la derecha */
+  "@media (min-width:1000px){"+
+    "#wk[data-vista=cartera] .wk-cuerpo{grid-template-columns:minmax(0,1fr)}"+
+    "#wk[data-vista=cartera] .wk-ficha{display:none}"+
+    "#wk[data-vista=cartera] .wk-ficha.on{display:block;position:fixed;top:0;right:0;bottom:0;left:auto;width:560px;max-width:100vw;max-height:none;z-index:40;background:var(--bg);border-radius:0;box-shadow:-18px 0 50px rgba(15,42,35,.22);overflow-y:auto}"+
+    "#wk[data-vista=cartera] .wk-fin{padding:18px 22px 28px}#wk[data-vista=cartera] .wk-solo-cel{display:inline-flex}"+
+    "body.wk-vc #wk[data-vista=cartera] .wk-fin{padding-bottom:96px}"+
+    ".wk-kb{grid-auto-columns:minmax(164px,1fr);margin:0;padding:0 0 12px;scroll-padding-left:0;scroll-snap-type:none}.wk-knav{margin:0;padding:2px 0}"+
+    "#wk[data-vista=cartera] .wk-g,#wk[data-vista=cartera] .wk-cerrar{max-width:860px}"+
+  "}"+
+  "@media (min-width:1280px){.wk-cols{flex-direction:row;align-items:flex-start}.wk-hist{order:1;flex:1.15}.wk-lado{order:2;flex:1}.wk-knav{display:none}"+
+    "#wk[data-vista=cartera] .wk-cols{flex-direction:column;align-items:stretch}#wk[data-vista=cartera] .wk-hist,#wk[data-vista=cartera] .wk-lado{order:0;flex:none}}"+
   "@media print{#wk,.wk-hoja,.wk-velo,.wk-ant{display:none!important}}";
   document.head.appendChild(st);
 }
@@ -965,7 +1122,7 @@ probar().then(function(){
     aplicar();
     setTimeout(pendienteQP,600);
     setInterval(function(){
-      if(!ON||!yo()||vista==="anterior"||document.hidden)return;
+      if(!ON||!yo()||vista!=="hoy"||document.hidden)return;   /* los relojes solo se ven en Hoy */
       if(mios().some(pendReloj)||mios().some(function(l){return citaPend(l)&&diaTs(l.cita_en)===hoy()}))pintarLista();
     },30000);
   }
