@@ -86,6 +86,12 @@ input:focus{outline:none;border-color:var(--trust-green);background:#fff}
 .dup.on{display:block}
 .dup b{color:var(--st-cita)}
 .dup .lnk{font-size:12px}
+.dupi{margin-top:8px;padding-top:8px;border-top:1px solid #F1DCC6;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.dupi:first-of-type{border-top:0;padding-top:2px}
+.dupd{font-size:12px;color:#55605A}
+.dupv{min-height:36px;padding:0 14px;border:1px solid var(--trust-green);border-radius:var(--r-s,8px);background:#fff;color:var(--trust-green);font-size:12px;font-weight:600}
+.dupv:hover{background:var(--trust-green);color:#fff}
+.dupm{margin-top:8px;font-size:12px;color:var(--trust-green);background:none;border:0;text-decoration:underline;padding:6px 0}
 input.dupin{border-color:var(--st-cita);background:#FFF8F0}
 
 /* Toast */
@@ -458,6 +464,7 @@ th{letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
 <script src="/leads/push.js"></script>
 <script src="/leads/reloj.js"></script>
 <script src="/leads/score.js"></script>
+<script src="/leads/historial.js"></script>
 <script src="/actualizar.js" defer></script>
 </head>
 <body>
@@ -1093,15 +1100,57 @@ function findDup(tel, exceptId){
   const k=telKey(tel); if(k.length<8) return [];
   return leads.filter(l=> l.id!==exceptId && telKey(l.telefono)===k);
 }
+/* La página solo tiene en memoria los leads más recientes: el aviso busca además el teléfono en toda la base. */
+let DUP_BD={k:"",rows:[]}, DUP_VISTOS=[], dupSeq=0, dupT=null, dupTodo=false;
+async function dupBD(k){
+  if(!sb || k.length<8) return [];
+  if(DUP_BD.k===k) return DUP_BD.rows;
+  const r=await sb.from("leads").select("*").ilike("telefono","%"+k.split("").join("%")+"%").limit(60);   /* los dígitos en orden, con cualquier formato; abajo se confirma que sea el mismo número */
+  if(r.error) throw new Error(r.error.message);
+  const rows=(r.data||[]).filter(l=>telKey(l.telefono)===k);
+  DUP_BD={k,rows}; return rows;
+}
+function unirDup(tel, extra, exceptId){   /* memoria + base, sin repetir, del más reciente al más antiguo */
+  const k=telKey(tel), m=new Map();
+  findDup(tel, exceptId).forEach(l=>m.set(String(l.id),l));
+  (extra||[]).forEach(l=>{ if(l.id!==exceptId && telKey(l.telefono)===k && !m.has(String(l.id))) m.set(String(l.id),l); });
+  return [...m.values()].sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+}
+async function dupTodos(tel, exceptId){
+  const k=telKey(tel); let extra=[];
+  try{ extra=await Promise.race([dupBD(k), new Promise((_,no)=>setTimeout(()=>no(new Error("tiempo")),4000))]); }catch(e){}   /* sin conexión o muy lenta: se queda con lo que hay en memoria */
+  return unirDup(tel, extra, exceptId);
+}
 function checkDup(){
-  const tel=document.getElementById("telefono").value, box=document.getElementById("dup"), inp=document.getElementById("telefono");
-  const d=findDup(tel);
+  const tel=document.getElementById("telefono").value, k=telKey(tel);
+  dupTodo=false;
+  pintaDup(unirDup(tel, DUP_BD.k===k?DUP_BD.rows:[]));
+  clearTimeout(dupT); const seq=++dupSeq;
+  if(sb && k.length>=8 && DUP_BD.k!==k) dupT=setTimeout(async()=>{
+    try{ await dupBD(k); }catch(e){ return; }
+    const ahora=document.getElementById("telefono").value;
+    if(seq===dupSeq && telKey(ahora)===k) pintaDup(unirDup(ahora, DUP_BD.rows));
+  }, 350);
+}
+function pintaDup(d){
+  const box=document.getElementById("dup"), inp=document.getElementById("telefono");
+  DUP_VISTOS=d;
   box.classList.toggle("on", d.length>0); inp.classList.toggle("dupin", d.length>0);
   if(d.length>0 && window.FILA) FILA.sugerirFuera("Teléfono duplicado");
   if(!d.length){ box.innerHTML=""; return; }
-  box.innerHTML=`<b>Este teléfono ya está registrado</b> (${d.length===1?"1 vez":d.length+" veces"}):<br>`+
-    d.slice(0,3).map(l=>`${fmtLong(l.fecha)} · ${esc(l.nombre)} · ${esc(l.proyecto)} · ${esc(l.canal)} · asignado a <button class="lnk" onclick="openAse(this.dataset.a,'reg')" data-a="${esc(l.asesor)}">${esc(l.asesor)}</button>`).join("<br>")+
-    (d.length>3?`<br>y ${d.length-3} más`:"");
+  const n=dupTodo?d.length:Math.min(3,d.length);
+  box.innerHTML=`<b>Este teléfono ya está registrado</b> (${d.length===1?"1 vez":d.length+" veces"}):`+
+    d.slice(0,n).map((l,i)=>{ const r=window.HISTORIAL?HISTORIAL.resumen(l):null;
+      return `<div class="dupi"><div>${r?r.chip+" ":""}${l.fecha?fmtLong(l.fecha):""} · ${esc(l.nombre||"Sin nombre")} · ${esc(l.proyecto||"")} · ${esc(canalTxt(l))} · asignado a <button type="button" class="lnk" onclick="openAse(this.dataset.a,'reg')" data-a="${esc(l.asesor||"")}">${esc(l.asesor||"")}</button></div>`+
+        (r&&r.detalle?`<div class="dupd">${esc(r.detalle)}</div>`:"")+
+        (window.HISTORIAL?`<button type="button" class="dupv" onclick="verHistDup(${i})">Ver historial</button>`:"")+`</div>`; }).join("")+
+    (d.length>n?`<button type="button" class="dupm" onclick="dupTodo=true;pintaDup(DUP_VISTOS)">Ver los ${d.length}</button>`:"");
+}
+/* Historial del lead repetido: para decidir si vale la pena volver a asignarlo */
+function verHistDup(i){
+  const l=DUP_VISTOS[i]; if(!l || !window.HISTORIAL) return;
+  const enMem=leads.some(x=>x.id===l.id);   /* la tarjeta para editarlo solo existe si el lead está entre los cargados */
+  HISTORIAL.abrir(l, {tarjeta: enMem ? ()=>openLead(l.id) : null});
 }
 
 /* ===== Guardar ===== */
@@ -1120,13 +1169,16 @@ async function save(){
   if(!canal) falta.push("canal"); if(!proyecto) falta.push("proyecto"); if(!asesor) falta.push("asesor");
   if (falta.length){ toast("Falta: "+falta.join(", "), true); return; }
 
-  const dups=findDup(telefono);
+  if(save.ocupado) return;   /* la revisión de repetidos consulta la base: un doble Enter no debe registrar dos veces */
+  save.ocupado=true;
+  let dups=[];
+  try{ dups=await dupTodos(telefono); }finally{ save.ocupado=false; }
   if(dups.length){
-    const l=dups[0];
-    const ok=await ask(`Este teléfono ya está registrado: ${l.nombre} · ${fmtLong(l.fecha)} · ${l.proyecto} · asignado a ${l.asesor}. ¿Registrarlo de todos modos como un lead nuevo?`, "Registrar duplicado");
+    const l=dups[0], st=window.HISTORIAL?HISTORIAL.resumen(l).texto:"";
+    const ok=await ask(`Este teléfono ya está registrado: ${l.nombre||"Sin nombre"} · ${l.fecha?fmtLong(l.fecha):""} · ${l.proyecto||""} · asignado a ${l.asesor||""}${st?" · "+st:""}. ¿Registrarlo de todos modos como un lead nuevo?`, "Registrar duplicado");
     if(!ok) return;
   }
-  const btn=document.getElementById("save"); btn.disabled=true;
+  const btn=document.getElementById("save"); if(btn.disabled) return; btn.disabled=true;
   try{
     const fl = window.FILA ? await FILA.antes(asesor) : {sinFila:true};   /* Fase 3: fila (o fuera de la fila / manual con motivo) */
     if(fl===null){ btn.disabled=false; return; }
