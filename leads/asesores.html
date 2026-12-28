@@ -844,13 +844,31 @@ function setSync(t, local){
 function waUrl(l){ if(window.RELOJ&&RELOJ.waUrl) return RELOJ.waUrl(l); const t=(l.telefono||"").replace(/\D/g,""); return t?`https://wa.me/${t.length===10?"52"+t:t}`:""; }
 function waIcon(l,corto){ if(window.RELOJ) return RELOJ.botones(l,corto); const u=waUrl(l); return u?`<a class="wa" href="${u}" target="_blank" rel="noopener" title="Abrir WhatsApp" draggable="false" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3C7 3 3 6.6 3 11c0 2 .8 3.8 2.2 5.2L4.3 20l4-1.1c1.1.5 2.4.8 3.7.8 5 0 9-3.6 9-8S17 3 12 3z"/></svg></a>`:""; }
 let NOTAS=[]; const LSN="trust_lead_notas";
-async function loadNotas(){ if(sb){ const r=await sb.from("lead_notas").select("*").order("fecha",{ascending:false}); if(!r.error) NOTAS=r.data||[]; } else NOTAS=JSON.parse(localStorage.getItem(LSN)||"[]"); }
+/* Lee una tabla por partes de 1,000: la base no entrega más de 1,000 renglones por consulta, y sin esto se dejan de ver los más viejos.
+   LEER_TODO lo enciende el espacio de trabajo nuevo (leads/trabajo.js); mientras está apagado se lee igual que siempre: solo los primeros 1,000.
+   El último criterio de orden siempre es el id: leer por partes necesita un orden fijo para no repetir ni saltarse renglones. */
+let LEER_TODO=false;
+let MUT=0;   // sube al empezar y al confirmar cada guardado: una lectura que se cruzó con un guardado ya no se usa
+async function todas(tabla, orden){
+  let out=[], from=0;
+  for(;;){
+    let q=sb.from(tabla).select("*"); orden.forEach(([c,asc])=>{ q=q.order(c,{ascending:asc}); });
+    const r=await q.range(from, from+999);
+    if(r.error) return {data:null, error:r.error};
+    out=out.concat(r.data||[]);
+    if(!r.data || r.data.length<1000 || !LEER_TODO) break;
+    from+=1000;
+  }
+  const vistos=new Set(); out=out.filter(x=>{ const k=String(x.id); if(vistos.has(k)) return false; vistos.add(k); return true; });
+  return {data:out, error:null};
+}
+async function loadNotas(){ if(sb){ const r=await todas("lead_notas",[["fecha",false],["id",true]]); if(!r.error) NOTAS=r.data||[]; } else NOTAS=JSON.parse(localStorage.getItem(LSN)||"[]"); }
 const notasDe=id=>NOTAS.filter(n=>String(n.lead_id)===String(id)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
 function lastNota(l){ const n=notasDe(l.id)[0]; return n?`<div class="lastn" title="${esc(n.texto)}"><b>${esc(fmtNota(n.fecha))}</b> · ${esc(n.texto)}</div>`:""; }
 function fmtNota(d){ const x=new Date(d); if(isNaN(x)) return ""; return `${x.getDate()}/${String(x.getMonth()+1).padStart(2,"0")} ${String(x.getHours()).padStart(2,"0")}:${String(x.getMinutes()).padStart(2,"0")}`; }
 async function load(){
   if (sb){
-    const [{data, error}]=await Promise.all([sb.from("leads").select("*").order("fecha",{ascending:false}).order("created_at",{ascending:false}), loadNotas()]);
+    const [{data, error}]=await Promise.all([todas("leads",[["fecha",false],["created_at",false],["id",true]]), loadNotas()]);
     if (error){ toast("No se pudo leer Supabase: "+error.message, true); leads=[]; }
     else leads = data;
   } else {
@@ -859,9 +877,11 @@ async function load(){
   render();
 }
 async function insert(l){
+  MUT++;
   if (sb){
     const {data,error} = await sb.from("leads").insert(l).select().single();
     if (error) throw new Error(error.message);
+    MUT++;
     leads.unshift(data);
   } else {
     l.id = Date.now(); l.created_at = new Date().toISOString();
@@ -869,9 +889,11 @@ async function insert(l){
   }
 }
 async function patch(id, fields){
+  MUT++;
   if (sb){
     const {error} = await sb.from("leads").update(fields).eq("id",id);
     if (error) throw new Error(error.message);
+    MUT++;   // también al confirmar: una lectura que salió mientras se guardaba pudo traer el dato viejo
   }
   const l=leads.find(x=>x.id===id); Object.assign(l, fields);
   /* Fase 6 · score de actividad: cambio de estatus o intento de contacto registrado */
@@ -1835,9 +1857,11 @@ let afterLoad=null;   // las variantes (Tanhia, asesores) pueden filtrar aquí
 async function refresh(){
   if(!sb || document.hidden || document.querySelector(".modal.on:not(#modalL)")) return;
   const nt=document.getElementById("nTxt"); if(nt && nt.value.trim()) return; // no interrumpir un comentario a medio escribir
-  const {data, error} = await sb.from("leads").select("*").order("fecha",{ascending:false}).order("created_at",{ascending:false});
+  const m=MUT;
+  const {data, error} = await todas("leads",[["fecha",false],["created_at",false],["id",true]]);
   if(error) return;
   await loadNotas();
+  if(m!==MUT) return;   // se guardó algo mientras se leía: esta lectura ya está vieja; la siguiente trae lo nuevo
   leads=data; if(afterLoad) afterLoad(); render();
   const h=new Date(); setSync(`Supabase · ${String(h.getHours()).padStart(2,"0")}:${String(h.getMinutes()).padStart(2,"0")}`, false);
 }
@@ -1874,5 +1898,6 @@ document.getElementById("aseSel").innerHTML += ASESORES.filter(a=>a!=="Otro").ma
 document.getElementById("fecha").value=todayISO();
 initStore(); load(); loadTop().then(paintTop);
 </script>
+<script src="/leads/trabajo.js"></script>
 </body>
 </html>
