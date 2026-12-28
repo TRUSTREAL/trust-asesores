@@ -119,6 +119,7 @@
         ".auth-out .auth-salir{margin-top:14px;width:100%;border:1px solid #D9D2C3;background:#FAF8F2;border-radius:999px;padding:9px 12px;font:inherit;font-size:13px;font-weight:500;color:#1E241F;cursor:pointer}"+
         ".auth-out .auth-salir:hover{background:#173F35;border-color:#173F35;color:#fff}"+
         ".auth-out.fixed{position:fixed;right:14px;top:12px;z-index:9999}"+
+        ".auth-grp{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;min-width:0}"+
         ".user-chip.auth-host>.asesor-label,.user-chip.auth-host>.asesor-select,.user-chip.auth-host>.user-avatar{display:none!important}"+
         "@media (max-width:520px){.auth-out .nm{max-width:90px;overflow:hidden;text-overflow:ellipsis}}"+
         ".auth-out .vc{display:block;margin-top:12px;padding-top:12px;border-top:1px solid #EFEAE0;text-align:left}.auth-out .vc span{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#9C7A4E;font-weight:600;margin-bottom:5px}"+
@@ -130,8 +131,17 @@
       document.head.appendChild(st);
       chip=document.createElement("div");chip.className="auth-out";
       /* dónde va: barra superior del módulo; si la página no tiene, queda fijo arriba a la derecha */
-      var host=document.querySelector(".topright")||document.querySelector(".topbar .user-chip")||document.querySelector(".wrap>.top")||document.querySelector(".top")||document.querySelector(".topbar");
-      if(host){if(host.className.indexOf("user-chip")>=0)host.className+=" auth-host";host.appendChild(chip)}
+      var host=document.querySelector(".topright")||document.querySelector(".bar>.acts")||document.querySelector(".topbar .user-chip")||document.querySelector(".wrap>.top")||document.querySelector(".top")||document.querySelector(".topbar");
+      if(host){
+        if(host.className.indexOf("user-chip")>=0)host.className+=" auth-host";
+        /* Barras que reparten sus piezas a lo ancho (título a la izquierda, botones a la derecha): el usuario se agrupa con la última pieza
+           para que los botones no queden sueltos a media barra; todo junto queda pegado a la derecha. */
+        var ult=host.lastElementChild,barra=/(^|\s)(top|topbar)(\s|$)/.test(host.className);
+        if(barra&&ult&&host.children.length>=2){
+          var grp=document.createElement("div");grp.className="auth-grp";
+          host.insertBefore(grp,ult);grp.appendChild(ult);grp.appendChild(chip);
+        }else host.appendChild(chip);
+      }
       else{chip.className+=" fixed";document.body.appendChild(chip)}
       pintarChip();
       if(ver){var vb=document.createElement("div");vb.className="auth-ver-bar";vb.innerHTML='<span>Estás viendo el portal de <b>'+esc(ver)+'</b></span><button type="button">Volver a mi vista</button>';
