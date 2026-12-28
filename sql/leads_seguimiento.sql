@@ -1,6 +1,7 @@
 -- Mis leads como espacio de trabajo: próximo paso, cita agendada y bitácora de seguimiento.
 -- Solo agrega columnas y una tabla; no modifica ni borra datos existentes de leads.
--- Mientras no se corra, Mis leads se queda con la pantalla anterior. Al correrlo, la pantalla nueva se enciende para todos los asesores.
+-- Mientras no se corra, Mis leads se queda con la pantalla anterior.
+-- Al correrlo, la pantalla nueva queda en vista previa: solo la ven los administradores (SOLO_ADMIN en leads/trabajo.js).
 
 alter table public.leads add column if not exists proximo_en date;           -- día del próximo paso (seguimiento)
 alter table public.leads add column if not exists proximo_nota text;         -- qué sigue
